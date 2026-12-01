@@ -43,7 +43,7 @@ from every other agent's.
 ### PC-REQ-0005
 **Status:** Active
 
-An agent MUST NOT read another council agent's transcripts, released or not, without the owner's
+An agent MUST NOT read another council agent's transcripts, committed or not, without the owner's
 explicit permission.
 
 *Rationale:* agents are intended to work with some isolation from each other's history and
@@ -65,3 +65,23 @@ Recorded transcript text MUST NOT be changed, unless the owner asks. New entries
 the end of a transcript.
 
 *Rationale:* transcripts are the council's history, which is left as it was recorded.
+
+### PC-REQ-0008
+**Status:** Active
+
+Each transcript file MUST cover one agent, person, day and design project, and MUST be named
+`.policy-council/minutes/<agent>/YYYY-MM-DD-<github-user>--<PREFIX>.md`, where `<PREFIX>` is the
+project's prefix. When no project is active, entries MUST go in the transcript of the agent's
+default project, if its profile sets one.
+
+*Rationale:* files with the same name describe work on the same project.
+
+### PC-REQ-0009
+**Status:** Active
+
+A transcript MUST have one location in the working copy, whether or not it's committed, and MUST be
+committed together with the work it documents. Agents MUST commit, push and open pull requests only
+when asked.
+
+*Rationale:* the dialog behind a change is reviewed with it, and committing only on request leaves
+room for reflection.

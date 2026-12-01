@@ -226,9 +226,6 @@ __marimo__/
 # PyCharm
 .idea
 
-# Council transcripts not yet released (PC-DES-0012): they stay on the machine that recorded them
-.policy-council/minutes/*/.pending/
-
 # Agent tools: personal (local) settings, never committed
 # Claude Code
 .claude/settings.local.json

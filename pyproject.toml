@@ -10,7 +10,6 @@ dev = [
     "pre-commit",
     "pytest",
     "pytest-cov",
-    "python-dotenv>=1.2.4",
 ]
 
 [tool.pytest.ini_options]

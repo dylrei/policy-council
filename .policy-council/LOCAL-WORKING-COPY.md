@@ -1,12 +1,12 @@
 # Local working copy
 
-How to run agent sessions in a working copy on your own computer, so that uncommitted work and
-unreleased transcripts stay on your machine instead of in a temporary cloud container. Running
-an agent inside a local clone is the recommended way for it to change this repository
-(PC-DES-0016). Each session gets its own git worktree (PC-DES-0017).
+How to run agent sessions in a working copy on your own computer, so that uncommitted work,
+including transcripts, stays on your machine instead of in a temporary cloud container. Running an
+agent inside a local clone is the recommended way for it to change this repository (PC-DES-0016).
+Each session gets its own git worktree (PC-DES-0017).
 
-Cloud sessions still work as before, with no extra restrictions. But their uncommitted work and
-unreleased transcripts exist only in the container, and are lost when it's reclaimed.
+Cloud sessions still work as before, with no extra restrictions. But their uncommitted work,
+including transcripts, exists only in the container, and is lost when it's reclaimed.
 
 ## Recommended layout
 
@@ -14,10 +14,10 @@ unreleased transcripts exist only in the container, and are lost when it's recla
 |---|---|
 | The clone | `~/code/policy-council` |
 | One worktree per session | `~/code/policy-council-worktrees/<topic>` |
-| A session's unreleased transcripts | `<worktree>/.policy-council/minutes/<agent>/.pending/` |
-| A session's transcript file names | `YYYY-MM-DD-<github-user>--<topic>.md` |
-| Shared settings (default agent, reflection delay) | `policy-council.env`, committed |
-| Your own overrides of those settings | `.env` in each worktree, e.g. `REFLECTION_DELAY=7d` |
+| Transcripts | `<worktree>/.policy-council/minutes/<agent>/` |
+| Transcript file names | `YYYY-MM-DD-<github-user>--<PREFIX>.md`, with the project's prefix |
+| Shared settings, such as the default agent | `policy-council.env`, committed |
+| Your own overrides of those settings | `.env` in each worktree, e.g. `AGENT=hamilton` |
 
 Keep the worktrees next to the clone, not inside it, so tools that scan the clone don't pick them
 up. Any other parent folder works too.
@@ -61,18 +61,16 @@ cd ~/code/policy-council && make install
    `make <tool> AGENT=<name>`.
 3. **Start talking.** The agent records `<session start=…>` and works from its profile.
 
-Each session is independent: its own branch, its own uncommitted work and its own unreleased
-transcripts. Two sessions never share a worktree.
+Each session is independent, with its own branch and its own uncommitted work. Two sessions never
+share a worktree. Sessions working on the same project on the same day write a transcript of the
+same name, so stack their pull requests (PC-DES-0030).
 
 ## What lives where
 
 | Thing | Where it lives |
 |---|---|
-| Uncommitted work | The session's worktree, on your computer |
-| Unreleased transcripts | The worktree's `.pending/` folders, ignored by git |
-| Committed and pushed work | The session's `agent/<topic>` branch on GitHub |
-| Transcripts of work in a pull request | The session's `agent/<topic>` branch on GitHub |
-| Other released transcripts | The `agent/<topic>-minutes` branch on GitHub |
+| Uncommitted work and transcripts | The session's worktree, on your computer |
+| Committed and pushed work and transcripts | The session's `agent/<topic>` branch on GitHub |
 | Merged work | `main`, after you merge the pull request |
 
 When the agent runs on your computer, its pushes and GitHub requests use your local logins, so
@@ -80,13 +78,8 @@ GitHub records them as `@dylrei` (see `Jefferson/GITHUB-IDENTITY.md`).
 
 ## Ending a session and removing its worktree
 
-A worktree's unreleased transcripts are deleted with it. Before removing one:
-
-1. Release what's due: ask the agent to run `make minutes-release`, or run it yourself.
-2. Keep anything not yet due: copy `.policy-council/minutes/*/.pending/` somewhere safe, or wait
-   until it's due and release it.
-
-Then, once the branch's pull request is merged or abandoned:
+A worktree's uncommitted work and transcripts are deleted with it, so ask the agent to commit them
+first. Then, once the branch's pull request is merged or abandoned:
 
 ```bash
 git -C ~/code/policy-council worktree remove ~/code/policy-council-worktrees/<topic>
@@ -94,16 +87,10 @@ git -C ~/code/policy-council worktree remove ~/code/policy-council-worktrees/<to
 
 ## Moving a cloud session's state to a local worktree
 
-A cloud session's uncommitted work and unreleased transcripts are only in its container. To keep
-them:
+A cloud session's uncommitted work and transcripts are only in its container. To keep them, ask the
+cloud session to commit and push them to its branch, then create the local worktree from that branch
+instead of `origin/main`:
 
-- **Work:** ask the cloud session to commit and push it to its branch, then create the
-  local worktree from that branch instead of `origin/main`:
-
-  ```bash
-  git -C ~/code/policy-council worktree add ~/code/policy-council-worktrees/<topic> <branch>
-  ```
-
-- **Unreleased transcripts:** ask the cloud session to show each `.pending/` file's contents, for
-  example in a sidebar, and save them into the same path in the local worktree. They're not
-  committed early this way.
+```bash
+git -C ~/code/policy-council worktree add ~/code/policy-council-worktrees/<topic> <branch>
+```

@@ -16,7 +16,8 @@ details are listed in `FUTURE.md`.
 ## Requirements
 
 Stated in `requirements/policy-council.md`. The decisions below rely on PC-REQ-0001,
-PC-REQ-0002, PC-REQ-0003, PC-REQ-0004, PC-REQ-0005, PC-REQ-0006 and PC-REQ-0007.
+PC-REQ-0002, PC-REQ-0003, PC-REQ-0004, PC-REQ-0005, PC-REQ-0006, PC-REQ-0007, PC-REQ-0008 and
+PC-REQ-0009.
 
 ## Use cases
 
@@ -95,12 +96,12 @@ conversation behind it. It refines PC-DES-0003.
 
 ### PC-DES-0009. Agents commit, push working branches and open pull requests; the owner merges
 
-Agents may commit, push to `agent/*` working branches and open pull requests, without asking
-each time. They may not force-push, push to `main` or merge. The repository disallows pushes to
-`main` and requires code-owner approval to merge into it, so the owner remains the final
-gatekeeper while the agents keep their work published. The permission applies equally to every
-approved tool, so their settings stay equivalent. It replaces the template's rule that
-agents never push (DEV-REQ-0005), which kept work stranded in temporary cloud containers.
+Agents may commit, push to `agent/*` working branches and open pull requests~~, without asking each
+time~~ (superseded by PC-DES-0028). They may not force-push, push to `main` or merge. The repository
+disallows pushes to `main` and requires code-owner approval to merge into it, so the owner remains
+the final gatekeeper while the agents keep their work published. The permission applies equally to
+every approved tool, so their settings stay equivalent. It replaces the template's rule that agents
+never push (DEV-REQ-0005), which kept work stranded in temporary cloud containers.
 
 Considered and rejected: granting the permission to Jefferson alone, which would make the tools'
 settings differ; allowing pushes to `main`, which the repository forbids and which would
@@ -130,29 +131,33 @@ letting the owner bypass the rules, which Jefferson would inherit. Basis: PC-REQ
 
 ### PC-DES-0012. Transcripts are released per file, after a configurable reflection delay
 
+*Superseded by PC-DES-0028.*
+
 ~~Each transcript file covers one agent, one person and one day, and is named
 `.policy-council/minutes/<agent>/YYYY-MM-DD-<github-user>.md`, e.g.
 `minutes/jefferson/2026-12-01-dylrei.md`, so that people working with the same agent don't edit
-the same file and cause merge conflicts.~~ (superseded by PC-DES-0018)
+the same file and cause merge conflicts. (superseded by PC-DES-0018)
 The agent updates transcript files locally as events
 happen. A file that has changed is committed once it's older than the reflection delay,
-`REFLECTION_DELAY`, ~~which is read from the repository's `.env` file and defaults to 48 hours~~
+`REFLECTION_DELAY`, which is read from the repository's `.env` file and defaults to 48 hours
 (superseded by PC-DES-0020).
 Release works on whole files: entries carry no timestamps of their own. Commits that release
-transcripts contain only transcript files; work product is committed by a separate process.
+transcripts contain only transcript files; work product is committed by a separate process.~~
 
-The delay keeps time for reflection before a conversation becomes part of the public record, and
+~~The delay keeps time for reflection before a conversation becomes part of the public record, and
 making it configurable lets the owner change it without a new decision. Releasing whole files is
-simpler than tracking the age of each entry.
+simpler than tracking the age of each entry.~~
 
-Considered and rejected: one file per day shared by everyone, which invites merge conflicts once
+~~Considered and rejected: one file per day shared by everyone, which invites merge conflicts once
 several people take part; releasing entry by entry, which needs every entry timestamped and
 commits of partial files; and a fixed seven-day delay (PC-DES-0006). It replaces PC-DES-0006 and
-refines PC-DES-0005 and PC-DES-0008. Refined by PC-DES-0026.
+refines PC-DES-0005 and PC-DES-0008. Refined by PC-DES-0026.~~
 
 ### PC-DES-0013. Transcripts are released by a script, on request, to a minutes branch
 
-`make minutes-release` (`scripts/minutes_release.py`) releases transcripts under PC-DES-0012. The
+*Superseded by PC-DES-0028.*
+
+~~`make minutes-release` (`scripts/minutes_release.py`) releases transcripts under PC-DES-0012. The
 agent records transcripts in `.policy-council/minutes/<agent>/.pending/`, which git ignores, so an
 unreleased transcript exists only on the machine that recorded it; for now that's the owner's
 computer, and a transcript recorded in a temporary cloud session may be lost. The script commits
@@ -161,12 +166,12 @@ named `<feature-branch>-minutes`, and pushes it. A transcript belongs with the w
 that work never merges into `main`, its transcript isn't needed. Releases run only when a person
 asks for one, and release commits aren't summarized in the transcript, since the repository keeps
 the record of them. Refined by PC-DES-0026. Until the council has a methodology for work product,
-agents commit work product only when asked.
+agents commit work product only when asked.~~
 
-Considered and rejected: committing transcripts to whichever branch is current, which mixes them
+~~Considered and rejected: committing transcripts to whichever branch is current, which mixes them
 with work product; one shared minutes branch, which keeps transcripts of work that's abandoned;
 keeping unreleased transcripts somewhere that lasts, deferred for now; and releasing automatically
-at the start and end of each session. Basis: PC-DES-0012.
+at the start and end of each session. Basis: PC-DES-0012.~~
 
 ### PC-DES-0014. Control markers act only when typed outside backticks
 
@@ -195,10 +200,11 @@ a sidebar is for. It replaces the pause and resume markers of PC-DES-0005.
 ### PC-DES-0016. Agents change the repository from a local clone, by preference
 
 The recommended way for an agent to change this repository is a session started inside a clone on
-the owner's computer. Its uncommitted work and unreleased transcripts then stay on that computer,
-where they last and the owner can see them. Cloud sessions keep working as before, with
-no added restrictions; their uncommitted work and unreleased transcripts may still be lost when the
-container is reclaimed (PC-DES-0013). `.policy-council/LOCAL-WORKING-COPY.md` describes the setup.
+the owner's computer. Its uncommitted work ~~and unreleased transcripts~~ (superseded by
+PC-DES-0028) then stay on that computer, where they last and the owner can see them. Cloud sessions
+keep working as before, with no added restrictions; their uncommitted work ~~and unreleased
+transcripts~~ may still be lost when the container is reclaimed ~~(PC-DES-0013)~~ (superseded by
+PC-DES-0028). `.policy-council/LOCAL-WORKING-COPY.md` describes the setup.
 
 Considered and rejected: requiring every change to be made locally, and limiting cloud sessions to
 reading and planning; and attaching cloud sessions to a folder shared from the owner's computer,
@@ -208,27 +214,30 @@ which keeps the files local but isn't how the owner works.
 
 Each agent session on the owner's computer gets its own git worktree of the local clone, on its own
 `agent/<topic>` branch, e.g. `~/code/policy-council-worktrees/<topic>`. Sessions are independent:
-each has its own uncommitted work and its own unreleased transcripts in its worktree's `.pending/`
-folders. Separate worktrees stop sessions running at the same time from overwriting each other's
-work. Removing a worktree deletes its unreleased transcripts, so they're released or copied first.
+each has its own uncommitted work ~~and its own unreleased transcripts in its worktree's `.pending/`
+folders~~ (superseded by PC-DES-0028). Separate worktrees stop sessions running at the same time
+from overwriting each other's work. ~~Removing a worktree deletes its unreleased transcripts, so
+they're released or copied first.~~ (superseded by PC-DES-0028)
 
 Considered and rejected: one working copy that sessions take turns in; and one `.pending/` folder
 shared by every worktree of the clone.
 
 ### PC-DES-0018. Transcript file names include a session name
 
-Each transcript file covers one agent, one person, one day and one session, and is named
+*Superseded by PC-DES-0027.*
+
+~~Each transcript file covers one agent, one person, one day and one session, and is named
 `.policy-council/minutes/<agent>/YYYY-MM-DD-<github-user>--<session>.md`, e.g.
 `minutes/jefferson/2026-12-01-dylrei--local-working-copy.md`. The session name is the session's
 branch without its `agent/` prefix, which for a local session is also its worktree's name. Since
 sessions are independent (PC-DES-0017), two sessions on the same day would otherwise write files
 with the same name on different minutes branches, and conflict when both merge. The double hyphen
 separates the handle from the session name unambiguously, because GitHub handles never contain
-one. `make minutes-release` releases only files named this way.
+one. `make minutes-release` releases only files named this way.~~
 
-Considered and rejected: one file per agent, person and day (PC-DES-0012), which conflicts across
+~~Considered and rejected: one file per agent, person and day (PC-DES-0012), which conflicts across
 parallel sessions; and the agent's internal session identifier, which means nothing to a reader. It
-replaces the file naming of PC-DES-0012.
+replaces the file naming of PC-DES-0012.~~
 
 ### PC-DES-0019. Launch targets start as a named council agent
 
@@ -246,14 +255,15 @@ waiting. ~~Where the default agent is configured is still open.~~ (superseded by
 
 ### PC-DES-0020. Repository-wide settings live in `policy-council.env`
 
-The council's settings that everyone shares, such as the default agent (`AGENT=jefferson`) and the
-default reflection delay (`REFLECTION_DELAY=48h`), live in `policy-council.env` at the repository
-root. It's committed, holds no secrets, and has one plain `KEY=value` per line. A setting comes
-from the first of: the command line or the environment, the same key in the person's own `.env`
-(ignored by git), `policy-council.env`, then the built-in default. `Makefile.local` reads it with
-its `setting` function and the scripts with `scripts/settings.py`; each reads only the keys it
-needs. The repository had no committed place for shared settings: `.env` is personal and may hold
-secrets, so it can't carry a shared default.
+The council's settings that everyone shares, such as the default agent (`AGENT=jefferson`) ~~and the
+default reflection delay (`REFLECTION_DELAY=48h`)~~ (superseded by PC-DES-0028), live in
+`policy-council.env` at the repository root. It's committed, holds no secrets, and has one plain
+`KEY=value` per line. A setting comes from the first of: the command line or the environment, the
+same key in the person's own `.env` (ignored by git), `policy-council.env`, then the built-in
+default. `Makefile.local` reads it with its `setting` function ~~and the scripts with
+`scripts/settings.py`; each reads only the keys it needs~~ (superseded by PC-DES-0028). The
+repository had no committed place for shared settings: `.env` is personal and may hold secrets, so
+it can't carry a shared default.
 
 Considered and rejected: a `[tool.policy-council]` table in `pyproject.toml`, which is where
 Python tools keep settings but which Make can't read without running Python, and which is a
@@ -280,7 +290,7 @@ PC-REQ-0004.
 
 ### PC-DES-0023. Agents read each other's transcripts only with the owner's permission
 
-An agent doesn't read another agent's transcripts, released or not, without the owner's explicit
+An agent doesn't read another agent's transcripts, committed or not, without the owner's explicit
 permission. Agents are intended to work with some isolation from each other's history and projects.
 For now this is enforced with guardrails: `CORE.md` states the rule, and where a tool supports it,
 its launch target starts each agent with the other agents' transcript folders denied. A denial
@@ -312,23 +322,69 @@ cloud sessions.
 ### PC-DES-0025. Transcripts aren't changed once written
 
 Recorded transcript text is left as it is, committed or not, even when names, rules or decisions
-change later. New entries are added at the end. A file may be renamed, moved or released without
+change later. New entries are added at the end. A file may be renamed, moved or committed without
 changing its text. The only exception is the owner asking for a change, e.g. for sensitive content.
 Transcripts are the council's history. Basis: PC-REQ-0007.
 
 ### PC-DES-0026. Pull requests carry their session's transcripts
 
-When an agent creates a pull request, all of the session's buffered transcripts are committed to the
-pull request's branch, whatever their age, so that the reasoning and dialog that document and
+*Superseded by PC-DES-0028.*
+
+~~When an agent creates a pull request, all of the session's buffered transcripts are committed to
+the pull request's branch, whatever their age, so that the reasoning and dialog that document and
 explain the change are reviewed and merged in sync with the work itself. The agent adds what's been
 recorded since when it later adds commits to the pull request. Transcripts that don't accompany a
 pull request are still released as before. This refines PC-DES-0012 and PC-DES-0013, whose delay,
 minutes branch and release on request don't apply to these transcripts. It will be refined along
-with support for more than one pull request in a day (see `FUTURE.md`).
+with support for more than one pull request in a day (see `FUTURE.md`).~~
+
+### PC-DES-0027. Each project has its own transcript files
+
+An agent keeps separate transcripts for separate design projects. Each file covers one agent,
+person, day and project, and is named
+`.policy-council/minutes/<agent>/YYYY-MM-DD-<github-user>--<PREFIX>.md`, e.g.
+`minutes/jefferson/2026-12-01-dylrei--PC.md`, where the prefix is the project's code. Entries go in
+the active project's file. When no project is active they go in the file of the agent's default
+project, which its profile sets; Jefferson's is `PC`. Files with the same name therefore describe
+work on the same project. Existing transcripts were renamed to match, which put the two sessions of
+2026-12-01 in one file, in order and with their text unchanged.
+
+Considered and rejected: keeping the session name in the file name (PC-DES-0018). It comes from the
+branch, and open pull requests need different branches, so they'd never share a transcript. The
+cost is that sessions working on the same project on the same day share a file (see PC-DES-0030). It
+replaces PC-DES-0018. Basis: PC-REQ-0008.
+
+### PC-DES-0028. Transcripts are kept in place and committed with the work they describe
+
+A transcript is an ordinary file in the working copy. It has one location, whether or not it's
+committed, and the agent adds to it as events happen. It's committed together with the work it
+documents, so both are reviewed and merged in sync. Agents commit, push and open pull requests only
+when asked; that gives enough opportunity for reflection without a separate mechanism. Entries made
+after a commit go in the next one.
+
+Considered and rejected: the reflection delay, with transcripts buffered in a separate folder and
+released by a script to a minutes branch (PC-DES-0012, PC-DES-0013), which kept copies of a file in
+different places depending on whether it was committed. It replaces PC-DES-0012, PC-DES-0013 and
+PC-DES-0026, and refines PC-DES-0009. Basis: PC-REQ-0009.
+
+### PC-DES-0029. The council's best practices guide suggestions, and aren't rules
+
+The council states its own best practices in `CORE.md`, apart from its rules. Agents observe them
+when making suggestions, unless specifically asked to suspend them. If an instruction appears to
+contradict one, the agent advises the owner, then does as the owner decides; it never enforces one
+as a rule. This applies only to the best practices the council has stated. How agents treat
+generally accepted practice is unchanged.
+
+Considered and rejected: covering generally accepted practice as well.
+
+### PC-DES-0030. Best practice: stack pull requests that edit the same transcript
+
+When several open pull requests edit the same transcript file, they should be stacked, each
+branching from the one before, so that they don't conflict. They're expected to be work on the same
+project (PC-DES-0027). This is a best practice (PC-DES-0029), not a rule. Stacking works cleanly
+with merge commits, so `.policy-council/GITHUB-SETTINGS.md` recommends allowing only those.
 
 ## Open questions
 
 - How the inherited methodology changes for consensus-building projects.
 - How Background Mode is entered and exited, and whether it applies to the Foundations project.
-- How a transcript file's age is measured for PC-DES-0012: from its last change, or from the end of
-  the day it covers.

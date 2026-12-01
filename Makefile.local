@@ -9,13 +9,6 @@
 # hello:
 # 	@echo hello
 
-.PHONY: minutes-release
-
-## minutes-release: commit council transcripts older than REFLECTION_DELAY to the minutes branch
-## (<branch>-minutes) and push it; DRY_RUN=1 lists what's due without changing anything
-minutes-release:
-	uv run python scripts/minutes_release.py $(if $(DRY_RUN),--dry-run)
-
 # Council agents (PC-DES-0019): a tool's launch target, `make <tool>`, starts as the agent named by
 # AGENT, e.g. `make <tool> AGENT=jefferson`. The agent's profile is .policy-council/<agent>/<agent>.md,
 # matched without regard to case, e.g. .policy-council/Jefferson/JEFFERSON.md. Every agent also gets

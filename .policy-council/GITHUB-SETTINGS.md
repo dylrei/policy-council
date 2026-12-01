@@ -30,10 +30,14 @@ owner applies them.
 | Block force pushes to `main` | On | On |
 | Restrict deletion of `main` | On | On |
 | Bypass list | Empty | Empty |
+| Allowed merge methods | Merge commits only | Merge commits only |
 | Allow auto-merge | Off | Off |
 | Automatically delete head branches after merge | On | On |
 | Default `GITHUB_TOKEN` permissions for Actions | Read | Read |
 | Each tool's GitHub App access | Only selected repositories | Only selected repositories |
+
+**Merge commits only.** A squash or rebase merge rewrites the merged branch's commits, so a pull
+request stacked on it may conflict. Merge commits keep stacked pull requests clean (PC-DES-0030).
 
 Why the "Now" column holds back:
 
@@ -58,8 +62,10 @@ require the `test` check.
      code-owner, stale-approval and most-recent-push options as in the table.
    - Turn on "Require status checks to pass", add the `test` check, and turn on "Require branches
      to be up to date before merging".
+   - In the same section, allow only the "Merge" method.
    - Keep "Restrict deletions" and "Block force pushes" on, and the bypass list empty.
-2. **General.** Settings → General → Pull Requests: turn off "Allow auto-merge" and turn on
+2. **General.** Settings → General → Pull Requests: turn on "Allow merge commits", and turn off
+   "Allow squash merging" and "Allow rebase merging". Turn off "Allow auto-merge" and turn on
    "Automatically delete head branches".
 3. **Actions.** Settings → Actions → General → Workflow permissions: "Read repository contents and
    packages permissions".
@@ -90,7 +96,7 @@ gh api -X PUT repos/dylrei/policy-council/rulesets/RULESET_ID --input - <<'EOF'
       "dismiss_stale_reviews_on_push": false,
       "require_last_push_approval": false,
       "required_review_thread_resolution": false,
-      "allowed_merge_methods": ["merge", "squash", "rebase"]
+      "allowed_merge_methods": ["merge"]
     }},
     {"type": "required_status_checks", "parameters": {
       "strict_required_status_checks_policy": true,
@@ -109,6 +115,7 @@ Repository-wide settings:
 
 ```bash
 gh api -X PATCH repos/dylrei/policy-council \
+  -F allow_merge_commit=true -F allow_squash_merge=false -F allow_rebase_merge=false \
   -F allow_auto_merge=false -F delete_branch_on_merge=true
 ```
 
