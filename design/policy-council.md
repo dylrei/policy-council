@@ -77,7 +77,7 @@ still open (see `FUTURE.md`).
 
 Each member agent has a profile that records its capabilities and the context of its sessions, so
 that the owner can reuse it and other agents can work with it. Jefferson's is
-`.policy-council/Jefferson/JEFFERSON.MD`.
+`.policy-council/Jefferson/JEFFERSON.md`.
 
 ### PC-DES-0008. Decisions and requirements made in a sidebar are noted in the transcript
 

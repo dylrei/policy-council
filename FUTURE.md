@@ -75,10 +75,10 @@ Questions raised while founding the council in `design/policy-council.md`.
 - **Consensus-building methodology:** what changes in `dev-methodology` for consensus-building,
   and whether it becomes a separate Skill or a section of the existing one.
 - **Agent identity:** "Jefferson" names the Claude Code agent in this repository. Should a new
-  session load `.policy-council/Jefferson/JEFFERSON.MD` automatically, e.g. from `CLAUDE.md`?
-- **Naming consistency:** the profile is in `.policy-council/Jefferson/JEFFERSON.MD` (capitalized,
-  `.MD`), the transcripts in `.policy-council/minutes/jefferson/` (lowercase). Pick one
-  convention. The `.MD` extension also escapes Markdown checks that match `.md`.
+  session load `.policy-council/Jefferson/JEFFERSON.md` automatically, e.g. from `CLAUDE.md`?
+- **Naming consistency:** the profile is in `.policy-council/Jefferson/JEFFERSON.md` (capitalized
+  folder), the transcripts in `.policy-council/minutes/jefferson/` (lowercase). Pick one
+  convention.
 - **Formatting exemption:** `.pre-commit-config.yaml` is a template file; its new exemption for
   `.policy-council/minutes/` would be exported upstream with other template changes. Decide
   whether that's wanted.

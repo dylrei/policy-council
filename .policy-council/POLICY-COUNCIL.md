@@ -11,7 +11,7 @@ owner and the AI agents they work with.
 ## Members
 
 - **The owner**, who convenes the council and has the final say.
-- **Jefferson**, the owner's Claude Code agent. Profile: `Jefferson/JEFFERSON.MD`.
+- **Jefferson**, the owner's Claude Code agent. Profile: `Jefferson/JEFFERSON.md`.
 
 ## On the record
 
