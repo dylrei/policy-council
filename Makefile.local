@@ -8,3 +8,10 @@
 # ## hello: print a greeting
 # hello:
 # 	@echo hello
+
+.PHONY: minutes-release
+
+## minutes-release: commit council transcripts older than REFLECTION_DELAY to the minutes branch
+## (<branch>-minutes) and push it; DRY_RUN=1 lists what's due without changing anything
+minutes-release:
+	uv run python scripts/minutes_release.py $(if $(DRY_RUN),--dry-run)

@@ -1,0 +1,199 @@
+# Policy council
+
+Prefix: PC
+
+A policy council is the structure through which the repository's owner and their AI agents
+manage the repository and make its top-level decisions, adapting the inherited development
+methodology to consensus-building.
+
+## Scope
+
+Covers the policy council itself: who takes part, how its conversations are conducted and
+recorded, the conversation modes it uses, and how the inherited methodology changes for
+consensus-building. Doesn't yet cover anything outside the council's own operation; the open
+details are listed in `FUTURE.md`.
+
+## Requirements
+
+Stated in `requirements/policy-council.md`. The decisions below rely on PC-REQ-0001 and
+PC-REQ-0002.
+
+## Use cases
+
+## Decisions
+
+### PC-DES-0001. The council's primary task is managing this repository
+
+The owner and Jefferson, the owner's Claude Code agent, together manage this repository and make
+top-level decisions about it. The council's founding document is
+`.policy-council/POLICY-COUNCIL.md`.
+
+### PC-DES-0002. Conversations are public and recorded by default
+
+Unless the owner asks otherwise, each agent keeps a transcript of its conversations with the owner
+under `.policy-council/minutes/<agent>/`; Jefferson's are in `.policy-council/minutes/jefferson/`.
+Recording starts at the beginning of the session in which this was decided. The details of keeping
+transcripts are still being settled (see `FUTURE.md`).
+
+### PC-DES-0003. Sidebars are off the record
+
+When the owner says "sidebar", the transcript gets a `<sidebar start=ISO_TIMESTAMP>` marker and
+recording stops, so the owner and the agent can have a trusted side conversation. When the owner
+says "end sidebar", recording resumes and the transcript gets a `</sidebar end=ISO_TIMESTAMP>`
+marker. The transcript shows that a sidebar happened and when, but not what was said; what was
+said is added only if the owner specifically asks. A sidebar ends only when the owner says
+"end sidebar"; nothing ends it automatically, including the end of a session.
+Refined by PC-DES-0008 and PC-DES-0014.
+
+### PC-DES-0004. Projects begin in Background Mode
+
+Background Mode is how the owner and an agent begin projects, by default. In it, the owner provides
+a series of informational and configurational prompts. The agent logs each prompt to the
+transcript and acknowledges it, but takes no other action, performs no analysis and makes no
+decisions.
+
+### PC-DES-0005. Transcripts are verbatim daily records of what was written
+
+Transcripts record what the owner and the agent write, word for word, including the agent's
+acknowledgements in Background Mode. They aren't held to the repository's formatting rules, such
+as the Markdown line-length limit. They don't record the agent's tool activity, except that each
+commit, push or merge the agent makes is summarized, with the commit message quoted in full.
+~~There is one transcript file per day, named `YYYY-MM-DD.md`.~~ (superseded by PC-DES-0012)
+Each session start is marked
+`<session start=ISO_TIMESTAMP>`. ~~When the owner says `<pause>` or `<resume>`, the transcript
+records `<pause at=ISO_TIMESTAMP>` or `<resume at=ISO_TIMESTAMP>`.~~ (superseded by PC-DES-0015)
+
+Considered and rejected: reflowing lines to fit the line-length limit, which changes the text as
+written; recording all tool calls and command output; and one file per session or per project.
+Each choice is "for now" and may be revisited. Refined by PC-DES-0010.
+
+### PC-DES-0006. Transcript entries wait seven days before they're committed
+
+*Superseded by PC-DES-0012.*
+
+~~Starting after the owner's message that set this rule, transcript entries are committed only once
+they're seven days old. The buffer gives the owner time to reflect before a conversation becomes
+part of the public record. Its exact purpose, and how held-back entries are kept until then, are
+still open (see `FUTURE.md`).~~
+
+### PC-DES-0007. Each agent has a profile in the council
+
+Each member agent has a profile that records its capabilities and the context of its sessions, so
+that the owner can reuse it and other agents can work with it. Jefferson's is
+`.policy-council/Jefferson/JEFFERSON.md`.
+
+### PC-DES-0008. Decisions and requirements made in a sidebar are noted in the transcript
+
+If a design decision is agreed or a requirement is added during a sidebar, the agent notes the
+event in the transcript when it happens, between the sidebar's markers, even though the rest of
+the sidebar stays off the record. Each note gives the time and the decision's or requirement's
+identifier and title, e.g.
+`<sidebar-event at=ISO_TIMESTAMP>Decision PC-DES-0009 agreed: Title</sidebar-event>`.
+~~Notes are subject to the same seven-day delay as other transcript entries (PC-DES-0006).~~
+(superseded by PC-DES-0012) This
+keeps the public record complete about what was decided, and when, without opening the trusted
+conversation behind it. It refines PC-DES-0003.
+
+### PC-DES-0009. Agents commit, push working branches and open pull requests; the owner merges
+
+Agents may commit, push to `claude/*` working branches and open pull requests, without asking
+each time. They may not force-push, push to `main` or merge. The repository disallows pushes to
+`main` and requires code-owner approval to merge into it, so the owner remains the final
+gatekeeper while the agents keep their work published. The permission applies equally to Claude
+Code and Mistral Vibe, so their tool settings stay equivalent. It replaces the template's rule that
+agents never push (DEV-REQ-0005), which kept work stranded in temporary cloud containers.
+
+Considered and rejected: granting the permission to Jefferson alone, which would make the two
+tools' settings differ; allowing pushes to `main`, which the repository forbids and which would
+bypass the owner's review; and changing the template so every project can configure this, which is
+deferred along with other methodology changes. Basis: PC-REQ-0001, PC-REQ-0002.
+
+### PC-DES-0010. Transcripts name people by their GitHub handle
+
+In transcripts, each human party is named by their GitHub handle, e.g. `@dylrei`, not by a role
+such as "Owner". A handle identifies the person unambiguously, matches how they appear in commits
+and pull requests, and still works as more people join the council. The change was applied
+retroactively to the transcripts already recorded, except inside quoted commit messages, which stay
+as they were committed. It refines PC-DES-0005.
+
+### PC-DES-0011. Guardrails for now; a separate GitHub identity for agents soon
+
+On GitHub, Jefferson acts as `@dylrei`, so GitHub's rules can't stop it from doing anything the
+owner can, such as merging into `main`. For now the council relies on the agents' own guardrails:
+their tool settings deny merging, and `AGENTS.md` and PC-REQ-0002 forbid it. In the near future
+Jefferson gets its own GitHub identity, and `main` then requires the owner's approval for every
+merge. `.policy-council/GITHUB-SETTINGS.md` records the recommended settings for both stages, and
+`.policy-council/Jefferson/GITHUB-IDENTITY.md` describes the change.
+
+Considered and rejected for now: requiring the owner's approval on `main` straight away, which
+would block every pull request Jefferson opens, since GitHub sees the owner as its author; and
+letting the owner bypass the rules, which Jefferson would inherit. Basis: PC-REQ-0002.
+
+### PC-DES-0012. Transcripts are released per file, after a configurable reflection delay
+
+Each transcript file covers one agent, one person and one day, and is named
+`.policy-council/minutes/<agent>/YYYY-MM-DD-<github-user>.md`, e.g.
+`minutes/jefferson/2026-12-01-dylrei.md`, so that people working with the same agent don't edit
+the same file and cause merge conflicts. The agent updates transcript files locally as events
+happen. A file that has changed is committed once it's older than the reflection delay,
+`REFLECTION_DELAY`, which is read from the repository's `.env` file and defaults to 48 hours.
+Release works on whole files: entries carry no timestamps of their own. Commits that release
+transcripts contain only transcript files; work product is committed by a separate process.
+
+The delay keeps time for reflection before a conversation becomes part of the public record, and
+making it configurable lets the owner change it without a new decision. Releasing whole files is
+simpler than tracking the age of each entry.
+
+Considered and rejected: one file per day shared by everyone, which invites merge conflicts once
+several people take part; releasing entry by entry, which needs every entry timestamped and
+commits of partial files; and a fixed seven-day delay (PC-DES-0006). It replaces PC-DES-0006 and
+refines PC-DES-0005 and PC-DES-0008.
+
+### PC-DES-0013. Transcripts are released by a script, on request, to a minutes branch
+
+`make minutes-release` (`scripts/minutes_release.py`) releases transcripts under PC-DES-0012. The
+agent records transcripts in `.policy-council/minutes/<agent>/.pending/`, which git ignores, so an
+unreleased transcript exists only on the machine that recorded it; for now that's the owner's
+computer, and a transcript recorded in a temporary cloud session may be lost. The script commits
+each due file that has changed to a minutes branch that branches from the current feature branch,
+named `<feature-branch>-minutes`, and pushes it. A transcript belongs with the work it records: if
+that work never merges into `main`, its transcript isn't needed. Releases run only when a person
+asks for one, and release commits aren't summarized in the transcript, since the repository keeps
+the record of them. Until the council has a methodology for work product, agents commit work
+product only when asked.
+
+Considered and rejected: committing transcripts to whichever branch is current, which mixes them
+with work product; one shared minutes branch, which keeps transcripts of work that's abandoned;
+keeping unreleased transcripts somewhere that lasts, deferred for now; and releasing automatically
+at the start and end of each session. Basis: PC-DES-0012.
+
+### PC-DES-0014. Control markers act only when typed outside backticks
+
+`<sidebar>`, `<end sidebar>`, `<pause>` and `<resume>` act only when a person types them as plain
+text. Typed inside single backticks, e.g. `` `<pause>` ``, they're part of a conversation about how
+the markers work, and the agent takes no action. The transcript records the person's words as
+typed either way. This lets the council discuss its own controls without triggering them. Only
+single backticks count for now; code blocks and quoted lines aren't treated specially. It refines
+PC-DES-0003 and PC-DES-0015.
+
+### PC-DES-0015. Owner sessions are marked, and don't affect recording
+
+An owner session is a stretch of time in which a person is working with the agent, as distinct
+from the agent's own session. `<resume>` starts an owner session, recorded as
+`<owner-session start=ISO_TIMESTAMP>`, and `<pause>` ends it, recorded as
+`</owner-session end=ISO_TIMESTAMP>`. A new agent session started by a person also starts an owner
+session; one started by another agent doesn't. The end of every agent session is recorded as
+`</session end=ISO_TIMESTAMP>`, whether or not an owner session is open. Recording continues
+throughout: everything that would normally go into the transcript still does, whatever the owner
+session's status. For now the markers only record events; time tracking may come later.
+
+Considered and rejected: keeping the separate `<pause at=…>` and `<resume at=…>` markers, in favor
+of a start and end pair like the sidebar markers; and having a pause stop recording, which is what
+a sidebar is for. It replaces the pause and resume markers of PC-DES-0005.
+
+## Open questions
+
+- How the inherited methodology changes for consensus-building projects.
+- How Background Mode is entered and exited, and whether it applies to the Foundations project.
+- How a transcript file's age is measured for PC-DES-0012: from its last change, or from the end of
+  the day it covers.

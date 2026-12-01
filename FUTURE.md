@@ -36,3 +36,56 @@ Decisions deliberately deferred. Each should either be picked up or removed once
 - **`make doctor` package check:** check that `src/<project name>/__init__.py` exists, so a
   project renamed without renaming its package gets a clear local message instead of a build error
   in CI.
+
+## Policy council ("For Council")
+
+Questions raised while founding the council in `design/policy-council.md`.
+
+- **Unreleased transcripts in cloud sessions:** they live only in `.pending/` on the machine that
+  recorded them (PC-DES-0013), so a cloud session's are lost when its container is reclaimed.
+- **The first release of 2026-12-01:** the transcript was partly committed as
+  `minutes/jefferson/2026-12-01.md` before the naming rule; when `2026-12-01-dylrei.md` is
+  released, remove the old file in the same change.
+- **Merging minutes branches:** how a `<feature-branch>-minutes` branch reaches `main`, e.g. its
+  own pull request into the feature branch, or into `main` after the feature merges.
+- **Vibe wildcards:** verify that Mistral Vibe matches `git push origin claude/*` in its allowlist
+  as a glob; if it matches prefixes only, pushes from Vibe will still prompt.
+- **Agent identity on GitHub:** adopt the change in `.policy-council/Jefferson/GITHUB-IDENTITY.md`
+  soon (PC-DES-0011). Verify how a cloud session can push under a separate identity first.
+- **Required `test` check:** `.policy-council/GITHUB-SETTINGS.md` recommends requiring it on `main`
+  now; the owner applies it.
+- **Push guardrails:** the deny rules catch `--force` only before the remote and branch (e.g. not
+  `git push origin x --force`). Branch protection on `main` is the real boundary.
+- **Template rule for agent pushes:** DEV-REQ-0005 is retired in this project only, and
+  `AGENTS.md` and the `dev-methodology` Skill were edited to match. These are template files, so
+  later template merges may conflict. Consider making the rule configurable in the template.
+- **Sidebar decisions in other files:** a decision or requirement agreed in a sidebar is noted in
+  the transcript after a seven-day delay (PC-DES-0008), but recording it in `design/` or
+  `requirements/` and committing that would publish it at once. Should those changes wait too?
+- **Sidebars:** may the agent use what was said in a sidebar later, on the record? Can a passage
+  already recorded be moved into a sidebar afterwards?
+- **Sensitive content:** the owner expects it never to be recorded. If it is, the agent asks the
+  owner what to do at that time.
+- **Acknowledgements:** recorded for now; the owner may drop them later.
+- **Going off the record otherwise:** "unless I request otherwise" suggests whole sessions might
+  be unrecorded. What does that look like in the transcript?
+- **Background Mode:** how it's entered and exited (phrases, or the start of any new project),
+  whether a prompt that asks for an action ends it, and whether the Foundations project began in
+  it.
+- **Foundations project:** is it a design project of its own (`design/foundations.md`), or the
+  early phase of `design/policy-council.md`?
+- **Council membership:** will other agents (e.g. Mistral Vibe) or other people join? How are
+  members added, and do agents have a vote?
+- **Consensus-building methodology:** what changes in `dev-methodology` for consensus-building,
+  and whether it becomes a separate Skill or a section of the existing one.
+- **Agent identity:** "Jefferson" names the Claude Code agent in this repository. Should a new
+  session load `.policy-council/Jefferson/JEFFERSON.md` automatically, e.g. from `CLAUDE.md`?
+- **Naming consistency:** the profile is in `.policy-council/Jefferson/JEFFERSON.md` (capitalized
+  folder), the transcripts in `.policy-council/minutes/jefferson/` (lowercase). Pick one
+  convention.
+- **Formatting exemption:** `.pre-commit-config.yaml` is a template file; its new exemption for
+  `.policy-council/minutes/` would be exported upstream with other template changes. Decide
+  whether that's wanted.
+- **Design prefix:** `PC` was chosen by the agent; it can still change until requirements use it.
+- **`.policy-council/` location:** whether it belongs in `TEMPLATE-MANIFEST.md` or stays local to
+  this project.

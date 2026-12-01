@@ -16,3 +16,5 @@ repos:
       language: python
       entry: python scripts/md_line_length.py
       types: [markdown]
+      # Council transcripts are kept verbatim, without formatting rules.
+      exclude: ^\.policy-council/minutes/

@@ -1,0 +1,57 @@
+# Policy council
+
+The founding document of this repository's first policy council. The design decisions behind it
+are in `design/policy-council.md` ("For Council").
+
+## Purpose
+
+To manage this repository and make top-level decisions about it, building consensus between the
+owner and the AI agents they work with.
+
+## Members
+
+- **The owner**, who convenes the council and has the final say.
+- **Jefferson**, the owner's Claude Code agent. Profile: `Jefferson/JEFFERSON.md`.
+
+## On the record
+
+Conversations are public by default. Unless the owner asks otherwise, each member agent keeps a
+transcript of its conversations with the owner in `minutes/<agent>/`:
+
+- Jefferson: `minutes/jefferson/`
+
+**Sidebars.** When the owner types `<sidebar>`, the agent adds `<sidebar start=ISO_TIMESTAMP>` to
+the transcript and stops recording, for a trusted side conversation. When the owner types
+`<end sidebar>`, the agent resumes recording and adds `</sidebar end=ISO_TIMESTAMP>`. Only
+"end sidebar" ends a sidebar. Sidebar content stays out of the transcript unless the owner asks for
+it, but a design decision agreed or a requirement added during a sidebar is noted as it happens,
+with its time, identifier and title.
+
+**Transcripts** are verbatim and record what people and the agent write, including
+acknowledgements. People are named by their GitHub handle, e.g. `@dylrei`. Commit, push and merge
+actions are summarized, with the commit message quoted; transcript releases aren't.
+
+**Markers.** Agent sessions are marked `<session start=ISO_TIMESTAMP>` and
+`</session end=ISO_TIMESTAMP>`. An owner session runs from `<resume>` to `<pause>`, marked
+`<owner-session start=ISO_TIMESTAMP>` and `</owner-session end=ISO_TIMESTAMP>`, and a session a
+person starts opens one too; recording continues either way. `<sidebar>`, `<end sidebar>`,
+`<pause>` and `<resume>` act only when typed outside single backticks.
+
+**Reflection buffer.** Transcripts are recorded locally, one file per agent, person and day, and
+released with `make minutes-release` when someone asks: each file older than `REFLECTION_DELAY`
+(48 hours by default, set in `.env`) is committed to `<feature-branch>-minutes` and pushed.
+
+## GitHub
+
+Recommended repository settings, and how to apply them, are in `GITHUB-SETTINGS.md`. How to give
+an agent its own GitHub identity is in `Jefferson/GITHUB-IDENTITY.md`.
+
+## Modes
+
+**Background Mode** is how projects begin, by default. The owner provides a series of
+informational and configurational prompts. The agent logs each prompt to the transcript and
+acknowledges it, and otherwise takes no action, performs no analysis and makes no decisions.
+
+## Projects
+
+- **Foundations**: establishing this council and how it works.
