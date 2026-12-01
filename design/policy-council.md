@@ -58,7 +58,8 @@ Transcripts record what the owner and the agent write, word for word, including 
 acknowledgements in Background Mode. They aren't held to the repository's formatting rules, such
 as the Markdown line-length limit. They don't record the agent's tool activity, except that each
 commit, push or merge the agent makes is summarized, with the commit message quoted in full.
-There is one transcript file per day, named `YYYY-MM-DD.md`. Each session start is marked
+~~There is one transcript file per day, named `YYYY-MM-DD.md`.~~ (superseded by PC-DES-0012)
+Each session start is marked
 `<session start=ISO_TIMESTAMP>`. When the owner says `<pause>` or `<resume>`, the transcript
 records `<pause at=ISO_TIMESTAMP>` or `<resume at=ISO_TIMESTAMP>`.
 
@@ -68,10 +69,12 @@ Each choice is "for now" and may be revisited. Refined by PC-DES-0010.
 
 ### PC-DES-0006. Transcript entries wait seven days before they're committed
 
-Starting after the owner's message that set this rule, transcript entries are committed only once
+*Superseded by PC-DES-0012.*
+
+~~Starting after the owner's message that set this rule, transcript entries are committed only once
 they're seven days old. The buffer gives the owner time to reflect before a conversation becomes
 part of the public record. Its exact purpose, and how held-back entries are kept until then, are
-still open (see `FUTURE.md`).
+still open (see `FUTURE.md`).~~
 
 ### PC-DES-0007. Each agent has a profile in the council
 
@@ -86,7 +89,8 @@ event in the transcript when it happens, between the sidebar's markers, even tho
 the sidebar stays off the record. Each note gives the time and the decision's or requirement's
 identifier and title, e.g.
 `<sidebar-event at=ISO_TIMESTAMP>Decision PC-DES-0009 agreed: Title</sidebar-event>`.
-Notes are subject to the same seven-day delay as other transcript entries (PC-DES-0006). This
+~~Notes are subject to the same seven-day delay as other transcript entries (PC-DES-0006).~~
+(superseded by PC-DES-0012) This
 keeps the public record complete about what was decided, and when, without opening the trusted
 conversation behind it. It refines PC-DES-0003.
 
@@ -125,7 +129,29 @@ Considered and rejected for now: requiring the owner's approval on `main` straig
 would block every pull request Jefferson opens, since GitHub sees the owner as its author; and
 letting the owner bypass the rules, which Jefferson would inherit. Basis: PC-REQ-0002.
 
+### PC-DES-0012. Transcripts are released per file, after a configurable reflection delay
+
+Each transcript file covers one agent, one person and one day, and is named
+`.policy-council/minutes/<agent>/YYYY-MM-DD-<github-user>.md`, e.g.
+`minutes/jefferson/2026-12-01-dylrei.md`, so that people working with the same agent don't edit
+the same file and cause merge conflicts. The agent updates transcript files locally as events
+happen. A file that has changed is committed once it's older than the reflection delay,
+`REFLECTION_DELAY`, which is read from the repository's `.env` file and defaults to 48 hours.
+Release works on whole files: entries carry no timestamps of their own. Commits that release
+transcripts contain only transcript files; work product is committed by a separate process.
+
+The delay keeps time for reflection before a conversation becomes part of the public record, and
+making it configurable lets the owner change it without a new decision. Releasing whole files is
+simpler than tracking the age of each entry.
+
+Considered and rejected: one file per day shared by everyone, which invites merge conflicts once
+several people take part; releasing entry by entry, which needs every entry timestamped and
+commits of partial files; and a fixed seven-day delay (PC-DES-0006). It replaces PC-DES-0006 and
+refines PC-DES-0005 and PC-DES-0008.
+
 ## Open questions
 
 - How the inherited methodology changes for consensus-building projects.
 - How Background Mode is entered and exited, and whether it applies to the Foundations project.
+- How a transcript file's age is measured for PC-DES-0012: from its last change, or from the end of
+  the day it covers.
