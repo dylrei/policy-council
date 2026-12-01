@@ -591,3 +591,28 @@ Opened for your review: https://github.com/dylrei/policy-council/pull/7
 <sidebar>
 
 <sidebar start=2026-12-01T16:45:31Z>
+
+</sidebar end=2026-12-01T16:52:06Z>
+
+## @dylrei
+
+<end sidebar>
+I'd like to change/extend the `make claude` and `make vibe` targets to accept an optional argument: agent name. When I run, e.g., `make claude jefferson` in a working copy of this repo, I want Claude Code to load `.policy-council/Jefferson/JEFFERSON.md`and await input.
+
+## Jefferson
+
+We're back on the record. Here's a plan; I haven't changed anything yet.
+
+**How it would work:**
+- **The agent name.** Make treats `jefferson` in `make claude jefferson` as a second target. A common workaround reads it from the command line and turns it into a do-nothing target. I'd support that form and also `make claude AGENT=jefferson`, which is the standard Make way and can't clash with a real target name.
+- **Loading the profile and waiting.** The target would start Claude Code with the profile added to its system prompt: `claude --append-system-prompt "$(cat .policy-council/Jefferson/JEFFERSON.md)"`. Claude Code then starts with the profile in context and waits for your first message. I checked that the installed Claude Code offers `--append-system-prompt` in interactive mode. Passing the profile as an opening message instead would make Claude respond straight away, rather than wait.
+- **Finding the profile.** `jefferson` maps to `.policy-council/Jefferson/JEFFERSON.md`: a capitalized folder and an upper-case file name. If the profile doesn't exist, the target stops with a clear error.
+- **Where the logic lives.** The `Makefile` is a template file, so I'd keep its change to a small hook: `make claude` and `make vibe` pass along extra arguments defined in `Makefile.local`. The council-specific logic, mapping names to profiles, would live in `Makefile.local`.
+- **Tests, records and docs.** Tests would check the commands `make -n` prints for both forms and the error for an unknown agent. I'd record a decision, PC-DES-0019, and update `LOCAL-WORKING-COPY.md` and `JEFFERSON.md`.
+
+**Questions:**
+1. **Syntax.** Is supporting both `make claude jefferson` and `make claude AGENT=jefferson` OK, or do you want only the first?
+2. **System prompt.** Is adding the profile to the system prompt the right kind of "load"? It's always in context but never shown as a message. The other option is a gitignored `CLAUDE.local.md` that imports the profile, which Claude Code reads on its own at startup.
+3. **`make vibe jefferson`.** Jefferson is the Claude Code agent. Should Vibe load Jefferson's profile, or should Vibe agents have their own profiles? Also, I haven't confirmed how Mistral Vibe accepts extra instructions at startup, so that part needs checking against Vibe's documentation, or on your computer, before I build it.
+4. **Folder naming.** Should I keep the `<Name>/<NAME>.md` pattern, or settle the naming question in `FUTURE.md` now, e.g. `.policy-council/jefferson/JEFFERSON.md`, so the agent name matches the folder exactly?
+5. **Template hook.** Is it OK to add the small hook to the template `Makefile`, given that you've tabled methodology changes?
