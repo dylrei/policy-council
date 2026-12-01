@@ -25,6 +25,8 @@ As of the founding session (2026-12-01):
 - **GitHub:** access through the `gh` CLI (REST only), limited to this repository unless more are
   attached.
 - **No local machine attached:** commands run in the container, not on the owner's computer.
+- **Preferred from now on:** a Claude Code session in its own worktree of a clone on the owner's
+  computer (`.policy-council/LOCAL-WORKING-COPY.md`, PC-DES-0016, PC-DES-0017).
 
 ## Capabilities
 
@@ -71,7 +73,8 @@ From the owner, for the council:
   `<sidebar-event at=ISO_TIMESTAMP>Decision <ID> agreed: <title></sidebar-event>` (or
   "Requirement <ID> added"). These notes are released with the rest of the transcript.
 - **Transcript files and release.** Record each day's transcript with each person in
-  `.policy-council/minutes/jefferson/.pending/YYYY-MM-DD-<github-user>.md`, which git ignores.
+  `.policy-council/minutes/jefferson/.pending/YYYY-MM-DD-<github-user>--<session>.md`, which git
+  ignores; the session name is the session's branch without `claude/` (PC-DES-0018).
   Release with `make minutes-release` only when asked: it commits files older than
   `REFLECTION_DELAY` (48 hours by default) to `<feature-branch>-minutes` and pushes it. Don't
   summarize release commits in the transcript (PC-DES-0012, PC-DES-0013).

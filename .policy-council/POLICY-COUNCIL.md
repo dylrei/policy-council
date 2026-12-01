@@ -37,7 +37,8 @@ actions are summarized, with the commit message quoted; transcript releases aren
 person starts opens one too; recording continues either way. `<sidebar>`, `<end sidebar>`,
 `<pause>` and `<resume>` act only when typed outside single backticks.
 
-**Reflection buffer.** Transcripts are recorded locally, one file per agent, person and day, and
+**Reflection buffer.** Transcripts are recorded locally, one file per agent, person, day and session
+(`YYYY-MM-DD-<github-user>--<session>.md`), and
 released with `make minutes-release` when someone asks: each file older than `REFLECTION_DELAY`
 (48 hours by default, set in `.env`) is committed to `<feature-branch>-minutes` and pushed.
 
@@ -45,6 +46,11 @@ released with `make minutes-release` when someone asks: each file older than `RE
 
 Recommended repository settings, and how to apply them, are in `GITHUB-SETTINGS.md`. How to give
 an agent its own GitHub identity is in `Jefferson/GITHUB-IDENTITY.md`.
+
+## Working copies
+
+Agents change the repository from a Claude Code session in a local clone, one git worktree per
+session. Setup and the recommended layout are in `LOCAL-WORKING-COPY.md`.
 
 ## Modes
 

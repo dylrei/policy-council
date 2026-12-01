@@ -64,9 +64,28 @@ def test_environment_overrides_dotenv(tmp_path, monkeypatch):
 
 
 def test_a_file_is_due_once_its_day_and_the_delay_have_passed():
-    due = minutes_release.due_at("2026-12-01-dylrei.md", timedelta(hours=48))
+    due = minutes_release.due_at("2026-12-01-dylrei--feature.md", timedelta(hours=48))
     assert due == datetime(2026, 12, 4, tzinfo=UTC)
     assert minutes_release.due_at("notes.md", timedelta(0)) is None
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "2026-12-01-dylrei.md",
+        "2026-12-01-dylrei-feature.md",
+        "2026-12-01-dylrei--Feature.md",
+    ],
+)
+def test_a_file_without_a_session_name_is_never_due(name):
+    assert minutes_release.due_at(name, timedelta(0)) is None
+
+
+def test_handles_and_session_names_may_contain_single_hyphens():
+    name = "2026-12-01-some-user--local-working-copy.md"
+    assert minutes_release.due_at(name, timedelta(0)) == datetime(
+        2026, 12, 2, tzinfo=UTC
+    )
 
 
 def git(*args, cwd):
@@ -109,8 +128,8 @@ def test_release_commits_only_due_transcripts_to_the_minutes_branch(
     tmp_path, monkeypatch
 ):
     root = project(tmp_path)
-    pend(root, "2026-12-01-dylrei.md", "old day\n")
-    pend(root, "2026-12-03-dylrei.md", "recent day\n")
+    pend(root, "2026-12-01-dylrei--feature.md", "old day\n")
+    pend(root, "2026-12-03-dylrei--feature.md", "recent day\n")
     (root / "work.txt").write_text("unfinished work\n", encoding="utf-8")
 
     assert run(root, "2026-12-04T00:00:01Z", monkeypatch=monkeypatch) == 0
@@ -120,7 +139,7 @@ def test_release_commits_only_due_transcripts_to_the_minutes_branch(
     assert git("status", "--porcelain", cwd=root) == "M work.txt"
     # The minutes branch holds only the due transcript, on top of the feature branch.
     files = git("show", "--name-only", "--format=", "claude/feature-minutes", cwd=root)
-    assert files == ".policy-council/minutes/jefferson/2026-12-01-dylrei.md"
+    assert files == ".policy-council/minutes/jefferson/2026-12-01-dylrei--feature.md"
     assert (
         git(
             "merge-base",
@@ -133,7 +152,7 @@ def test_release_commits_only_due_transcripts_to_the_minutes_branch(
     )
     shown = git(
         "show",
-        "claude/feature-minutes:.policy-council/minutes/jefferson/2026-12-01-dylrei.md",
+        "claude/feature-minutes:.policy-council/minutes/jefferson/2026-12-01-dylrei--feature.md",
         cwd=root,
     )
     assert shown == "old day"
@@ -141,7 +160,7 @@ def test_release_commits_only_due_transcripts_to_the_minutes_branch(
 
 def test_release_commits_a_file_again_only_when_it_has_changed(tmp_path, monkeypatch):
     root = project(tmp_path)
-    pending = pend(root, "2026-12-01-dylrei.md", "first\n")
+    pending = pend(root, "2026-12-01-dylrei--feature.md", "first\n")
     assert run(root, "2026-12-05T00:00:00Z", monkeypatch=monkeypatch) == 0
     first = git("rev-parse", "claude/feature-minutes", cwd=root)
 
@@ -155,10 +174,11 @@ def test_release_commits_a_file_again_only_when_it_has_changed(tmp_path, monkeyp
 
 def test_dry_run_changes_nothing(tmp_path, monkeypatch, capsys):
     root = project(tmp_path)
-    pend(root, "2026-12-01-dylrei.md", "old day\n")
+    pend(root, "2026-12-01-dylrei--feature.md", "old day\n")
     assert run(root, "2026-12-05T00:00:00Z", "--dry-run", monkeypatch=monkeypatch) == 0
-    assert "DUE   .policy-council/minutes/jefferson/.pending/2026-12-01-dylrei.md" in (
-        capsys.readouterr().out
+    assert (
+        "DUE   .policy-council/minutes/jefferson/.pending/2026-12-01-dylrei--feature.md"
+        in (capsys.readouterr().out)
     )
     assert git("branch", "--list", "claude/feature-minutes", cwd=root) == ""
 
@@ -166,6 +186,6 @@ def test_dry_run_changes_nothing(tmp_path, monkeypatch, capsys):
 def test_release_refuses_to_run_on_main(tmp_path, monkeypatch, capsys):
     root = project(tmp_path)
     git("checkout", "-q", "main", cwd=root)
-    pend(root, "2026-12-01-dylrei.md", "old day\n")
+    pend(root, "2026-12-01-dylrei--feature.md", "old day\n")
     assert run(root, "2026-12-05T00:00:00Z", monkeypatch=monkeypatch) == 1
     assert "check out a feature branch first" in capsys.readouterr().out

@@ -1,9 +1,9 @@
 """Release council transcripts that are older than the reflection delay (PC-DES-0012).
 
-Transcripts are written to `.policy-council/minutes/<agent>/.pending/YYYY-MM-DD-<user>.md`, which
-git ignores, so they stay on the machine that recorded them. A pending file is due once the day it
+Transcripts are written to `.policy-council/minutes/<agent>/.pending/YYYY-MM-DD-<user>--<session>.md`
+(PC-DES-0018), which git ignores, so they stay on the machine that recorded them. A pending file is due once the day it
 covers has ended (UTC) and `REFLECTION_DELAY` more has passed. Releasing copies each due file that
-has changed to `.policy-council/minutes/<agent>/YYYY-MM-DD-<user>.md` on the minutes branch for the
+has changed to `.policy-council/minutes/<agent>/` under the same name, on the minutes branch for the
 current feature branch (`<branch>-minutes`, created from the feature branch if it doesn't exist),
 commits only those files, and pushes the minutes branch. The working tree and the current branch
 are left as they are: the commit is made in a temporary git worktree.
@@ -33,7 +33,11 @@ ROOT = Path(__file__).resolve().parent.parent
 MINUTES = Path(".policy-council") / "minutes"
 PENDING = ".pending"
 DEFAULT_DELAY = "48h"
-FILE_NAME = re.compile(r"^(\d{4}-\d{2}-\d{2})-([A-Za-z0-9-]+)\.md$")
+# YYYY-MM-DD-<github-user>--<session>.md. GitHub handles never contain "--", so the double hyphen
+# separates the handle from the session name unambiguously.
+FILE_NAME = re.compile(
+    r"^(\d{4}-\d{2}-\d{2})-([A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)--([a-z0-9][a-z0-9._-]*)\.md$"
+)
 DELAY = re.compile(r"^(\d+)([mhd]?)$")
 UNITS = {"m": "minutes", "h": "hours", "d": "days", "": "hours"}
 
@@ -92,7 +96,7 @@ def due_files(
         when = due_at(path.name, delay)
         if when is None:
             warnings.append(
-                f"skipped {path.relative_to(root)}: not named YYYY-MM-DD-<user>.md"
+                f"skipped {path.relative_to(root)}: not named YYYY-MM-DD-<user>--<session>.md"
             )
         elif now >= when:
             due.append(path)

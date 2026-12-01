@@ -131,10 +131,11 @@ letting the owner bypass the rules, which Jefferson would inherit. Basis: PC-REQ
 
 ### PC-DES-0012. Transcripts are released per file, after a configurable reflection delay
 
-Each transcript file covers one agent, one person and one day, and is named
+~~Each transcript file covers one agent, one person and one day, and is named
 `.policy-council/minutes/<agent>/YYYY-MM-DD-<github-user>.md`, e.g.
 `minutes/jefferson/2026-12-01-dylrei.md`, so that people working with the same agent don't edit
-the same file and cause merge conflicts. The agent updates transcript files locally as events
+the same file and cause merge conflicts.~~ (superseded by PC-DES-0018)
+The agent updates transcript files locally as events
 happen. A file that has changed is committed once it's older than the reflection delay,
 `REFLECTION_DELAY`, which is read from the repository's `.env` file and defaults to 48 hours.
 Release works on whole files: entries carry no timestamps of their own. Commits that release
@@ -190,6 +191,44 @@ session's status. For now the markers only record events; time tracking may come
 Considered and rejected: keeping the separate `<pause at=…>` and `<resume at=…>` markers, in favor
 of a start and end pair like the sidebar markers; and having a pause stop recording, which is what
 a sidebar is for. It replaces the pause and resume markers of PC-DES-0005.
+
+### PC-DES-0016. Agents change the repository from a local clone, by preference
+
+The recommended way for an agent to change this repository is a Claude Code session started inside
+a clone on the owner's computer. Its uncommitted work and unreleased transcripts then stay on that
+computer, where they last and the owner can see them. Cloud sessions keep working as before, with
+no added restrictions; their uncommitted work and unreleased transcripts may still be lost when the
+container is reclaimed (PC-DES-0013). `.policy-council/LOCAL-WORKING-COPY.md` describes the setup.
+
+Considered and rejected: requiring every change to be made locally, and limiting cloud sessions to
+reading and planning; and attaching cloud sessions to a folder shared from the owner's computer,
+which keeps the files local but isn't how the owner works.
+
+### PC-DES-0017. Each local session works in its own git worktree
+
+Each agent session on the owner's computer gets its own git worktree of the local clone, on its own
+`claude/<topic>` branch, e.g. `~/code/policy-council-worktrees/<topic>`. Sessions are independent:
+each has its own uncommitted work and its own unreleased transcripts in its worktree's `.pending/`
+folders. Separate worktrees stop sessions running at the same time from overwriting each other's
+work. Removing a worktree deletes its unreleased transcripts, so they're released or copied first.
+
+Considered and rejected: one working copy that sessions take turns in; and one `.pending/` folder
+shared by every worktree of the clone.
+
+### PC-DES-0018. Transcript file names include a session name
+
+Each transcript file covers one agent, one person, one day and one session, and is named
+`.policy-council/minutes/<agent>/YYYY-MM-DD-<github-user>--<session>.md`, e.g.
+`minutes/jefferson/2026-12-01-dylrei--local-working-copy.md`. The session name is the session's
+branch without its `claude/` prefix, which for a local session is also its worktree's name. Since
+sessions are independent (PC-DES-0017), two sessions on the same day would otherwise write files
+with the same name on different minutes branches, and conflict when both merge. The double hyphen
+separates the handle from the session name unambiguously, because GitHub handles never contain
+one. `make minutes-release` releases only files named this way.
+
+Considered and rejected: one file per agent, person and day (PC-DES-0012), which conflicts across
+parallel sessions; and the agent's internal session identifier, which means nothing to a reader. It
+replaces the file naming of PC-DES-0012.
 
 ## Open questions
 
