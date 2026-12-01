@@ -244,7 +244,7 @@ humans own the remote and the final decisions.
 
 ## Safety and cost
 - Real boundaries live at the credential (e.g. read-only keys); agent settings are guardrails.
-- Follow the restrictions in `AGENTS.md` (no pushing, remote or config changes, or credential
-  reads unless explicitly asked in the current session).
+- Follow the restrictions in `AGENTS.md` (pushing only as it allows; no remote or config changes,
+  or credential reads unless explicitly asked in the current session).
 - Ask before actions that spend money or can't be undone. For API usage, estimate first and ask
   before each $10 increment.

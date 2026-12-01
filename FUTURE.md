@@ -48,9 +48,13 @@ Questions raised while founding the council in `design/policy-council.md`.
 - **Reflection buffer purpose:** what the owner may do during the seven days, e.g. annotate,
   redact or move a passage into a sidebar, and whether the buffer applies to all council files or
   only to transcripts.
-- **Permission to commit and push:** the owner plans to override `AGENTS.md` so that Jefferson may
-  commit and push. Decide how, e.g. a council-specific rule in `AGENTS.md` or `CLAUDE.md`, and
-  mirror any permission change in `.claude/settings.json` and `.vibe/config.toml`.
+- **Vibe wildcards:** verify that Mistral Vibe matches `git push origin claude/*` in its allowlist
+  as a glob; if it matches prefixes only, pushes from Vibe will still prompt.
+- **Push guardrails:** the deny rules catch `--force` only before the remote and branch (e.g. not
+  `git push origin x --force`). Branch protection on `main` is the real boundary.
+- **Template rule for agent pushes:** DEV-REQ-0005 is retired in this project only, and
+  `AGENTS.md` and the `dev-methodology` Skill were edited to match. These are template files, so
+  later template merges may conflict. Consider making the rule configurable in the template.
 - **Sidebar decisions in other files:** a decision or requirement agreed in a sidebar is noted in
   the transcript after a seven-day delay (PC-DES-0008), but recording it in `design/` or
   `requirements/` and committing that would publish it at once. Should those changes wait too?

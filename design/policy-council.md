@@ -15,7 +15,8 @@ details are listed in `FUTURE.md`.
 
 ## Requirements
 
-None yet. Requirements will be stated in `requirements/policy-council.md` once agreed.
+Stated in `requirements/policy-council.md`. The decisions below rely on PC-REQ-0001 and
+PC-REQ-0002.
 
 ## Use cases
 
@@ -88,6 +89,20 @@ identifier and title, e.g.
 Notes are subject to the same seven-day delay as other transcript entries (PC-DES-0006). This
 keeps the public record complete about what was decided, and when, without opening the trusted
 conversation behind it. It refines PC-DES-0003.
+
+### PC-DES-0009. Agents commit, push working branches and open pull requests; the owner merges
+
+Agents may commit, push to `claude/*` working branches and open pull requests, without asking
+each time. They may not force-push, push to `main` or merge. The repository disallows pushes to
+`main` and requires code-owner approval to merge into it, so the owner remains the final
+gatekeeper while the agents keep their work published. The permission applies equally to Claude
+Code and Mistral Vibe, so their tool settings stay equivalent. It replaces the template's rule that
+agents never push (DEV-REQ-0005), which kept work stranded in temporary cloud containers.
+
+Considered and rejected: granting the permission to Jefferson alone, which would make the two
+tools' settings differ; allowing pushes to `main`, which the repository forbids and which would
+bypass the owner's review; and changing the template so every project can configure this, which is
+deferred along with other methodology changes. Basis: PC-REQ-0001, PC-REQ-0002.
 
 ## Open questions
 

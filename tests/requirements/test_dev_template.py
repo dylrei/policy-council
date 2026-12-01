@@ -196,34 +196,6 @@ def test_dev_req_0004_only_uv_installs_packages():
     assert {"pip", "pip3", "uvx"} <= set(vibe_config()["tools"]["bash"]["denylist"])
 
 
-@pytest.mark.requirement("DEV-REQ-0005")
-def test_dev_req_0005_agents_cannot_push_reconfigure_read_credentials_or_merge():
-    assert {
-        "Bash(git push)",
-        "Bash(git push *)",
-        "Bash(git remote *)",
-        "Bash(git config *)",
-        "Bash(git -c *)",
-        "Bash(make pull-and-merge-template)",
-        "Bash(make pull-and-merge-template *)",
-        "Read(~/.ssh/**)",
-        "Read(~/.config/gh/**)",
-        "Read(**/.env)",
-        "Read(**/.env.*)",
-    } <= claude_deny()
-    vibe = vibe_config()["tools"]
-    assert {
-        "git push",
-        "git remote",
-        "git config",
-        "git -c",
-        "make pull-and-merge-template",
-    } <= set(vibe["bash"]["denylist"])
-    assert {"**/.ssh/**", "**/.config/gh/**", "**/.env", "**/.env.*"} <= set(
-        vibe["read_file"]["denylist"]
-    )
-
-
 @pytest.mark.requirement("DEV-REQ-0006")
 def test_dev_req_0006_every_active_requirement_is_traced(tmp_path: Path):
     reqs = requirements_xx(("XX-REQ-0001", "Active"), ("XX-REQ-0002", "Active"))

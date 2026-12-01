@@ -28,7 +28,7 @@ git doing the merging.
 Python tooling MUST use `uv`, with dependencies added through `uv add`.
 
 ### DEV-REQ-0005
-**Status:** Active
+**Status:** Retired. Superseded by PC-REQ-0001.
 
 Agents MUST NOT push, change git remotes or configuration, read credentials, or run the template
 merge. People own those steps.

@@ -11,11 +11,16 @@ skill_paths = [".agents/skills"]
 # Always-denied command prefixes. NOTE: setting denylist REPLACES Vibe's default denylist
 # (interactive commands). VERIFY the defaults in the configuration reference and append them here.
 denylist = [
-  "git push",
+  "git push --force",
+  "git push -f",
+  "git push --force-with-lease",
+  "git push origin main",
+  "git push -u origin main",
+  "gh auth",
+  "gh pr merge",
   "git remote",
   "git config",
   "git -c",
-  "gh",
   "ssh",
   "ssh-add",
   "rm -rf",
@@ -29,6 +34,7 @@ denylist = [
   "make export-and-push-template-changes",
 ]
 # Allowed without approval (command prefixes). Replaces Vibe's default read-only list.
+# VERIFY that Vibe matches the `claude/*` wildcard in the push entries as a glob.
 allowlist = [
   "uv run pytest",
   "uv run pre-commit",
@@ -36,6 +42,12 @@ allowlist = [
   "git diff",
   "git log",
   "git add",
+  "git commit",
+  "git push -u origin claude/*",
+  "git push origin claude/*",
+  "gh pr create",
+  "gh pr view",
+  "gh api repos/dylrei/policy-council/pulls",
   "git rev-parse",
   "pbcopy",
   "pbpaste",
