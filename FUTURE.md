@@ -36,3 +36,40 @@ Decisions deliberately deferred. Each should either be picked up or removed once
 - **`make doctor` package check:** check that `src/<project name>/__init__.py` exists, so a
   project renamed without renaming its package gets a clear local message instead of a build error
   in CI.
+
+## Policy council ("For Council")
+
+Questions raised while founding the council in `design/policy-council.md`.
+
+- **Transcript fidelity:** verbatim, or edited for readability? Today's transcript reflows long
+  lines to fit the 100-character Markdown limit, which doesn't change the rendered text. The
+  alternative is to exempt `.policy-council/minutes/` from the line-length hook.
+- **Transcript scope:** only what the owner and the agent write, or also the agent's tool calls,
+  the files it changed and its command output? Today's transcript leaves tool activity out.
+- **Transcript files:** one file per session, per day or per project? How are they named?
+  Today's is `minutes/jefferson/2026-12-01-01.md`, one file per session, numbered within the day.
+- **Timestamps:** per message, or per session? Message times from before recording started can't
+  be recovered, so today's transcript has none before its first marker.
+- **Committing and publishing:** "public" could mean committed to this repository, pushed, or
+  published elsewhere. `AGENTS.md` forbids agents to push. Who pushes the minutes, and when?
+- **Sidebars:** may the agent use what was said in a sidebar later, on the record? Does a sidebar
+  end with the session if no one says "end sidebar"? Can a sidebar be requested retroactively, to
+  remove something already recorded?
+- **Going off the record otherwise:** "unless I request otherwise" suggests whole sessions might
+  be unrecorded. What does that look like in the transcript?
+- **Sensitive content:** what if something secret or personal comes up on the record, e.g. a
+  credential pasted by mistake? Who redacts it, and how does the transcript show the redaction?
+- **Background Mode:** how it's entered and exited (phrases, or the start of any new project).
+  Whether a prompt that asks for an action ends it, and whether the Foundations project began in
+  it.
+- **Foundations project:** is it a design project of its own (`design/foundations.md`), or the
+  early phase of `design/policy-council.md`?
+- **Council membership:** will other agents (e.g. Mistral Vibe) or other people join? How are
+  members added, and do agents have a vote?
+- **Consensus-building methodology:** what changes in `dev-methodology` for consensus-building,
+  and whether it becomes a separate Skill or a section of the existing one.
+- **Agent identity:** "Jefferson" names the Claude Code agent in this repository. Should the name
+  persist across sessions, e.g. through `CLAUDE.md`?
+- **Design prefix:** `PC` was chosen by the agent; it can still change until requirements use it.
+- **`.policy-council/` location:** whether it belongs in `TEMPLATE-MANIFEST.md` or stays local to
+  this project.
