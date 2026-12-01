@@ -41,13 +41,13 @@ Decisions deliberately deferred. Each should either be picked up or removed once
 
 Questions raised while founding the council in `design/policy-council.md`.
 
-- **Reflection buffer storage:** entries held back for seven days (PC-DES-0006) exist only in the
-  working tree of a temporary cloud container, so they're lost when it's reclaimed, and a later
-  session can't see them. Decide where held-back entries live, e.g. the owner's computer, a
-  private branch or a separate private repository, and who commits them once they're due.
-- **Reflection buffer purpose:** what the owner may do during the seven days, e.g. annotate,
-  redact or move a passage into a sidebar, and whether the buffer applies to all council files or
-  only to transcripts.
+- **Unreleased transcripts in cloud sessions:** they live only in `.pending/` on the machine that
+  recorded them (PC-DES-0013), so a cloud session's are lost when its container is reclaimed.
+- **The first release of 2026-12-01:** the transcript was partly committed as
+  `minutes/jefferson/2026-12-01.md` before the naming rule; when `2026-12-01-dylrei.md` is
+  released, remove the old file in the same change.
+- **Merging minutes branches:** how a `<feature-branch>-minutes` branch reaches `main`, e.g. its
+  own pull request into the feature branch, or into `main` after the feature merges.
 - **Vibe wildcards:** verify that Mistral Vibe matches `git push origin claude/*` in its allowlist
   as a glob; if it matches prefixes only, pushes from Vibe will still prompt.
 - **Agent identity on GitHub:** adopt the change in `.policy-council/Jefferson/GITHUB-IDENTITY.md`

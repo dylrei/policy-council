@@ -33,7 +33,9 @@ Sidebar content stays out of the transcript unless the owner asks for it, and a 
 when the owner says "end sidebar". If a design decision is agreed or a requirement is added during
 a sidebar, the agent notes it in the transcript as it happens, with its time, identifier and title.
 
-**Reflection buffer.** Transcript entries are committed only once they're seven days old.
+**Reflection buffer.** Transcripts are recorded locally, one file per agent, person and day, and
+released with `make minutes-release` when someone asks: each file older than `REFLECTION_DELAY`
+(48 hours by default, set in `.env`) is committed to `<feature-branch>-minutes` and pushed.
 
 ## GitHub
 

@@ -26,6 +26,8 @@
       "Bash(make doctor)",
       "Bash(make agent-config-check)",
       "Bash(make design-check)",
+      "Bash(make minutes-release)",
+      "Bash(make minutes-release *)",
       "Bash(make export-template-changes-preview)",
       "Bash(make export-template-changes-preview *)"
     ],

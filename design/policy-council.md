@@ -149,6 +149,24 @@ several people take part; releasing entry by entry, which needs every entry time
 commits of partial files; and a fixed seven-day delay (PC-DES-0006). It replaces PC-DES-0006 and
 refines PC-DES-0005 and PC-DES-0008.
 
+### PC-DES-0013. Transcripts are released by a script, on request, to a minutes branch
+
+`make minutes-release` (`scripts/minutes_release.py`) releases transcripts under PC-DES-0012. The
+agent records transcripts in `.policy-council/minutes/<agent>/.pending/`, which git ignores, so an
+unreleased transcript exists only on the machine that recorded it; for now that's the owner's
+computer, and a transcript recorded in a temporary cloud session may be lost. The script commits
+each due file that has changed to a minutes branch that branches from the current feature branch,
+named `<feature-branch>-minutes`, and pushes it. A transcript belongs with the work it records: if
+that work never merges into `main`, its transcript isn't needed. Releases run only when a person
+asks for one, and release commits aren't summarized in the transcript, since the repository keeps
+the record of them. Until the council has a methodology for work product, agents commit work
+product only when asked.
+
+Considered and rejected: committing transcripts to whichever branch is current, which mixes them
+with work product; one shared minutes branch, which keeps transcripts of work that's abandoned;
+keeping unreleased transcripts somewhere that lasts, deferred for now; and releasing automatically
+at the start and end of each session. Basis: PC-DES-0012.
+
 ## Open questions
 
 - How the inherited methodology changes for consensus-building projects.
