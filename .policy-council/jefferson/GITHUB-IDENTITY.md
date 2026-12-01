@@ -88,5 +88,8 @@ In a session started as Jefferson:
   before then.
 - A push that changes `.github/workflows/` is refused.
 
-Only then turn on the "With agent identities" settings in `../GITHUB-SETTINGS.md`, including
-`.github/CODEOWNERS` with `* @dylrei`.
+Only then turn on the "With agent identities" settings in `../GITHUB-SETTINGS.md`. The code owners
+are in `CODEOWNERS`, at the repository root.
+
+For Jefferson these were checked on 2026-12-01 with pull request #14, except that the app didn't
+try merging, since agents may not.
