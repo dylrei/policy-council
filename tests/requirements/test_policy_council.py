@@ -95,3 +95,15 @@ def test_pc_req_0002_agents_open_but_never_merge_pull_requests():
     assert "gh" not in vibe_bash("denylist")
     assert {"Bash(gh pr merge *)", "Bash(gh auth *)"} <= claude_permissions("deny")
     assert {"gh pr merge", "gh auth"} <= vibe_bash("denylist")
+    # The pull request allowance must not reach the merge endpoint, which merges through PUT.
+    assert {
+        "Bash(gh api repos/dylrei/policy-council/pulls/*/merge)",
+        "Bash(gh api repos/dylrei/policy-council/pulls/*/merge *)",
+        "Bash(gh api -X PUT *)",
+        "Bash(gh api --method PUT *)",
+    } <= claude_permissions("deny")
+    assert {
+        "gh api repos/dylrei/policy-council/pulls/*/merge",
+        "gh api -X PUT",
+        "gh api --method PUT",
+    } <= vibe_bash("denylist")
