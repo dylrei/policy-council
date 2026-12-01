@@ -85,3 +85,11 @@ when asked.
 
 *Rationale:* the dialog behind a change is reviewed with it, and committing only on request leaves
 room for reflection.
+
+### PC-REQ-0010
+**Status:** Active
+
+An agent that has its own GitHub identity MUST push and open pull requests through it, and MUST NOT
+use the owner's. Agents MUST NOT read a GitHub App's private key or an access token.
+
+*Rationale:* GitHub can then tell an agent from the owner, and enforce what each may do.

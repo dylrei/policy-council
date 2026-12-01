@@ -1,5 +1,6 @@
 """Tests traced to the requirements in `requirements/policy-council.md` (prefix PC)."""
 
+import importlib.util
 import json
 import os
 import re
@@ -119,6 +120,47 @@ def test_pc_req_0001_agents_push_working_branches_only():
         "**/.env",
         "**/.env.*",
     } <= vibe_read_deny()
+
+
+@pytest.mark.requirement("PC-REQ-0001")
+def test_pc_req_0001_push_rules_deny_forcing_deleting_and_main():
+    def matches(kind: str, command: str) -> bool:
+        # As Claude Code documents it: `*` is any text, and a trailing ` *` that's the rule's only
+        # wildcard also matches the bare command.
+        for rule in claude_permissions(kind):
+            if not rule.startswith("Bash("):
+                continue
+            rule = rule[5:-1]
+            pattern = ".*".join(re.escape(part) for part in rule.split("*"))
+            if rule.count("*") == 1 and rule.endswith(" *"):
+                pattern = re.escape(rule[:-2]) + "( .*)?"
+            if re.fullmatch(pattern, command):
+                return True
+        return False
+
+    for allowed in (
+        "git push origin agent/topic",
+        "git push -u origin agent/topic",
+        "git push -u origin agent/main-page",
+    ):
+        assert matches("allow", allowed) and not matches("deny", allowed), allowed
+    for denied in (
+        "git push origin agent/x --force",
+        "git push origin agent/x -f",
+        "git push -u origin agent/x -uf",
+        "git push -u --force origin agent/x",
+        "git push --force origin agent/x",
+        "git push origin agent/x --delete",
+        "git push --delete origin agent/x",
+        "git push origin +agent/x",
+        "git push origin agent/x:main",
+        "git push origin agent/x:refs/heads/main",
+        "git push origin HEAD:main",
+        "git push origin agent/x main",
+        "git push -u origin agent/x main",
+        "git push origin main",
+    ):
+        assert matches("deny", denied), denied
 
 
 @pytest.mark.requirement("PC-REQ-0002")
@@ -255,3 +297,46 @@ def test_pc_req_0009_transcripts_are_committed_in_place_and_only_on_request():
     instructions = core.split("\n## Standing instructions\n")[1].split("\n## ")[0]
     for text in (instructions, (ROOT / "AGENTS.md").read_text(encoding="utf-8")):
         assert "ommit, push and open pull requests only when asked" in text
+
+
+@pytest.mark.requirement("PC-REQ-0010")
+def test_pc_req_0010_an_agent_uses_its_own_github_identity(tmp_path):
+    # The launch targets set it in the environment, shown here by a stand-in target.
+    agent = tmp_path / ".policy-council" / "alice"
+    agent.mkdir(parents=True)
+    (agent / "ALICE.md").write_text("# Alice\n", encoding="utf-8")
+    (agent / "github-app.env").write_text(
+        "GITHUB_APP_LOGIN=alice[bot]\nGITHUB_APP_USER_ID=7\n", encoding="utf-8"
+    )
+    for name in ("Makefile", "Makefile.local"):
+        (tmp_path / name).write_text((ROOT / name).read_text(encoding="utf-8"))
+    (tmp_path / "show.mk").write_text("show-env:\n\t@env\n", encoding="utf-8")
+    skip = ("MAKEFLAGS", "MAKELEVEL", "MFLAGS", "AGENT")
+    shown = subprocess.run(
+        ["make", "-s", "-f", "Makefile", "-f", "show.mk", "show-env"]
+        + ["AGENT=alice", "AGENT_TARGETS=show-env"],
+        cwd=tmp_path,
+        env={key: value for key, value in os.environ.items() if key not in skip},
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.splitlines()
+    assert "GIT_AUTHOR_NAME=alice[bot]" in shown
+    assert "GIT_CONFIG_VALUE_0=" in shown  # drops the owner's credential helpers
+    assert (
+        "GH_TOKEN=use-scripts/agent-gh" in shown
+    )  # plain gh can't use the owner's login
+    # Agents can't merge with it, or read its key or tokens.
+    spec = importlib.util.spec_from_file_location(
+        "agent_identity", ROOT / "scripts" / "agent_identity.py"
+    )
+    identity = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(identity)
+    assert {command[0] for command in identity.GH_ALLOWED} == {"pr"}
+    assert ("pr", "merge") not in identity.GH_ALLOWED
+    assert {
+        "Read(~/.config/policy-council/**)",
+        "Bash(python3 scripts/agent_identity.py *)",
+    } <= claude_permissions("deny")
+    assert "**/.config/policy-council/**" in vibe_read_deny()
+    assert "python3 scripts/agent_identity.py" in vibe_bash("denylist")

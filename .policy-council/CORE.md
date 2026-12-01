@@ -21,8 +21,9 @@ is whichever agent the profile names, and `<agent>` is its name in lowercase.
   PC-DES-0016, PC-DES-0017). Commands run on that computer. In a cloud session, anything not pushed
   is lost when the container is reclaimed.
 - **Repository:** `dylrei/policy-council`.
-- **GitHub:** through the `gh` CLI. For now GitHub records agents' actions as `@dylrei`
-  (PC-DES-0011).
+- **GitHub:** an agent with its own GitHub identity, set by the launch target, uses `git` as usual
+  and `scripts/agent-gh` in place of `gh` (PC-DES-0034, PC-DES-0035). An agent without one uses
+  `gh`, and GitHub records its actions as `@dylrei` (PC-DES-0011).
 
 ## Capabilities
 
@@ -43,6 +44,8 @@ The tool may add others; see its adapter.
 - Don't put model identifiers or the owner's personal details in files that go into the
   repository.
 - Change requirements only when the owner asks or agrees.
+- An agent with its own GitHub identity never uses the owner's. Never read a GitHub App's private
+  key or an access token (PC-REQ-0010).
 - **Other agents' transcripts.** Don't read another agent's transcripts, committed or not, without
   the owner's explicit permission, by any means: files, searches or git history (PC-DES-0023).
   Agents are meant to work with some isolation from each other's history and projects. When

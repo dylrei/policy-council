@@ -16,6 +16,17 @@ denylist = [
   "git push --force-with-lease",
   "git push origin main",
   "git push -u origin main",
+  # VERIFY that Vibe matches the wildcards in these push entries as globs.
+  "git push --delete",
+  "git push -d",
+  "git push --mirror",
+  "git push --all",
+  "git push *--force*",
+  "git push * -*",
+  "git push * +*",
+  "git push *:*main*",
+  "git push origin agent/* *main*",
+  "git push -u origin agent/* *main*",
   "gh auth",
   "gh pr merge",
   "gh api repos/dylrei/policy-council/pulls/*/merge",
@@ -30,6 +41,8 @@ denylist = [
   "pip",
   "pip3",
   "uvx",
+  "python3 scripts/agent_identity.py",
+  "uv run python scripts/agent_identity.py",
   "make test-debug",
   "make claude",
   "make vibe",
@@ -50,6 +63,8 @@ allowlist = [
   "git push origin agent/*",
   "gh pr create",
   "gh pr view",
+  "scripts/agent-gh pr create",
+  "scripts/agent-gh pr view",
   "gh api repos/dylrei/policy-council/pulls",
   "git rev-parse",
   "pbcopy",
@@ -64,4 +79,4 @@ allowlist = [
 
 [tools.read_file]
 # Globs matched against absolute paths.
-denylist = ["**/.ssh/**", "**/.config/gh/**", "**/.env", "**/.env.*"]
+denylist = ["**/.ssh/**", "**/.config/gh/**", "**/.config/policy-council/**", "**/.env", "**/.env.*"]

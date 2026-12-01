@@ -16,8 +16,8 @@ details are listed in `FUTURE.md`.
 ## Requirements
 
 Stated in `requirements/policy-council.md`. The decisions below rely on PC-REQ-0001,
-PC-REQ-0002, PC-REQ-0003, PC-REQ-0004, PC-REQ-0005, PC-REQ-0006, PC-REQ-0007, PC-REQ-0008 and
-PC-REQ-0009.
+PC-REQ-0002, PC-REQ-0003, PC-REQ-0004, PC-REQ-0005, PC-REQ-0006, PC-REQ-0007, PC-REQ-0008,
+PC-REQ-0009 and PC-REQ-0010.
 
 ## Use cases
 
@@ -410,6 +410,41 @@ short time: giving Jefferson its own identity is in the next tranche of work, an
 with it. It replaces what PC-DES-0011 rejected.
 
 Considered and rejected: removing the bypass and requiring no approvals until then.
+
+### PC-DES-0034. Each agent acts on GitHub through its own GitHub App
+
+An agent's GitHub identity is a GitHub App owned by the owner and installed only on this repository.
+It may write contents and pull requests. It has no administration or workflow permission, so it
+can't change the repository's rules or CI. Jefferson is first; Hamilton's comes later. This carries
+out PC-DES-0011. On the owner's computer an agent still runs as the owner's system user, so
+guardrails keep it from the owner's own login; that's enough for now.
+
+Considered and rejected: a machine user with a fine-grained token, which GitHub doesn't support for
+contributing to a repository where the user is only a collaborator; and a machine user with a
+classic token, which is long-lived, and which GitHub's terms limit to one free account, so agents
+would share it. Basis: PC-REQ-0010.
+
+### PC-DES-0035. The launch targets give an agent its identity
+
+A tool's launch target sets the agent's GitHub credentials and commit author for that session only,
+through the environment, so the owner's own `gh` and `git` settings are untouched and any tool can
+use it. Tokens are short-lived and made by a script. The app's private key stays outside the
+repository, and agents may not read it. An agent without an identity is unaffected. Basis:
+PC-REQ-0010.
+
+### PC-DES-0036. Pushing is denied by default, and the owner grants it to an agent
+
+A person's own tool settings may deny pushing everywhere. The owner grants it to one agent with a
+personal settings file for that agent, outside the repository, which the agent may not read. When
+the file exists and the agent has its own GitHub identity, the tool's launch target uses the file in
+place of the person's own settings, and the project's settings then allow the agent to push
+`agent/*`. Nothing changes for other agents or other sessions. How a tool does this is in its
+adapter. The project's push rules were tightened to match, since they no longer have the person's
+own denial behind them. It refines PC-DES-0035. Basis: PC-REQ-0001, PC-REQ-0010.
+
+Considered and rejected: replacing the personal denial with a hook that lets one agent push, which
+means removing the denial and which lets a command through if the hook fails; and a separate
+configuration folder for the agent, which is heavier.
 
 ## Open questions
 
