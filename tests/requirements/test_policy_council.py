@@ -70,7 +70,12 @@ def test_pc_req_0001_agents_push_working_branches_only():
         "git -c",
         "make pull-and-merge-template",
     } <= vibe_bash("denylist")
-    assert {"**/.ssh/**", "**/.config/gh/**", "**/.env", "**/.env.*"} <= vibe_read_deny()
+    assert {
+        "**/.ssh/**",
+        "**/.config/gh/**",
+        "**/.env",
+        "**/.env.*",
+    } <= vibe_read_deny()
 
 
 @pytest.mark.requirement("PC-REQ-0002")
