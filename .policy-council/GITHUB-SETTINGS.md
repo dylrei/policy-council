@@ -8,12 +8,12 @@ The recommendations come in two stages, because GitHub can only tell an agent fr
 the agent has its own GitHub identity (see `jefferson/GITHUB-IDENTITY.md`):
 
 - **Now:** Jefferson has its own identity when it's started with a launch target on the owner's
-  computer, but it hasn't been confirmed with a real push and pull request yet. Other agents and
-  cloud sessions still act on GitHub as `@dylrei`, so GitHub can't stop them from doing what
+  computer, confirmed with a real push and pull request on 2026-12-01. Other agents and cloud
+  sessions still act on GitHub as `@dylrei`, so GitHub can't stop them from doing what
   `@dylrei` can do, including bypassing the rules, and their guardrails carry the weight
   (PC-DES-0011, PC-DES-0033).
-- **With agent identities:** once that's confirmed, GitHub requires `@dylrei`'s approval for every
-  merge into `main`.
+- **With agent identities:** once the owner empties the bypass list, GitHub requires `@dylrei`'s
+  approval for every merge into `main`.
 
 Agents can't change these settings: their tool settings deny the `PUT` requests involved. The
 owner applies them.
@@ -24,8 +24,8 @@ owner applies them.
 |---|---|---|
 | Require a pull request before merging into `main` | On | On |
 | Required approvals | 1 | 1 |
-| Require review from code owners | On, with no `CODEOWNERS` file (no effect) | On |
-| `.github/CODEOWNERS` | None | `* @dylrei` |
+| Require review from code owners | On | On |
+| `CODEOWNERS`, at the repository root | `* @dylrei` | `* @dylrei` |
 | Dismiss stale approvals when new commits are pushed | Off | On |
 | Require approval of the most recent push | Off | On |
 | Require the `test` status check to pass | On | On |
@@ -49,7 +49,7 @@ Why the "Now" column holds back:
   authors can't approve their own pull requests. With one required approval, `@dylrei` merges them
   by bypassing the rule as a repository admin. Agents acting as `@dylrei` inherit that bypass, for
   every rule on `main`, so only their guardrails stop them from using it. This stays until
-  Jefferson's own identity is confirmed (PC-DES-0033).
+  the owner empties the bypass list (PC-DES-0033).
 - **The `test` check** is the GitHub Actions job in
   `.github/workflows/test.yml` (`make test-gha`), and it blocks merging until CI passes, except for
   someone who bypasses the rules.
@@ -60,8 +60,8 @@ has no effect when zero approvals are required. Copilot isn't an approved tool (
 council leaves the default.
 
 As of 2026-12-01, the `protect-main` ruleset matches the "Now" column: the pull request, force-push
-and deletion rules, one required approval, code-owner review on but no `CODEOWNERS` file, the `test`
-check with branches up to date, merge commits only, and an always-on bypass for repository admins.
+and deletion rules, one required approval, code-owner review on, the `test` check with branches up
+to date, merge commits only, and an always-on bypass for repository admins.
 The `protect-agent-branches` ruleset blocks force pushes to `agent/**`, with no bypass.
 
 ## Configuring them
@@ -86,8 +86,8 @@ The `protect-agent-branches` ruleset blocks force pushes to `agent/**`, with no 
    packages permissions".
 5. **Each tool's GitHub App,** if it has one. On GitHub, your settings → Applications → Installed
    GitHub Apps → the app → Configure: "Only select repositories", including this one.
-6. **Code owners** (with agent identities only). Add `.github/CODEOWNERS` containing
-   `* @dylrei`, through a pull request.
+6. **Code owners.** `CODEOWNERS`, at the repository root, contains `* @dylrei`. Change it only
+   through a pull request.
 
 ### With the `gh` CLI
 
@@ -125,8 +125,7 @@ EOF
 ```
 
 For the "With agent identities" column, set `dismiss_stale_reviews_on_push` and
-`require_last_push_approval` to `true`, after adding `.github/CODEOWNERS`, and empty the bypass
-list.
+`require_last_push_approval` to `true`, and empty the bypass list.
 
 Add the ruleset for agent branches:
 

@@ -42,7 +42,8 @@ The tool may add others; see its adapter.
   git remotes or configuration, or read credentials, and ask before destructive operations. The
   owner decides what merges into `main`.
 - Don't put model identifiers or the owner's personal details in files that go into the
-  repository.
+  repository. Attribution (below) is the exception: commit messages, pull request descriptions,
+  session markers and transcripts that quote them name the model and its version.
 - Change requirements only when the owner asks or agrees.
 - An agent with its own GitHub identity never uses the owner's. Never read a GitHub App's private
   key or an access token (PC-REQ-0010).
@@ -61,8 +62,8 @@ From the owner, for the council:
   Record what the owner and the agent write, including acknowledgements. Summarize each commit,
   push or merge, and quote the commit message in full. Leave out other tool activity. Name each
   person by their GitHub handle (the owner is `@dylrei`), not by a role such as "Owner".
-- **Markers.** `<session start=ISO_TIMESTAMP>` at each session start and
-  `</session end=ISO_TIMESTAMP>` at its end. `<resume>` records
+- **Markers.** `<session start=ISO_TIMESTAMP agent="<Agent>/<version>" model="<Model>/<version>">`
+  at each session start and `</session end=ISO_TIMESTAMP>` at its end. `<resume>` records
   `<owner-session start=ISO_TIMESTAMP>` and `<pause>` records `</owner-session end=ISO_TIMESTAMP>`;
   a session a person starts also opens an owner session, one another agent starts doesn't.
   Recording continues whether or not an owner session is open (PC-DES-0015).
@@ -83,6 +84,11 @@ From the owner, for the council:
   profile sets one (PC-DES-0027). Add to it in place as events happen, and commit it together with
   the work it documents (PC-DES-0028).
 - **Commits.** Commit, push and open pull requests only when asked (PC-DES-0028).
+- **Attribution.** End every commit message, and every pull request description, with
+  `Agent-Attribution: <Agent>/<version>; <Model>/<version>`, in place of any attribution the tool
+  adds. `make agent-version` gives the agent's version; the model and its version are the ones the
+  session is running on. If the model changes during a session, use the new one from then on
+  (PC-DES-0037, PC-DES-0038).
 - **Background Mode.** The default way to begin a project. The owner sends informational and
   configurational prompts; the agent logs and acknowledges each one, and otherwise takes no
   action, performs no analysis and makes no decisions.
@@ -114,5 +120,5 @@ another way, read both first. Then:
    `design/policy-council.md`.
 2. Read the agent's own latest transcript in `.policy-council/minutes/<agent>/`, if there is one,
    and the "Policy council" section of `FUTURE.md`.
-3. Add `<session start=ISO_TIMESTAMP>` to today's transcript, then follow the standing
+3. Add the session start marker to today's transcript, then follow the standing
    instructions above.

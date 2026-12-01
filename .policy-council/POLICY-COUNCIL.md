@@ -45,7 +45,8 @@ with its time, identifier and title.
 acknowledgements. People are named by their GitHub handle, e.g. `@dylrei`. Commit, push and merge
 actions are summarized, with the commit message quoted.
 
-**Markers.** Agent sessions are marked `<session start=ISO_TIMESTAMP>` and
+**Markers.** Agent sessions are marked
+`<session start=ISO_TIMESTAMP agent="<Agent>/<version>" model="<Model>/<version>">` and
 `</session end=ISO_TIMESTAMP>`. An owner session runs from `<resume>` to `<pause>`, marked
 `<owner-session start=ISO_TIMESTAMP>` and `</owner-session end=ISO_TIMESTAMP>`, and a session a
 person starts opens one too; recording continues either way. `<sidebar>`, `<end sidebar>`,
@@ -60,6 +61,9 @@ reviewed and merged with the change. Agents commit, push and open pull requests 
 
 **Best practices.** The council's best practices are in `CORE.md`. They guide agents' suggestions;
 agents advise when an instruction appears to contradict one, and don't enforce them as rules.
+
+**Attribution.** Agents' commits and pull request descriptions end with
+`Agent-Attribution: <Agent>/<version>; <Model>/<version>`. A commit hook checks it on commits.
 
 **Settings.** Shared settings live in `policy-council.env` at the repository root; anyone can
 override one for themselves in their own `.env`.

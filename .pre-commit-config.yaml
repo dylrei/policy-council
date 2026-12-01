@@ -1,3 +1,4 @@
+default_install_hook_types: [ pre-commit, commit-msg ]
 repos:
 - repo: https://github.com/astral-sh/ruff-pre-commit
   # Ruff version.
@@ -18,3 +19,9 @@ repos:
       types: [markdown]
       # Council transcripts are kept verbatim, without formatting rules.
       exclude: ^\.policy-council/minutes/
+    # A council agent's commits end with its attribution line; people's commits always pass.
+    - id: agent-attribution
+      name: agent attribution
+      language: python
+      entry: python scripts/agent_attribution.py check-message
+      stages: [ commit-msg ]

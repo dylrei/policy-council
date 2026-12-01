@@ -132,8 +132,14 @@ def test_a_missing_or_exposed_key_is_an_error(project, monkeypatch):
 def launch_environment(root: Path, agent: str) -> dict[str, str]:
     """The environment a launch target gives a tool, shown by a stand-in target."""
     (root / "show.mk").write_text("show-env:\n\t@env\n", encoding="utf-8")
+    # Leave out an identity that the session running the tests has.
     skip = ("MAKEFLAGS", "MAKELEVEL", "MFLAGS", "AGENT", "POLICY_COUNCIL_AGENT")
-    env = {key: value for key, value in os.environ.items() if key not in skip}
+    skip += ("GH_TOKEN",)
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key not in skip and not key.startswith("GIT_")
+    }
     command = ["make", "-s", "-f", "Makefile", "-f", "show.mk", "show-env"]
     command += [f"AGENT={agent}", "AGENT_TARGETS=show-env"]
     result = subprocess.run(
@@ -169,10 +175,10 @@ def test_launch_targets_give_an_agent_its_own_identity(project):
 
 def test_an_agent_without_an_identity_is_unchanged(project):
     env = launch_environment(project, "bob")
-    assert "GIT_AUTHOR_NAME" not in env or env["GIT_AUTHOR_NAME"] == os.environ.get(
-        "GIT_AUTHOR_NAME"
-    )
-    assert env.get("GH_TOKEN") != "use-scripts/agent-gh"
+    assert "GIT_AUTHOR_NAME" not in env
+    assert "GH_TOKEN" not in env
+    # Its session still knows which agent it is, for attribution (PC-DES-0037).
+    assert env["POLICY_COUNCIL_AGENT"] == "bob"
 
 
 def claude_command(root: Path, agent: str) -> str:

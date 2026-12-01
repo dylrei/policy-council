@@ -52,17 +52,13 @@ Questions raised while founding the council in `design/policy-council.md`.
   PC-DES-0027).
 - **Transcript guardrail in Mistral Vibe:** `make claude` denies each agent the other agents'
   transcripts; `make vibe` doesn't, as it doesn't load an agent yet.
-- **Attribution:** commits and pull requests may name the vendor and model, by a tool's default. The
-  council is vendor-neutral, but the vendor used may be an important element of the transcript.
-  Tabled for now; past history isn't rewritten.
 - **Transcript isolation and loading, by tool:** PC-REQ-0003 and PC-REQ-0005 apply to every tool,
   but their tests cover only the launch target that loads an agent.
 - **Vibe wildcards:** verify that Mistral Vibe matches `git push origin agent/*` in its allowlist
   as a glob; if it matches prefixes only, pushes from Vibe will still prompt.
-- **Agent identity on GitHub:** confirm Jefferson's app with a real push and pull request
-  (`.policy-council/jefferson/GITHUB-IDENTITY.md`, PC-DES-0034), then add `CODEOWNERS` and empty the
-  bypass list on `main` (PC-DES-0033). Give Hamilton an identity later. Work out whether a cloud
-  session can use an agent's identity.
+- **Agent identity on GitHub:** Jefferson's app is confirmed with a real push and pull request
+  (PC-DES-0034), so the owner can now empty the bypass list on `main` (PC-DES-0033). Give Hamilton
+  an identity later. Work out whether a cloud session can use an agent's identity.
 - **Push guardrails:** the deny rules match a command's text, so they miss some forms, such as
   renaming to another branch (`git push origin agent/x:other`) or `git -C . push`. A wrapper that
   pushes only the current `agent/*` branch, with every other push denied, would close most of this

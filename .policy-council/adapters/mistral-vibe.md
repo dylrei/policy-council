@@ -16,6 +16,11 @@ first. The candidates for loading them are in `FUTURE.md`.
 - `.vibe/config.toml` points it at `.agents/skills/` and holds its permissions, which apply when the
   folder is trusted; `make vibe` trusts it for that run.
 
+## Attribution
+
+Vibe's documentation describes no setting for attribution on commits or pull requests. An agent
+uses the council's line (PC-DES-0037), and leaves out any line Vibe adds.
+
 ## Other agents' transcripts
 
 **There's no denial yet:** only the rule in `CORE.md` applies (PC-DES-0023).
