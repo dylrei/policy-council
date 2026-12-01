@@ -49,11 +49,17 @@ Questions raised while founding the council in `design/policy-council.md`.
   released, remove the old file in the same change.
 - **Vendor-neutral agents:** @dylrei wants agents to be vendor-neutral: a council agent such as
   Jefferson shouldn't depend on one vendor's tool. Today `make claude` loads a profile but
-  `make vibe` can't, and Jefferson's profile describes Claude Code specifically.
+  `make vibe` can't. `CORE.md` is mostly vendor-neutral; Jefferson's profile isn't.
 - **Loading an agent profile in Mistral Vibe:** Vibe documents no command-line option to add to
   its system prompt. Candidates: a project-local prompt in `.vibe/prompts/` selected with
   `system_prompt_id` (which replaces Vibe's default prompt), or a Vibe agent definition selected
   with `--agent`. Verify against Vibe's documentation and on an installed copy.
+- **Reading each other's transcripts:** for now an agent needs the owner's explicit permission
+  (PC-DES-0023). Revisit how and when agents should read each other's transcripts.
+- **Hamilton's role:** its perspective, additional capabilities, part in managing the repository
+  and deciding for the council, and the tool it runs in are still to be decided (PC-DES-0022).
+- **Transcript guardrail in Mistral Vibe:** `make claude` denies each agent the other agents'
+  transcripts; `make vibe` doesn't, as it doesn't load an agent yet.
 - **Merging minutes branches:** how a `<feature-branch>-minutes` branch reaches `main`, e.g. its
   own pull request into the feature branch, or into `main` after the feature merges.
 - **Vibe wildcards:** verify that Mistral Vibe matches `git push origin claude/*` in its allowlist

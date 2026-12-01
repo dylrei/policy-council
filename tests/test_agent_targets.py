@@ -24,19 +24,20 @@ def make(*args: str) -> subprocess.CompletedProcess:
     )
 
 
+CORE = ".policy-council/CORE.md"
 PROFILE = ".policy-council/Jefferson/JEFFERSON.md"
 
 
 def test_claude_loads_jefferson_by_default():
     result = make("-n", "claude")
     assert result.returncode == 0, result.stdout + result.stderr
-    assert f'--append-system-prompt "$(cat {PROFILE})"' in result.stdout
+    assert f'--append-system-prompt "$(cat {CORE} {PROFILE})"' in result.stdout
 
 
 def test_claude_loads_the_named_agent_regardless_of_case():
     for name in ("jefferson", "Jefferson"):
         result = make("-n", "claude", f"AGENT={name}")
-        assert f'--append-system-prompt "$(cat {PROFILE})"' in result.stdout
+        assert f'--append-system-prompt "$(cat {CORE} {PROFILE})"' in result.stdout
 
 
 def test_an_unknown_agent_stops_with_an_error():
@@ -80,13 +81,22 @@ def claude_command(root: Path, *args: str) -> str:
 
 def test_the_default_agent_comes_from_policy_council_env(tmp_path):
     root = project_with_agents(tmp_path, "AGENT=alice\n")
-    assert '"$(cat .policy-council/Alice/ALICE.md)"' in claude_command(root)
+    assert '.policy-council/Alice/ALICE.md)"' in claude_command(root)
+
+
+def test_each_agent_is_denied_the_other_agents_transcripts(tmp_path):
+    root = project_with_agents(tmp_path, "AGENT=alice\n")
+    (root / ".policy-council" / "minutes" / "alice").mkdir(parents=True)
+    for name in ("bob", "BOB"):
+        command = claude_command(root, f"AGENT={name}")
+        assert '"Read(//**/.policy-council/minutes/alice/**)"' in command
+        assert '"Read(//**/.policy-council/minutes/carol/**)"' in command
+        assert "minutes/bob/" not in command
+        assert "minutes/minutes/" not in command
 
 
 def test_dotenv_then_the_command_line_override_the_default_agent(tmp_path):
     root = project_with_agents(tmp_path, "AGENT=alice\n")
     (root / ".env").write_text("AGENT=bob\n", encoding="utf-8")
-    assert '"$(cat .policy-council/Bob/BOB.md)"' in claude_command(root)
-    assert '"$(cat .policy-council/Carol/CAROL.md)"' in claude_command(
-        root, "AGENT=carol"
-    )
+    assert '.policy-council/Bob/BOB.md)"' in claude_command(root)
+    assert '.policy-council/Carol/CAROL.md)"' in claude_command(root, "AGENT=carol")

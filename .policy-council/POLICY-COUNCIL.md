@@ -12,6 +12,10 @@ owner and the AI agents they work with.
 
 - **The owner**, who convenes the council and has the final say.
 - **Jefferson**, the owner's Claude Code agent. Profile: `Jefferson/JEFFERSON.md`.
+- **Hamilton**, an agent whose role is still to be decided. Profile: `Hamilton/HAMILTON.md`.
+
+Every agent shares the core capabilities, constraints and standing instructions in `CORE.md`; its
+profile holds only what's particular to it.
 
 ## On the record
 
@@ -19,6 +23,10 @@ Conversations are public by default. Unless the owner asks otherwise, each membe
 transcript of its conversations with the owner in `minutes/<agent>/`:
 
 - Jefferson: `minutes/jefferson/`
+- Hamilton: `minutes/hamilton/`
+
+Agents work with some isolation from each other's history and projects. An agent doesn't read
+another agent's transcripts without the owner's explicit permission.
 
 **Sidebars.** When the owner types `<sidebar>`, the agent adds `<sidebar start=ISO_TIMESTAMP>` to
 the transcript and stops recording, for a trusted side conversation. When the owner types

@@ -15,8 +15,8 @@ details are listed in `FUTURE.md`.
 
 ## Requirements
 
-Stated in `requirements/policy-council.md`. The decisions below rely on PC-REQ-0001 and
-PC-REQ-0002.
+Stated in `requirements/policy-council.md`. The decisions below rely on PC-REQ-0001,
+PC-REQ-0002, PC-REQ-0003, PC-REQ-0004 and PC-REQ-0005.
 
 ## Use cases
 
@@ -261,6 +261,37 @@ Considered and rejected: a `[tool.policy-council]` table in `pyproject.toml`, wh
 Python tools keep settings but which Make can't read without running Python, and which is a
 template file; and keeping defaults in `Makefile.local`, which scripts can't read. It replaces
 where PC-DES-0012 and PC-DES-0019 said their settings come from.
+
+### PC-DES-0021. Council agents share one core profile
+
+Every council agent shares the core capabilities, constraints and standing instructions in
+`.policy-council/CORE.md`. An agent's own profile holds only what's particular to it: identity,
+perspective, additional capabilities and runtime context. `make claude` adds the core to Claude
+Code's system prompt, followed by the profile. The shared rules were moved out of Jefferson's
+profile, where a second agent could have had them only as a copy that would drift from the first.
+It refines PC-DES-0007 and PC-DES-0019. Basis: PC-REQ-0003.
+
+### PC-DES-0022. Hamilton joins the council
+
+Hamilton is the second council agent, and the first of several meant to bring different
+perspectives and capabilities to the owner's work. Its profile is
+`.policy-council/Hamilton/HAMILTON.md` and its transcripts are in
+`.policy-council/minutes/hamilton/`. Its role, perspective, additional capabilities and tool are
+left open; until they're decided it has the core capabilities only. Basis: PC-REQ-0003,
+PC-REQ-0004.
+
+### PC-DES-0023. Agents read each other's transcripts only with the owner's permission
+
+An agent doesn't read another agent's transcripts, released or not, without the owner's explicit
+permission. Agents are intended to work with some isolation from each other's history and projects.
+For now this is enforced with guardrails: `CORE.md` states the rule, and `make claude` starts each
+agent with the other agents' transcript folders denied. The denial covers Claude Code's file tools
+and the file commands it recognizes, but not every way a command or script could reach a file, such
+as git history, so the rule in `CORE.md` is what covers the rest. How and when agents should read
+each other's transcripts will be revisited (see `FUTURE.md`). Basis: PC-REQ-0005.
+
+Considered and rejected: letting agents read each other's released transcripts, which are already
+public, but not unreleased ones.
 
 ## Open questions
 

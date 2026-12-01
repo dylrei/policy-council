@@ -57,8 +57,9 @@ cd ~/code/policy-council && make install
    ```
 
    `make claude` checks the agents' permission settings, then starts Claude Code as Jefferson:
-   Jefferson's profile, `.policy-council/Jefferson/JEFFERSON.md`, is added to its instructions,
-   and it waits for your first message. To start as another agent, use
+   the council agents' shared core, `.policy-council/CORE.md`, and Jefferson's profile,
+   `.policy-council/Jefferson/JEFFERSON.md`, are added to its instructions, and it waits for your
+   first message. To start as another agent, use
    `make claude AGENT=<name>`.
 3. **Start talking.** The agent records `<session start=…>` and works from its profile.
 
