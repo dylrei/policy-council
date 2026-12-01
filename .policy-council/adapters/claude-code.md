@@ -39,6 +39,20 @@ options after the branch, force pushes, deletions, and `main` as a second or ren
 They match the text of a command, so they don't stop every form of it, such as renaming to another
 branch (`agent/x:other`); GitHub's rules are the real boundary.
 
+## Attribution
+
+By default Claude Code asks for a `Co-Authored-By` line on commits and a "Generated with" line in
+pull request descriptions. An agent leaves them out and uses the council's line instead
+(PC-DES-0037). To turn the defaults off, set `attribution.commit` and `attribution.pr` to empty
+strings in any settings file, such as `.claude/settings.json` or an agent's grant file:
+
+```json
+{"attribution": {"commit": "", "pr": ""}}
+```
+
+The project's settings don't do this yet, as it would also apply to people's own sessions. See
+<https://code.claude.com/docs/en/settings-reference#attribution>.
+
 ## Other agents' transcripts
 
 `make claude` passes `--disallowedTools` with a `Read` rule for each other agent's transcript

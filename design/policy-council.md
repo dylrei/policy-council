@@ -17,7 +17,7 @@ details are listed in `FUTURE.md`.
 
 Stated in `requirements/policy-council.md`. The decisions below rely on PC-REQ-0001,
 PC-REQ-0002, PC-REQ-0003, PC-REQ-0004, PC-REQ-0005, PC-REQ-0006, PC-REQ-0007, PC-REQ-0008,
-PC-REQ-0009 and PC-REQ-0010.
+PC-REQ-0009, PC-REQ-0010 and PC-REQ-0011.
 
 ## Use cases
 
@@ -445,6 +445,36 @@ own denial behind them. It refines PC-DES-0035. Basis: PC-REQ-0001, PC-REQ-0010.
 Considered and rejected: replacing the personal denial with a hook that lets one agent push, which
 means removing the denial and which lets a command through if the hook fails; and a separate
 configuration folder for the agent, which is heavier.
+
+### PC-DES-0037. Agents' commits carry an attribution line
+
+Every commit an agent makes ends with one git trailer naming the agent and its version, and the
+model and its version: `Agent-Attribution: <Agent>/<version>; <Model>/<version>`, e.g.
+`Agent-Attribution: Jefferson/unversioned; Claude Opus/5.5`. It replaces any attribution a tool adds
+by default. Pull request descriptions end with the same line, in place of the tool's. A new
+session's marker records the same two versions. A council agent doesn't depend on a vendor or model
+(PC-DES-0024), but which model did the work is part of the record. Attribution describes a commit,
+and never defines an agent: profiles and the core still name no model.
+
+A commit hook refuses an agent's commit if the line is missing or malformed, names a different
+agent, or gives the wrong version. It can check that a model is named, but not that it's the right
+one, since each session reports its own. People's commits are unaffected. Existing commits,
+descriptions and markers aren't changed. It refines PC-DES-0005 and PC-DES-0015.
+Basis: PC-REQ-0011.
+
+Considered and rejected: two trailers, one for the agent and one for the model, which are easier to
+search but aren't one line; and leaving pull request descriptions alone.
+
+### PC-DES-0038. An agent's version is the repository's latest semantic version
+
+An agent's version is the highest tag with a semantic version name, such as `v1.2.0` or `1.2.0`,
+among the tags that its working copy's current commit includes. Pre-releases don't count. If there's
+none, it's `unversioned`. All agents share it, because the core and the profiles are released
+together. Using only tags the current commit includes means that a branch made before a release
+doesn't claim that release. A GitHub release always has a tag, so tags cover both, and the version
+can be found without contacting GitHub. Basis: PC-REQ-0011.
+
+Considered and rejected: the latest tag overall; and counting pre-releases.
 
 ## Open questions
 

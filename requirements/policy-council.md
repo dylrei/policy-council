@@ -93,3 +93,14 @@ An agent that has its own GitHub identity MUST push and open pull requests throu
 use the owner's. Agents MUST NOT read a GitHub App's private key or an access token.
 
 *Rationale:* GitHub can then tell an agent from the owner, and enforce what each may do.
+
+### PC-REQ-0011
+**Status:** Active
+
+Every commit a council agent makes, and every pull request description it writes, MUST end with
+`Agent-Attribution: <Agent>/<version>; <Model>/<version>`, in place of any attribution its tool
+adds. The agent's version MUST be the highest semantic version tag that the current commit
+includes, not counting pre-releases, or `unversioned`. A new session's marker in the transcript MUST
+record the agent's and the model's versions.
+
+*Rationale:* which agent and model did the work is part of the record.

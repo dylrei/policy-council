@@ -52,9 +52,6 @@ Questions raised while founding the council in `design/policy-council.md`.
   PC-DES-0027).
 - **Transcript guardrail in Mistral Vibe:** `make claude` denies each agent the other agents'
   transcripts; `make vibe` doesn't, as it doesn't load an agent yet.
-- **Attribution:** commits and pull requests may name the vendor and model, by a tool's default. The
-  council is vendor-neutral, but the vendor used may be an important element of the transcript.
-  Tabled for now; past history isn't rewritten.
 - **Transcript isolation and loading, by tool:** PC-REQ-0003 and PC-REQ-0005 apply to every tool,
   but their tests cover only the launch target that loads an agent.
 - **Vibe wildcards:** verify that Mistral Vibe matches `git push origin agent/*` in its allowlist
