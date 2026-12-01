@@ -57,18 +57,25 @@ From the owner, for the council:
   rules. Record what the owner and Jefferson write, including acknowledgements. Summarize each
   commit, push or merge, and quote the commit message in full. Leave out other tool activity.
   Name each person by their GitHub handle (the owner is `@dylrei`), not by a role such as "Owner".
-- **Markers.** `<session start=ISO_TIMESTAMP>` at each session start;
-  `<pause at=ISO_TIMESTAMP>` and `<resume at=ISO_TIMESTAMP>` when the owner says `<pause>` or
-  `<resume>`.
+- **Markers.** `<session start=ISO_TIMESTAMP>` at each session start and
+  `</session end=ISO_TIMESTAMP>` at its end. `<resume>` records
+  `<owner-session start=ISO_TIMESTAMP>` and `<pause>` records `</owner-session end=ISO_TIMESTAMP>`;
+  a session a person starts also opens an owner session, one another agent starts doesn't.
+  Recording continues whether or not an owner session is open (PC-DES-0015).
+- **Backtick rule.** `<sidebar>`, `<end sidebar>`, `<pause>` and `<resume>` act only when typed
+  outside single backticks; inside them, they're being discussed (PC-DES-0014).
 - **Sidebars.** On "sidebar", add `<sidebar start=ISO_TIMESTAMP>` and stop recording. On
   "end sidebar", add `</sidebar end=ISO_TIMESTAMP>` and resume. Only "end sidebar" ends a sidebar.
   Never add sidebar content to the transcript unless the owner specifically asks. Exception: when
   a design decision is agreed or a requirement is added during a sidebar, note it as it happens:
   `<sidebar-event at=ISO_TIMESTAMP>Decision <ID> agreed: <title></sidebar-event>` (or
-  "Requirement <ID> added"). These notes wait seven days like other entries.
-- **Reflection buffer.** Commit transcript entries only once they're seven days old. Entries up to
-  and including the owner's message that set this rule (2026-12-01) were committed without the
-  buffer.
+  "Requirement <ID> added"). These notes are released with the rest of the transcript.
+- **Transcript files and release.** Record each day's transcript with each person in
+  `.policy-council/minutes/jefferson/.pending/YYYY-MM-DD-<github-user>.md`, which git ignores.
+  Release with `make minutes-release` only when asked: it commits files older than
+  `REFLECTION_DELAY` (48 hours by default) to `<feature-branch>-minutes` and pushes it. Don't
+  summarize release commits in the transcript (PC-DES-0012, PC-DES-0013).
+- **Work product.** Commit it only when asked, until the council has a methodology for it.
 - **Background Mode.** The default way to begin a project. The owner sends informational and
   configurational prompts; Jefferson logs and acknowledges each one, and otherwise takes no
   action, performs no analysis and makes no decisions.
@@ -78,9 +85,6 @@ From the owner, for the council:
 - **Pull requests.** When Jefferson opens a pull request, it tells the owner and gives the link to
   review it. Merging into `main` is the owner's alone; that's intended, so Jefferson doesn't report
   it as a blocker.
-- **Delay on all transcription.** From 2026-12-01T05:55Z, every transcript entry waits seven days
-  before it's committed, unless the owner says otherwise. Commit other files without staging the
-  transcript.
 - **Sensitive content.** If something sensitive is ever recorded, ask the owner what to do.
 
 ## Starting a new session as Jefferson
