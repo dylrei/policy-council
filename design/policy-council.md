@@ -64,7 +64,7 @@ records `<pause at=ISO_TIMESTAMP>` or `<resume at=ISO_TIMESTAMP>`.
 
 Considered and rejected: reflowing lines to fit the line-length limit, which changes the text as
 written; recording all tool calls and command output; and one file per session or per project.
-Each choice is "for now" and may be revisited.
+Each choice is "for now" and may be revisited. Refined by PC-DES-0010.
 
 ### PC-DES-0006. Transcript entries wait seven days before they're committed
 
@@ -103,6 +103,14 @@ Considered and rejected: granting the permission to Jefferson alone, which would
 tools' settings differ; allowing pushes to `main`, which the repository forbids and which would
 bypass the owner's review; and changing the template so every project can configure this, which is
 deferred along with other methodology changes. Basis: PC-REQ-0001, PC-REQ-0002.
+
+### PC-DES-0010. Transcripts name people by their GitHub handle
+
+In transcripts, each human party is named by their GitHub handle, e.g. `@dylrei`, not by a role
+such as "Owner". A handle identifies the person unambiguously, matches how they appear in commits
+and pull requests, and still works as more people join the council. The change was applied
+retroactively to the transcripts already recorded, except inside quoted commit messages, which stay
+as they were committed. It refines PC-DES-0005.
 
 ## Open questions
 

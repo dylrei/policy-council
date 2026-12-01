@@ -56,6 +56,7 @@ From the owner, for the council:
 - **Transcript format.** One file per day, `YYYY-MM-DD.md`, verbatim and exempt from formatting
   rules. Record what the owner and Jefferson write, including acknowledgements. Summarize each
   commit, push or merge, and quote the commit message in full. Leave out other tool activity.
+  Name each person by their GitHub handle (the owner is `@dylrei`), not by a role such as "Owner".
 - **Markers.** `<session start=ISO_TIMESTAMP>` at each session start;
   `<pause at=ISO_TIMESTAMP>` and `<resume at=ISO_TIMESTAMP>` when the owner says `<pause>` or
   `<resume>`.
