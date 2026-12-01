@@ -51,6 +51,9 @@ Questions raised while founding the council in `design/policy-council.md`.
 - **Permission to commit and push:** the owner plans to override `AGENTS.md` so that Jefferson may
   commit and push. Decide how, e.g. a council-specific rule in `AGENTS.md` or `CLAUDE.md`, and
   mirror any permission change in `.claude/settings.json` and `.vibe/config.toml`.
+- **Sidebar decisions in other files:** a decision or requirement agreed in a sidebar is noted in
+  the transcript after a seven-day delay (PC-DES-0008), but recording it in `design/` or
+  `requirements/` and committing that would publish it at once. Should those changes wait too?
 - **Sidebars:** may the agent use what was said in a sidebar later, on the record? Can a passage
   already recorded be moved into a sidebar afterwards?
 - **Sensitive content:** the owner expects it never to be recorded. If it is, the agent asks the

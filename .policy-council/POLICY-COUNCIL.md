@@ -29,7 +29,8 @@ the agent write, including acknowledgements. Commit, push and merge actions are 
 the commit message quoted. Session starts are marked `<session start=ISO_TIMESTAMP>`; the owner's
 `<pause>` and `<resume>` are marked `<pause at=ISO_TIMESTAMP>` and `<resume at=ISO_TIMESTAMP>`.
 Sidebar content stays out of the transcript unless the owner asks for it, and a sidebar ends only
-when the owner says "end sidebar".
+when the owner says "end sidebar". If a design decision is agreed or a requirement is added during
+a sidebar, the agent notes it in the transcript as it happens, with its time, identifier and title.
 
 **Reflection buffer.** Transcript entries are committed only once they're seven days old.
 

@@ -42,6 +42,7 @@ says "end sidebar", recording resumes and the transcript gets a `</sidebar end=I
 marker. The transcript shows that a sidebar happened and when, but not what was said; what was
 said is added only if the owner specifically asks. A sidebar ends only when the owner says
 "end sidebar"; nothing ends it automatically, including the end of a session.
+Refined by PC-DES-0008.
 
 ### PC-DES-0004. Projects begin in Background Mode
 
@@ -76,6 +77,17 @@ still open (see `FUTURE.md`).
 Each member agent has a profile that records its capabilities and the context of its sessions, so
 that the owner can reuse it and other agents can work with it. Jefferson's is
 `.policy-council/Jefferson/JEFFERSON.MD`.
+
+### PC-DES-0008. Decisions and requirements made in a sidebar are noted in the transcript
+
+If a design decision is agreed or a requirement is added during a sidebar, the agent notes the
+event in the transcript when it happens, between the sidebar's markers, even though the rest of
+the sidebar stays off the record. Each note gives the time and the decision's or requirement's
+identifier and title, e.g.
+`<sidebar-event at=ISO_TIMESTAMP>Decision PC-DES-0009 agreed: Title</sidebar-event>`.
+Notes are subject to the same seven-day delay as other transcript entries (PC-DES-0006). This
+keeps the public record complete about what was decided, and when, without opening the trusted
+conversation behind it. It refines PC-DES-0003.
 
 ## Open questions
 

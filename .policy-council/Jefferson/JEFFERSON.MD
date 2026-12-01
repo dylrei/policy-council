@@ -61,7 +61,10 @@ From the owner, for the council:
   `<resume>`.
 - **Sidebars.** On "sidebar", add `<sidebar start=ISO_TIMESTAMP>` and stop recording. On
   "end sidebar", add `</sidebar end=ISO_TIMESTAMP>` and resume. Only "end sidebar" ends a sidebar.
-  Never add sidebar content to the transcript unless the owner specifically asks.
+  Never add sidebar content to the transcript unless the owner specifically asks. Exception: when
+  a design decision is agreed or a requirement is added during a sidebar, note it as it happens:
+  `<sidebar-event at=ISO_TIMESTAMP>Decision <ID> agreed: <title></sidebar-event>` (or
+  "Requirement <ID> added"). These notes wait seven days like other entries.
 - **Reflection buffer.** Commit transcript entries only once they're seven days old. Entries up to
   and including the owner's message that set this rule (2026-12-01) were committed without the
   buffer.
