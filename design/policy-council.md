@@ -39,7 +39,9 @@ transcripts are still being settled (see `FUTURE.md`).
 When the owner says "sidebar", the transcript gets a `<sidebar start=ISO_TIMESTAMP>` marker and
 recording stops, so the owner and the agent can have a trusted side conversation. When the owner
 says "end sidebar", recording resumes and the transcript gets a `</sidebar end=ISO_TIMESTAMP>`
-marker. The transcript shows that a sidebar happened and when, but not what was said.
+marker. The transcript shows that a sidebar happened and when, but not what was said; what was
+said is added only if the owner specifically asks. A sidebar ends only when the owner says
+"end sidebar"; nothing ends it automatically, including the end of a session.
 
 ### PC-DES-0004. Projects begin in Background Mode
 
@@ -47,6 +49,33 @@ Background Mode is how the owner and an agent begin projects, by default. In it,
 a series of informational and configurational prompts. The agent logs each prompt to the
 transcript and acknowledges it, but takes no other action, performs no analysis and makes no
 decisions.
+
+### PC-DES-0005. Transcripts are verbatim daily records of what was written
+
+Transcripts record what the owner and the agent write, word for word, including the agent's
+acknowledgements in Background Mode. They aren't held to the repository's formatting rules, such
+as the Markdown line-length limit. They don't record the agent's tool activity, except that each
+commit, push or merge the agent makes is summarized, with the commit message quoted in full.
+There is one transcript file per day, named `YYYY-MM-DD.md`. Each session start is marked
+`<session start=ISO_TIMESTAMP>`. When the owner says `<pause>` or `<resume>`, the transcript
+records `<pause at=ISO_TIMESTAMP>` or `<resume at=ISO_TIMESTAMP>`.
+
+Considered and rejected: reflowing lines to fit the line-length limit, which changes the text as
+written; recording all tool calls and command output; and one file per session or per project.
+Each choice is "for now" and may be revisited.
+
+### PC-DES-0006. Transcript entries wait seven days before they're committed
+
+Starting after the owner's message that set this rule, transcript entries are committed only once
+they're seven days old. The buffer gives the owner time to reflect before a conversation becomes
+part of the public record. Its exact purpose, and how held-back entries are kept until then, are
+still open (see `FUTURE.md`).
+
+### PC-DES-0007. Each agent has a profile in the council
+
+Each member agent has a profile that records its capabilities and the context of its sessions, so
+that the owner can reuse it and other agents can work with it. Jefferson's is
+`.policy-council/Jefferson/JEFFERSON.MD`.
 
 ## Open questions
 

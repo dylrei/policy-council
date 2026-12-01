@@ -11,7 +11,7 @@ owner and the AI agents they work with.
 ## Members
 
 - **The owner**, who convenes the council and has the final say.
-- **Jefferson**, the owner's Claude Code agent.
+- **Jefferson**, the owner's Claude Code agent. Profile: `Jefferson/JEFFERSON.MD`.
 
 ## On the record
 
@@ -23,6 +23,15 @@ transcript of its conversations with the owner in `minutes/<agent>/`:
 **Sidebars.** When the owner says "sidebar", the agent adds `<sidebar start=ISO_TIMESTAMP>` to the
 transcript and stops recording, for a trusted side conversation. When the owner says
 "end sidebar", the agent resumes recording and adds `</sidebar end=ISO_TIMESTAMP>`.
+
+**Transcripts** are verbatim, one file per day (`YYYY-MM-DD.md`), and record what the owner and
+the agent write, including acknowledgements. Commit, push and merge actions are summarized, with
+the commit message quoted. Session starts are marked `<session start=ISO_TIMESTAMP>`; the owner's
+`<pause>` and `<resume>` are marked `<pause at=ISO_TIMESTAMP>` and `<resume at=ISO_TIMESTAMP>`.
+Sidebar content stays out of the transcript unless the owner asks for it, and a sidebar ends only
+when the owner says "end sidebar".
+
+**Reflection buffer.** Transcript entries are committed only once they're seven days old.
 
 ## Modes
 

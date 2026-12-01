@@ -41,26 +41,25 @@ Decisions deliberately deferred. Each should either be picked up or removed once
 
 Questions raised while founding the council in `design/policy-council.md`.
 
-- **Transcript fidelity:** verbatim, or edited for readability? Today's transcript reflows long
-  lines to fit the 100-character Markdown limit, which doesn't change the rendered text. The
-  alternative is to exempt `.policy-council/minutes/` from the line-length hook.
-- **Transcript scope:** only what the owner and the agent write, or also the agent's tool calls,
-  the files it changed and its command output? Today's transcript leaves tool activity out.
-- **Transcript files:** one file per session, per day or per project? How are they named?
-  Today's is `minutes/jefferson/2026-12-01-01.md`, one file per session, numbered within the day.
-- **Timestamps:** per message, or per session? Message times from before recording started can't
-  be recovered, so today's transcript has none before its first marker.
-- **Committing and publishing:** "public" could mean committed to this repository, pushed, or
-  published elsewhere. `AGENTS.md` forbids agents to push. Who pushes the minutes, and when?
-- **Sidebars:** may the agent use what was said in a sidebar later, on the record? Does a sidebar
-  end with the session if no one says "end sidebar"? Can a sidebar be requested retroactively, to
-  remove something already recorded?
+- **Reflection buffer storage:** entries held back for seven days (PC-DES-0006) exist only in the
+  working tree of a temporary cloud container, so they're lost when it's reclaimed, and a later
+  session can't see them. Decide where held-back entries live, e.g. the owner's computer, a
+  private branch or a separate private repository, and who commits them once they're due.
+- **Reflection buffer purpose:** what the owner may do during the seven days, e.g. annotate,
+  redact or move a passage into a sidebar, and whether the buffer applies to all council files or
+  only to transcripts.
+- **Permission to commit and push:** the owner plans to override `AGENTS.md` so that Jefferson may
+  commit and push. Decide how, e.g. a council-specific rule in `AGENTS.md` or `CLAUDE.md`, and
+  mirror any permission change in `.claude/settings.json` and `.vibe/config.toml`.
+- **Sidebars:** may the agent use what was said in a sidebar later, on the record? Can a passage
+  already recorded be moved into a sidebar afterwards?
+- **Sensitive content:** the owner expects it never to be recorded. If it is, the agent asks the
+  owner what to do at that time.
+- **Acknowledgements:** recorded for now; the owner may drop them later.
 - **Going off the record otherwise:** "unless I request otherwise" suggests whole sessions might
   be unrecorded. What does that look like in the transcript?
-- **Sensitive content:** what if something secret or personal comes up on the record, e.g. a
-  credential pasted by mistake? Who redacts it, and how does the transcript show the redaction?
-- **Background Mode:** how it's entered and exited (phrases, or the start of any new project).
-  Whether a prompt that asks for an action ends it, and whether the Foundations project began in
+- **Background Mode:** how it's entered and exited (phrases, or the start of any new project),
+  whether a prompt that asks for an action ends it, and whether the Foundations project began in
   it.
 - **Foundations project:** is it a design project of its own (`design/foundations.md`), or the
   early phase of `design/policy-council.md`?
@@ -68,8 +67,14 @@ Questions raised while founding the council in `design/policy-council.md`.
   members added, and do agents have a vote?
 - **Consensus-building methodology:** what changes in `dev-methodology` for consensus-building,
   and whether it becomes a separate Skill or a section of the existing one.
-- **Agent identity:** "Jefferson" names the Claude Code agent in this repository. Should the name
-  persist across sessions, e.g. through `CLAUDE.md`?
+- **Agent identity:** "Jefferson" names the Claude Code agent in this repository. Should a new
+  session load `.policy-council/Jefferson/JEFFERSON.MD` automatically, e.g. from `CLAUDE.md`?
+- **Naming consistency:** the profile is in `.policy-council/Jefferson/JEFFERSON.MD` (capitalized,
+  `.MD`), the transcripts in `.policy-council/minutes/jefferson/` (lowercase). Pick one
+  convention. The `.MD` extension also escapes Markdown checks that match `.md`.
+- **Formatting exemption:** `.pre-commit-config.yaml` is a template file; its new exemption for
+  `.policy-council/minutes/` would be exported upstream with other template changes. Decide
+  whether that's wanted.
 - **Design prefix:** `PC` was chosen by the agent; it can still change until requirements use it.
 - **`.policy-council/` location:** whether it belongs in `TEMPLATE-MANIFEST.md` or stays local to
   this project.
