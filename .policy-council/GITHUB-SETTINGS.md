@@ -47,7 +47,7 @@ Why the "Now" column holds back:
   `@dylrei` merges them by bypassing the rule as a repository admin. Agents acting as `@dylrei`
   inherit that bypass, for every rule on `main`, so only their guardrails stop them from using it.
   This stays until Jefferson has its own identity (PC-DES-0033).
-- **The `test` check** is safe to require now. It's the GitHub Actions job in
+- **The `test` check** is the GitHub Actions job in
   `.github/workflows/test.yml` (`make test-gha`), and it blocks merging until CI passes, except for
   someone who bypasses the rules.
 
@@ -56,10 +56,9 @@ approval than configured for a pull request Copilot opens without a person it's 
 has no effect when zero approvals are required. Copilot isn't an approved tool (`AGENTS.md`), so the
 council leaves the default.
 
-As of 2026-12-01, the `protect-main` ruleset has the pull request, force-push and deletion rules,
-with one required approval, code-owner review on but no `CODEOWNERS` file, and an always-on bypass
-for repository admins. It doesn't yet require the `test` check, and it lists all three merge
-methods. The repository's own settings allow only merge commits.
+As of 2026-12-01, the `protect-main` ruleset matches the "Now" column: the pull request, force-push
+and deletion rules, one required approval, code-owner review on but no `CODEOWNERS` file, the `test`
+check with branches up to date, merge commits only, and an always-on bypass for repository admins.
 
 ## Configuring them
 

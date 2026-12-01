@@ -62,8 +62,6 @@ Questions raised while founding the council in `design/policy-council.md`.
 - **Agent identity on GitHub (next tranche):** give Jefferson its own identity
   (`.policy-council/jefferson/GITHUB-IDENTITY.md`, PC-DES-0011), and then empty the bypass list on
   `main` (PC-DES-0033). Verify how a cloud session can push under a separate identity first.
-- **Required `test` check:** `.policy-council/GITHUB-SETTINGS.md` recommends requiring it on `main`
-  now; the owner applies it.
 - **Push guardrails:** the deny rules catch `--force` only before the remote and branch (e.g. not
   `git push origin x --force`). Branch protection on `main` is the real boundary.
 - **Template rule for agent pushes:** DEV-REQ-0005 is retired in this project only, and
