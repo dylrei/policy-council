@@ -1,0 +1,132 @@
+# GitHub settings
+
+The GitHub settings the council recommends for this repository, and how to configure them. They
+back up the agents' own guardrails (`.claude/settings.json`, `.vibe/config.toml`) with rules that
+GitHub enforces. The agents' settings are guardrails; GitHub's rules are the real boundary.
+
+The recommendations come in two stages, because GitHub can only tell an agent from the owner once
+the agent has its own GitHub identity (see `Jefferson/GITHUB-IDENTITY.md`):
+
+- **Now:** agents act on GitHub as `@dylrei`. GitHub can't stop them from doing what `@dylrei` can
+  do, so the agents' guardrails carry the weight (PC-DES-0011).
+- **Once agents have their own identity:** GitHub requires `@dylrei`'s approval for every merge
+  into `main`.
+
+Agents can't change these settings: their tool settings deny the `PUT` requests involved. The
+owner applies them.
+
+## Recommended settings
+
+| Setting | Now | With agent identities |
+|---|---|---|
+| Require a pull request before merging into `main` | On | On |
+| Required approvals | 0 | 1 |
+| Require review from code owners | On, with no `CODEOWNERS` file (no effect) | On |
+| `.github/CODEOWNERS` | None | `* @dylrei` |
+| Dismiss stale approvals when new commits are pushed | Off | On |
+| Require approval of the most recent push | Off | On |
+| Require the `test` status check to pass | On | On |
+| Require the branch to be up to date before merging | On | On |
+| Block force pushes to `main` | On | On |
+| Restrict deletion of `main` | On | On |
+| Bypass list | Empty | Empty |
+| Allow auto-merge | Off | Off |
+| Automatically delete head branches after merge | On | On |
+| Default `GITHUB_TOKEN` permissions for Actions | Read | Read |
+| Claude GitHub App repository access | Only selected repositories | Only selected repositories |
+
+Why the "Now" column holds back:
+
+- **Approvals and code owners.** GitHub records pull requests the agents open as authored by
+  `@dylrei`, and authors can't approve their own pull requests. With one required approval, or a
+  `CODEOWNERS` file naming `@dylrei`, nothing the agents open could be merged. Adding `@dylrei` to
+  the bypass list wouldn't help, since the agents would inherit the bypass.
+- **The `test` check** is safe to require now. It's the GitHub Actions job in
+  `.github/workflows/test.yml` (`make test-gha`), and it blocks merging until CI passes, whoever
+  merges.
+
+As of 2026-12-01, the `protect-main` ruleset has the pull request, force-push and deletion rules,
+with zero required approvals and code-owner review on but no `CODEOWNERS` file. It doesn't yet
+require the `test` check.
+
+## Configuring them
+
+### In the GitHub web interface
+
+1. **Ruleset.** Settings → Rules → Rulesets → `protect-main` (target: the default branch).
+   - Under "Require a pull request before merging", set the required approvals and the
+     code-owner, stale-approval and most-recent-push options as in the table.
+   - Turn on "Require status checks to pass", add the `test` check, and turn on "Require branches
+     to be up to date before merging".
+   - Keep "Restrict deletions" and "Block force pushes" on, and the bypass list empty.
+2. **General.** Settings → General → Pull Requests: turn off "Allow auto-merge" and turn on
+   "Automatically delete head branches".
+3. **Actions.** Settings → Actions → General → Workflow permissions: "Read repository contents and
+   packages permissions".
+4. **Claude GitHub App.** On GitHub, your settings → Applications → Installed GitHub Apps →
+   Claude → Configure: "Only select repositories", including this one.
+5. **Code owners** (with agent identities only). Add `.github/CODEOWNERS` containing
+   `* @dylrei`, through a pull request.
+
+### With the `gh` CLI
+
+Run these yourself; agents' settings deny them. Find the ruleset's identifier:
+
+```bash
+gh api repos/dylrei/policy-council/rulesets --jq '.[] | [.id, .name] | @tsv'
+```
+
+Replace the ruleset's rules with the "Now" column (put the identifier in place of `RULESET_ID`):
+
+```bash
+gh api -X PUT repos/dylrei/policy-council/rulesets/RULESET_ID --input - <<'EOF'
+{
+  "rules": [
+    {"type": "deletion"},
+    {"type": "non_fast_forward"},
+    {"type": "pull_request", "parameters": {
+      "required_approving_review_count": 0,
+      "require_code_owner_review": true,
+      "dismiss_stale_reviews_on_push": false,
+      "require_last_push_approval": false,
+      "required_review_thread_resolution": false,
+      "allowed_merge_methods": ["merge", "squash", "rebase"]
+    }},
+    {"type": "required_status_checks", "parameters": {
+      "strict_required_status_checks_policy": true,
+      "required_status_checks": [{"context": "test"}]
+    }}
+  ]
+}
+EOF
+```
+
+For the "With agent identities" column, set `required_approving_review_count` to 1 and
+`dismiss_stale_reviews_on_push` and `require_last_push_approval` to `true`, after adding
+`.github/CODEOWNERS`.
+
+Repository-wide settings:
+
+```bash
+gh api -X PATCH repos/dylrei/policy-council \
+  -F allow_auto_merge=false -F delete_branch_on_merge=true
+```
+
+```bash
+gh api -X PUT repos/dylrei/policy-council/actions/permissions/workflow \
+  -f default_workflow_permissions=read
+```
+
+Check the result:
+
+```bash
+gh api repos/dylrei/policy-council/rules/branches/main
+```
+
+## Verifying
+
+- Open a pull request whose `test` job fails: GitHub should refuse to merge it.
+- With agent identities: a pull request an agent opens should show "Review required" until
+  `@dylrei` approves it, and the agent should be unable to merge it.
+- Field names follow GitHub's REST API for rulesets; check them against GitHub's current
+  documentation before relying on them, and confirm the result with the last command above.
