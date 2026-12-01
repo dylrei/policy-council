@@ -25,7 +25,7 @@ def make(*args: str) -> subprocess.CompletedProcess:
 
 
 CORE = ".policy-council/CORE.md"
-PROFILE = ".policy-council/Jefferson/JEFFERSON.md"
+PROFILE = ".policy-council/jefferson/JEFFERSON.md"
 
 
 def test_claude_loads_jefferson_by_default():

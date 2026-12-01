@@ -5,10 +5,11 @@ back up the agents' own guardrails (each tool's permission settings) with rules 
 GitHub enforces. The agents' settings are guardrails; GitHub's rules are the real boundary.
 
 The recommendations come in two stages, because GitHub can only tell an agent from the owner once
-the agent has its own GitHub identity (see `Jefferson/GITHUB-IDENTITY.md`):
+the agent has its own GitHub identity (see `jefferson/GITHUB-IDENTITY.md`):
 
 - **Now:** agents act on GitHub as `@dylrei`. GitHub can't stop them from doing what `@dylrei` can
-  do, so the agents' guardrails carry the weight (PC-DES-0011).
+  do, including bypassing the rules, so the agents' guardrails carry the weight (PC-DES-0011,
+  PC-DES-0033).
 - **Once agents have their own identity:** GitHub requires `@dylrei`'s approval for every merge
   into `main`.
 
@@ -20,7 +21,7 @@ owner applies them.
 | Setting | Now | With agent identities |
 |---|---|---|
 | Require a pull request before merging into `main` | On | On |
-| Required approvals | 0 | 1 |
+| Required approvals | 1 | 1 |
 | Require review from code owners | On, with no `CODEOWNERS` file (no effect) | On |
 | `.github/CODEOWNERS` | None | `* @dylrei` |
 | Dismiss stale approvals when new commits are pushed | Off | On |
@@ -29,7 +30,7 @@ owner applies them.
 | Require the branch to be up to date before merging | On | On |
 | Block force pushes to `main` | On | On |
 | Restrict deletion of `main` | On | On |
-| Bypass list | Empty | Empty |
+| Bypass list | Repository admins | Empty |
 | Allowed merge methods | Merge commits only | Merge commits only |
 | Allow auto-merge | Off | Off |
 | Automatically delete head branches after merge | On | On |
@@ -42,16 +43,22 @@ request stacked on it may conflict. Merge commits keep stacked pull requests cle
 Why the "Now" column holds back:
 
 - **Approvals and code owners.** GitHub records pull requests the agents open as authored by
-  `@dylrei`, and authors can't approve their own pull requests. With one required approval, or a
-  `CODEOWNERS` file naming `@dylrei`, nothing the agents open could be merged. Adding `@dylrei` to
-  the bypass list wouldn't help, since the agents would inherit the bypass.
-- **The `test` check** is safe to require now. It's the GitHub Actions job in
-  `.github/workflows/test.yml` (`make test-gha`), and it blocks merging until CI passes, whoever
-  merges.
+  `@dylrei`, and authors can't approve their own pull requests. With one required approval,
+  `@dylrei` merges them by bypassing the rule as a repository admin. Agents acting as `@dylrei`
+  inherit that bypass, for every rule on `main`, so only their guardrails stop them from using it.
+  This stays until Jefferson has its own identity (PC-DES-0033).
+- **The `test` check** is the GitHub Actions job in
+  `.github/workflows/test.yml` (`make test-gha`), and it blocks merging until CI passes, except for
+  someone who bypasses the rules.
 
-As of 2026-12-01, the `protect-main` ruleset has the pull request, force-push and deletion rules,
-with zero required approvals and code-owner review on but no `CODEOWNERS` file. It doesn't yet
-require the `test` check.
+**Unattributed Copilot pull requests.** GitHub has a setting, on by default, that requires one more
+approval than configured for a pull request Copilot opens without a person it's attributed to. It
+has no effect when zero approvals are required. Copilot isn't an approved tool (`AGENTS.md`), so the
+council leaves the default.
+
+As of 2026-12-01, the `protect-main` ruleset matches the "Now" column: the pull request, force-push
+and deletion rules, one required approval, code-owner review on but no `CODEOWNERS` file, the `test`
+check with branches up to date, merge commits only, and an always-on bypass for repository admins.
 
 ## Configuring them
 
@@ -63,7 +70,8 @@ require the `test` check.
    - Turn on "Require status checks to pass", add the `test` check, and turn on "Require branches
      to be up to date before merging".
    - In the same section, allow only the "Merge" method.
-   - Keep "Restrict deletions" and "Block force pushes" on, and the bypass list empty.
+   - Keep "Restrict deletions" and "Block force pushes" on, and set the bypass list as in the
+     table.
 2. **General.** Settings → General → Pull Requests: turn on "Allow merge commits", and turn off
    "Allow squash merging" and "Allow rebase merging". Turn off "Allow auto-merge" and turn on
    "Automatically delete head branches".
@@ -82,7 +90,9 @@ Run these yourself; agents' settings deny them. Find the ruleset's identifier:
 gh api repos/dylrei/policy-council/rulesets --jq '.[] | [.id, .name] | @tsv'
 ```
 
-Replace the ruleset's rules with the "Now" column (put the identifier in place of `RULESET_ID`):
+Replace the ruleset's rules with the "Now" column (put the identifier in place of `RULESET_ID`).
+This doesn't set the bypass list: change that in the web interface, since GitHub's documentation
+doesn't make clear how the API clears it.
 
 ```bash
 gh api -X PUT repos/dylrei/policy-council/rulesets/RULESET_ID --input - <<'EOF'
@@ -91,7 +101,7 @@ gh api -X PUT repos/dylrei/policy-council/rulesets/RULESET_ID --input - <<'EOF'
     {"type": "deletion"},
     {"type": "non_fast_forward"},
     {"type": "pull_request", "parameters": {
-      "required_approving_review_count": 0,
+      "required_approving_review_count": 1,
       "require_code_owner_review": true,
       "dismiss_stale_reviews_on_push": false,
       "require_last_push_approval": false,
@@ -107,9 +117,9 @@ gh api -X PUT repos/dylrei/policy-council/rulesets/RULESET_ID --input - <<'EOF'
 EOF
 ```
 
-For the "With agent identities" column, set `required_approving_review_count` to 1 and
-`dismiss_stale_reviews_on_push` and `require_last_push_approval` to `true`, after adding
-`.github/CODEOWNERS`.
+For the "With agent identities" column, set `dismiss_stale_reviews_on_push` and
+`require_last_push_approval` to `true`, after adding `.github/CODEOWNERS`, and empty the bypass
+list.
 
 Repository-wide settings:
 
@@ -124,16 +134,21 @@ gh api -X PUT repos/dylrei/policy-council/actions/permissions/workflow \
   -f default_workflow_permissions=read
 ```
 
-Check the result:
+Check the result. The first command shows the rules on `main`, which don't include the bypass list;
+the second shows the bypass list:
 
 ```bash
 gh api repos/dylrei/policy-council/rules/branches/main
 ```
 
+```bash
+gh api repos/dylrei/policy-council/rulesets/RULESET_ID --jq .bypass_actors
+```
+
 ## Verifying
 
-- Open a pull request whose `test` job fails: GitHub should refuse to merge it.
+- Open a pull request whose `test` job fails: GitHub should refuse to merge it without a bypass.
 - With agent identities: a pull request an agent opens should show "Review required" until
   `@dylrei` approves it, and the agent should be unable to merge it.
 - Field names follow GitHub's REST API for rulesets; check them against GitHub's current
-  documentation before relying on them, and confirm the result with the last command above.
+  documentation before relying on them, and confirm the result with the last two commands above.

@@ -11,8 +11,8 @@ owner and the AI agents they work with.
 ## Members
 
 - **The owner**, who convenes the council and has the final say.
-- **Jefferson**, who manages this repository with the owner. Profile: `Jefferson/JEFFERSON.md`.
-- **Hamilton**, an agent whose role is still to be decided. Profile: `Hamilton/HAMILTON.md`.
+- **Jefferson**, who manages this repository with the owner. Profile: `jefferson/JEFFERSON.md`.
+- **Hamilton**, an agent whose role is still to be decided. Profile: `hamilton/HAMILTON.md`.
 
 Every agent shares the core capabilities, constraints and standing instructions in `CORE.md`; its
 profile holds only what's particular to it.
@@ -67,7 +67,7 @@ override one for themselves in their own `.env`.
 ## GitHub
 
 Recommended repository settings, and how to apply them, are in `GITHUB-SETTINGS.md`. How to give
-an agent its own GitHub identity is in `Jefferson/GITHUB-IDENTITY.md`.
+an agent its own GitHub identity is in `jefferson/GITHUB-IDENTITY.md`.
 
 ## Working copies
 

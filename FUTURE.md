@@ -59,10 +59,9 @@ Questions raised while founding the council in `design/policy-council.md`.
   but their tests cover only the launch target that loads an agent.
 - **Vibe wildcards:** verify that Mistral Vibe matches `git push origin agent/*` in its allowlist
   as a glob; if it matches prefixes only, pushes from Vibe will still prompt.
-- **Agent identity on GitHub:** adopt the change in `.policy-council/Jefferson/GITHUB-IDENTITY.md`
-  soon (PC-DES-0011). Verify how a cloud session can push under a separate identity first.
-- **Required `test` check:** `.policy-council/GITHUB-SETTINGS.md` recommends requiring it on `main`
-  now; the owner applies it.
+- **Agent identity on GitHub (next tranche):** give Jefferson its own identity
+  (`.policy-council/jefferson/GITHUB-IDENTITY.md`, PC-DES-0011), and then empty the bypass list on
+  `main` (PC-DES-0033). Verify how a cloud session can push under a separate identity first.
 - **Push guardrails:** the deny rules catch `--force` only before the remote and branch (e.g. not
   `git push origin x --force`). Branch protection on `main` is the real boundary.
 - **Template rule for agent pushes:** DEV-REQ-0005 is retired in this project only, and
@@ -72,7 +71,6 @@ Questions raised while founding the council in `design/policy-council.md`.
   already recorded be moved into a sidebar afterwards?
 - **Sensitive content:** the owner expects it never to be recorded. If it is, the agent asks the
   owner what to do at that time.
-- **Acknowledgements:** recorded for now; the owner may drop them later.
 - **Going off the record otherwise:** "unless I request otherwise" suggests whole sessions might
   be unrecorded. What does that look like in the transcript?
 - **Background Mode:** how it's entered and exited (phrases, or the start of any new project),
@@ -84,14 +82,5 @@ Questions raised while founding the council in `design/policy-council.md`.
   members added, and do agents have a vote?
 - **Consensus-building methodology:** what changes in `dev-methodology` for consensus-building,
   and whether it becomes a separate Skill or a section of the existing one.
-- **Agent identity:** should a session that wasn't started with a launch target load an agent's
-  core and profile automatically?
-- **Naming consistency:** the profile is in `.policy-council/Jefferson/JEFFERSON.md` (capitalized
-  folder), the transcripts in `.policy-council/minutes/jefferson/` (lowercase). Pick one
-  convention.
-- **Formatting exemption:** `.pre-commit-config.yaml` is a template file; its new exemption for
-  `.policy-council/minutes/` would be exported upstream with other template changes. Decide
-  whether that's wanted.
-- **Design prefix:** `PC` was chosen by the agent; it can still change until requirements use it.
 - **`.policy-council/` location:** whether it belongs in `TEMPLATE-MANIFEST.md` or stays local to
   this project.
