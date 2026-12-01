@@ -570,3 +570,15 @@ Until I say otherwise adopt a temporary policy of committing and pushing all unr
 Adopted until you say otherwise. Under this temporary policy, I commit and push every unreleased transcript and any other pending change as they happen. They go to this session's branch, `claude/optimistic-albattani-licw2g`, which I've moved up to the latest `main`.
 
 The unreleased transcript is committed where it lives, in `.policy-council/minutes/jefferson/.pending/`. To get it, check out that branch in your local clone, or in a worktree, and it lands in the same place there.
+
+## @dylrei
+
+Please open a pull request then <pause>
+
+</owner-session end=2026-12-01T08:51:48Z>
+
+## Jefferson
+
+Opened for your review: https://github.com/dylrei/policy-council/pull/7
+
+> Action: pull request opened from `claude/optimistic-albattani-licw2g` against `main`.
