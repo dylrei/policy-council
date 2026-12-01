@@ -653,3 +653,27 @@ Shall I implement `policy-council.env`?
 > AGENT (default jefferson) selects the profile in .policy-council/<agent>/<agent>.md; Claude Code
 > starts with it in its system prompt and waits for input.
 > ```
+
+## @dylrei
+
+Yes, implement policy-council.env and open a PR
+
+## Jefferson
+
+Implemented, and the pull request is open for your review: https://github.com/dylrei/policy-council/pull/8
+
+- **PC-DES-0020. Repository-wide settings live in `policy-council.env`.** It's committed, holds no secrets, and contains `AGENT=jefferson` and `REFLECTION_DELAY=48h`. A value on the command line or in the environment wins, then your own `.env`, then `policy-council.env`, then the built-in default.
+- **Who reads it:** `Makefile.local` reads it with a `setting` function, and scripts read it with the new `scripts/settings.py`. `make minutes-release` now gets its delay that way.
+- **Tests:** two new tests check that `policy-council.env` sets the default agent and that `.env` and the command line override it. Two more check the same for the reflection delay.
+- **Records:** I updated PC-DES-0012 and PC-DES-0019 with pointers to PC-DES-0020, plus `AGENTS.md`, `LOCAL-WORKING-COPY.md`, `POLICY-COUNCIL.md` and `FUTURE.md`.
+
+`make check` passes in full: 54 passed, 4 skipped. The pull request also includes the earlier agent-target commit and this session's transcript updates.
+
+> Action: commit on `claude/optimistic-albattani-licw2g`, pushed, and pull request opened against `main`. Message:
+>
+> ```
+> Keep shared council settings in policy-council.env
+>
+> The default agent and reflection delay are committed, repository-wide settings; a personal .env
+> or the environment can override them.
+> ```

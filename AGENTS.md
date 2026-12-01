@@ -85,6 +85,7 @@ For any non-trivial task in this repo, follow the `dev-methodology` Skill
 | `plans/` | Adopted plans for building out design projects |
 | `TEMPLATE-MANIFEST.md` | Template files and their purposes, to tell them from local files |
 | `Makefile.local` | A project's own Make targets, read by the `Makefile` when present |
+| `policy-council.env` | Shared council settings, e.g. the default agent (no secrets) |
 | `CLAUDE.md` | Claude Code adapter: imports this file |
 | `.claude/settings.json` | Claude Code permissions |
 | `.claude/skills` | Symlink to `.agents/skills/` (Claude Code doesn't read `.agents/skills/`) |

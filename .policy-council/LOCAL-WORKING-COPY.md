@@ -16,7 +16,8 @@ unreleased transcripts exist only in the container, and are lost when it's recla
 | One worktree per session | `~/code/policy-council-worktrees/<topic>` |
 | A session's unreleased transcripts | `<worktree>/.policy-council/minutes/<agent>/.pending/` |
 | A session's transcript file names | `YYYY-MM-DD-<github-user>--<topic>.md` |
-| Your reflection delay, if not 48 hours | `.env` in each worktree: `REFLECTION_DELAY=48h` |
+| Shared settings (default agent, reflection delay) | `policy-council.env`, committed |
+| Your own overrides of those settings | `.env` in each worktree, e.g. `REFLECTION_DELAY=7d` |
 
 Keep the worktrees next to the clone, not inside it, so tools that scan the clone don't pick them
 up. Any other parent folder works too.

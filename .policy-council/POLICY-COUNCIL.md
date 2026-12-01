@@ -40,7 +40,10 @@ person starts opens one too; recording continues either way. `<sidebar>`, `<end 
 **Reflection buffer.** Transcripts are recorded locally, one file per agent, person, day and session
 (`YYYY-MM-DD-<github-user>--<session>.md`), and
 released with `make minutes-release` when someone asks: each file older than `REFLECTION_DELAY`
-(48 hours by default, set in `.env`) is committed to `<feature-branch>-minutes` and pushed.
+(48 hours, set in `policy-council.env`) is committed to `<feature-branch>-minutes` and pushed.
+
+**Settings.** Shared settings live in `policy-council.env` at the repository root; anyone can
+override one for themselves in their own `.env`.
 
 ## GitHub
 

@@ -3,12 +3,14 @@
 import importlib.util
 import os
 import subprocess
+import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))  # minutes_release imports scripts/settings.py
 spec = importlib.util.spec_from_file_location(
     "minutes_release", ROOT / "scripts" / "minutes_release.py"
 )
@@ -55,6 +57,23 @@ def test_delay_is_read_from_dotenv(tmp_path, monkeypatch):
     monkeypatch.delenv("REFLECTION_DELAY", raising=False)
     (tmp_path / ".env").write_text("SECRET=x\nREFLECTION_DELAY=7d\n", encoding="utf-8")
     assert minutes_release.reflection_delay(tmp_path) == timedelta(days=7)
+
+
+def test_delay_is_read_from_policy_council_env(tmp_path, monkeypatch):
+    monkeypatch.delenv("REFLECTION_DELAY", raising=False)
+    (tmp_path / "policy-council.env").write_text(
+        "REFLECTION_DELAY=3d\n", encoding="utf-8"
+    )
+    assert minutes_release.reflection_delay(tmp_path) == timedelta(days=3)
+
+
+def test_personal_dotenv_overrides_policy_council_env(tmp_path, monkeypatch):
+    monkeypatch.delenv("REFLECTION_DELAY", raising=False)
+    (tmp_path / "policy-council.env").write_text(
+        "REFLECTION_DELAY=3d\n", encoding="utf-8"
+    )
+    (tmp_path / ".env").write_text("REFLECTION_DELAY=1h\n", encoding="utf-8")
+    assert minutes_release.reflection_delay(tmp_path) == timedelta(hours=1)
 
 
 def test_environment_overrides_dotenv(tmp_path, monkeypatch):
