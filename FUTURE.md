@@ -50,12 +50,10 @@ Questions raised while founding the council in `design/policy-council.md`.
   only to transcripts.
 - **Vibe wildcards:** verify that Mistral Vibe matches `git push origin claude/*` in its allowlist
   as a glob; if it matches prefixes only, pushes from Vibe will still prompt.
-- **Agent identity on GitHub:** Jefferson's GitHub actions are attributed to `@dylrei`, so
-  GitHub's rules can't tell the two apart: anything `@dylrei` may do, Jefferson may do, and
-  `@dylrei` can't approve pull requests Jefferson opens. The `protect-main` ruleset requires
-  code-owner review, but there's no `CODEOWNERS` file and zero required approvals, so nothing
-  enforces it. Real separation needs Jefferson to have its own GitHub identity (e.g. a machine
-  user or GitHub App with write access but no bypass), then `.github/CODEOWNERS` naming `@dylrei`.
+- **Agent identity on GitHub:** adopt the change in `.policy-council/Jefferson/GITHUB-IDENTITY.md`
+  soon (PC-DES-0011). Verify how a cloud session can push under a separate identity first.
+- **Required `test` check:** `.policy-council/GITHUB-SETTINGS.md` recommends requiring it on `main`
+  now; the owner applies it.
 - **Push guardrails:** the deny rules catch `--force` only before the remote and branch (e.g. not
   `git push origin x --force`). Branch protection on `main` is the real boundary.
 - **Template rule for agent pushes:** DEV-REQ-0005 is retired in this project only, and

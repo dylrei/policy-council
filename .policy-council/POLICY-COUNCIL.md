@@ -35,6 +35,11 @@ a sidebar, the agent notes it in the transcript as it happens, with its time, id
 
 **Reflection buffer.** Transcript entries are committed only once they're seven days old.
 
+## GitHub
+
+Recommended repository settings, and how to apply them, are in `GITHUB-SETTINGS.md`. How to give
+an agent its own GitHub identity is in `Jefferson/GITHUB-IDENTITY.md`.
+
 ## Modes
 
 **Background Mode** is how projects begin, by default. The owner provides a series of

@@ -112,6 +112,19 @@ and pull requests, and still works as more people join the council. The change w
 retroactively to the transcripts already recorded, except inside quoted commit messages, which stay
 as they were committed. It refines PC-DES-0005.
 
+### PC-DES-0011. Guardrails for now; a separate GitHub identity for agents soon
+
+On GitHub, Jefferson acts as `@dylrei`, so GitHub's rules can't stop it from doing anything the
+owner can, such as merging into `main`. For now the council relies on the agents' own guardrails:
+their tool settings deny merging, and `AGENTS.md` and PC-REQ-0002 forbid it. In the near future
+Jefferson gets its own GitHub identity, and `main` then requires the owner's approval for every
+merge. `.policy-council/GITHUB-SETTINGS.md` records the recommended settings for both stages, and
+`.policy-council/Jefferson/GITHUB-IDENTITY.md` describes the change.
+
+Considered and rejected for now: requiring the owner's approval on `main` straight away, which
+would block every pull request Jefferson opens, since GitHub sees the owner as its author; and
+letting the owner bypass the rules, which Jefferson would inherit. Basis: PC-REQ-0002.
+
 ## Open questions
 
 - How the inherited methodology changes for consensus-building projects.
