@@ -137,7 +137,8 @@ letting the owner bypass the rules, which Jefferson would inherit. Basis: PC-REQ
 the same file and cause merge conflicts.~~ (superseded by PC-DES-0018)
 The agent updates transcript files locally as events
 happen. A file that has changed is committed once it's older than the reflection delay,
-`REFLECTION_DELAY`, which is read from the repository's `.env` file and defaults to 48 hours.
+`REFLECTION_DELAY`, ~~which is read from the repository's `.env` file and defaults to 48 hours~~
+(superseded by PC-DES-0020).
 Release works on whole files: entries carry no timestamps of their own. Commits that release
 transcripts contain only transcript files; work product is committed by a separate process.
 
@@ -229,6 +230,37 @@ one. `make minutes-release` releases only files named this way.
 Considered and rejected: one file per agent, person and day (PC-DES-0012), which conflicts across
 parallel sessions; and the agent's internal session identifier, which means nothing to a reader. It
 replaces the file naming of PC-DES-0012.
+
+### PC-DES-0019. `make claude` and `make vibe` start as a named council agent
+
+`make claude AGENT=<name>` and `make vibe AGENT=<name>` start the agent tool as the council agent
+`<name>`, whose profile is `.policy-council/<name>/<name>.md`, matched without regard to case
+(e.g. `jefferson` finds `.policy-council/Jefferson/JEFFERSON.md`). Without `AGENT`, the default
+agent is Jefferson. If there's no profile for the name, the target stops with an error. Claude Code
+starts with the profile added to its system prompt and waits for input. Mistral Vibe has no
+documented way to add to its system prompt from the command line, so `make vibe` checks the
+profile but doesn't load it yet. The council-specific logic lives in `Makefile.local`; the
+template's `Makefile` only passes on extra options (`CLAUDE_ARGS`, `VIBE_ARGS`).
+
+Considered and rejected: `make claude jefferson`, which Make would read as a second target; and
+passing the profile as an opening message, which the agent would answer straight away instead of
+waiting. ~~Where the default agent is configured is still open.~~ (superseded by PC-DES-0020)
+
+### PC-DES-0020. Repository-wide settings live in `policy-council.env`
+
+The council's settings that everyone shares, such as the default agent (`AGENT=jefferson`) and the
+default reflection delay (`REFLECTION_DELAY=48h`), live in `policy-council.env` at the repository
+root. It's committed, holds no secrets, and has one plain `KEY=value` per line. A setting comes
+from the first of: the command line or the environment, the same key in the person's own `.env`
+(ignored by git), `policy-council.env`, then the built-in default. `Makefile.local` reads it with
+its `setting` function and the scripts with `scripts/settings.py`; each reads only the keys it
+needs. The repository had no committed place for shared settings: `.env` is personal and may hold
+secrets, so it can't carry a shared default.
+
+Considered and rejected: a `[tool.policy-council]` table in `pyproject.toml`, which is where
+Python tools keep settings but which Make can't read without running Python, and which is a
+template file; and keeping defaults in `Makefile.local`, which scripts can't read. It replaces
+where PC-DES-0012 and PC-DES-0019 said their settings come from.
 
 ## Open questions
 

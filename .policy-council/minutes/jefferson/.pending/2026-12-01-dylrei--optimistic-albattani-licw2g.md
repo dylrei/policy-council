@@ -582,3 +582,104 @@ Please open a pull request then <pause>
 Opened for your review: https://github.com/dylrei/policy-council/pull/7
 
 > Action: pull request opened from `claude/optimistic-albattani-licw2g` against `main`.
+
+<owner-session start=2026-12-01T16:45:31Z>
+
+## @dylrei
+
+<resume>
+<sidebar>
+
+<sidebar start=2026-12-01T16:45:31Z>
+
+</sidebar end=2026-12-01T16:52:06Z>
+
+## @dylrei
+
+<end sidebar>
+I'd like to change/extend the `make claude` and `make vibe` targets to accept an optional argument: agent name. When I run, e.g., `make claude jefferson` in a working copy of this repo, I want Claude Code to load `.policy-council/Jefferson/JEFFERSON.md`and await input.
+
+## Jefferson
+
+We're back on the record. Here's a plan; I haven't changed anything yet.
+
+**How it would work:**
+- **The agent name.** Make treats `jefferson` in `make claude jefferson` as a second target. A common workaround reads it from the command line and turns it into a do-nothing target. I'd support that form and also `make claude AGENT=jefferson`, which is the standard Make way and can't clash with a real target name.
+- **Loading the profile and waiting.** The target would start Claude Code with the profile added to its system prompt: `claude --append-system-prompt "$(cat .policy-council/Jefferson/JEFFERSON.md)"`. Claude Code then starts with the profile in context and waits for your first message. I checked that the installed Claude Code offers `--append-system-prompt` in interactive mode. Passing the profile as an opening message instead would make Claude respond straight away, rather than wait.
+- **Finding the profile.** `jefferson` maps to `.policy-council/Jefferson/JEFFERSON.md`: a capitalized folder and an upper-case file name. If the profile doesn't exist, the target stops with a clear error.
+- **Where the logic lives.** The `Makefile` is a template file, so I'd keep its change to a small hook: `make claude` and `make vibe` pass along extra arguments defined in `Makefile.local`. The council-specific logic, mapping names to profiles, would live in `Makefile.local`.
+- **Tests, records and docs.** Tests would check the commands `make -n` prints for both forms and the error for an unknown agent. I'd record a decision, PC-DES-0019, and update `LOCAL-WORKING-COPY.md` and `JEFFERSON.md`.
+
+**Questions:**
+1. **Syntax.** Is supporting both `make claude jefferson` and `make claude AGENT=jefferson` OK, or do you want only the first?
+2. **System prompt.** Is adding the profile to the system prompt the right kind of "load"? It's always in context but never shown as a message. The other option is a gitignored `CLAUDE.local.md` that imports the profile, which Claude Code reads on its own at startup.
+3. **`make vibe jefferson`.** Jefferson is the Claude Code agent. Should Vibe load Jefferson's profile, or should Vibe agents have their own profiles? Also, I haven't confirmed how Mistral Vibe accepts extra instructions at startup, so that part needs checking against Vibe's documentation, or on your computer, before I build it.
+4. **Folder naming.** Should I keep the `<Name>/<NAME>.md` pattern, or settle the naming question in `FUTURE.md` now, e.g. `.policy-council/jefferson/JEFFERSON.md`, so the agent name matches the folder exactly?
+5. **Template hook.** Is it OK to add the small hook to the template `Makefile`, given that you've tabled methodology changes?
+
+## @dylrei
+
+Let's do this instead: let's only implement `make claude AGENT=jefferson` and have `jefferson` be the default value for `AGENT` when none is specified. Please do the same for `make vibe` and add a note to `FUTURE.md` that I want to ensure agents are vendor-neutral
+
+I'd like default agent to be something configured in a file at the root of the repo. If we have an existing scheme for storing repo-scope settings, let's use that. Otherwise, please propose one
+
+## Jefferson
+
+Done, except the settings file, which I'm proposing below. Under the temporary policy, I've committed and pushed it to `claude/optimistic-albattani-licw2g`.
+
+**What changed:**
+- **`make claude`** starts as the agent named by `AGENT`, which defaults to `jefferson`. It finds the profile at `.policy-council/<agent>/<agent>.md`, matching regardless of case, and adds it to Claude Code's system prompt with `--append-system-prompt`. Claude Code then waits for your first message. An unknown name stops with "no profile for AGENT=<name>". `make -n claude` prints the full command if you want to check it.
+- **`make vibe`** takes the same `AGENT` and checks that the profile exists. Mistral Vibe documents no command-line option for adding to its system prompt, so it doesn't load the profile yet. The candidates are listed in `FUTURE.md`.
+- **Where the logic lives:** the council-specific part is in `Makefile.local`. The template `Makefile` only gained `$(CLAUDE_ARGS)` and `$(VIBE_ARGS)` on the two commands.
+- **Tests:** `tests/test_agent_targets.py` has 4 tests, and `make check` passes in full: 50 passed, 4 skipped.
+- **Records:** decision PC-DES-0019 is recorded. `AGENTS.md`, `LOCAL-WORKING-COPY.md` and `JEFFERSON.md` are updated, and `FUTURE.md` has three new items: your note on vendor-neutral agents, loading a profile in Vibe, and the default-agent setting.
+
+**Repo-wide settings: there's no existing scheme to reuse.** `.env` is personal: git ignores it and it can hold secrets, so it can't carry a shared default. `pyproject.toml` holds tool configuration, such as pytest's, but it's a template file and Make can't read it without running Python. Until we settle this, the default is `AGENT ?= jefferson` in `Makefile.local`.
+
+**Proposal: `policy-council.env` at the repo root, committed.**
+- **Format:** plain `KEY=value` lines with no secrets, for example `AGENT=jefferson`, plus `REFLECTION_DELAY=48h` as the repo-wide default.
+- **Who reads it:** `Makefile.local` includes it directly, since Make understands `KEY=value`, and the scripts read it with `python-dotenv`, which is already a dependency.
+- **Precedence:** a value on the command line or in the environment wins, then your personal `.env`, then `policy-council.env`, then the built-in default.
+
+**Alternative:** a `[tool.policy-council]` table in `pyproject.toml`, which is the Python-standard place. But Make would need to run Python to read it, and it would mean editing a template file.
+
+Shall I implement `policy-council.env`?
+
+> Action: commit on `claude/optimistic-albattani-licw2g`, pushed under the temporary policy. Message:
+>
+> ```
+> Start make claude and make vibe as a named council agent
+>
+> AGENT (default jefferson) selects the profile in .policy-council/<agent>/<agent>.md; Claude Code
+> starts with it in its system prompt and waits for input.
+> ```
+
+## @dylrei
+
+Yes, implement policy-council.env and open a PR
+
+## Jefferson
+
+Implemented, and the pull request is open for your review: https://github.com/dylrei/policy-council/pull/8
+
+- **PC-DES-0020. Repository-wide settings live in `policy-council.env`.** It's committed, holds no secrets, and contains `AGENT=jefferson` and `REFLECTION_DELAY=48h`. A value on the command line or in the environment wins, then your own `.env`, then `policy-council.env`, then the built-in default.
+- **Who reads it:** `Makefile.local` reads it with a `setting` function, and scripts read it with the new `scripts/settings.py`. `make minutes-release` now gets its delay that way.
+- **Tests:** two new tests check that `policy-council.env` sets the default agent and that `.env` and the command line override it. Two more check the same for the reflection delay.
+- **Records:** I updated PC-DES-0012 and PC-DES-0019 with pointers to PC-DES-0020, plus `AGENTS.md`, `LOCAL-WORKING-COPY.md`, `POLICY-COUNCIL.md` and `FUTURE.md`.
+
+`make check` passes in full: 54 passed, 4 skipped. The pull request also includes the earlier agent-target commit and this session's transcript updates.
+
+> Action: commit on `claude/optimistic-albattani-licw2g`, pushed, and pull request opened against `main`. Message:
+>
+> ```
+> Keep shared council settings in policy-council.env
+>
+> The default agent and reflection delay are committed, repository-wide settings; a personal .env
+> or the environment can override them.
+> ```
+
+## @dylrei
+
+<pause>
+
+</owner-session end=2026-12-01T17:06:36Z>

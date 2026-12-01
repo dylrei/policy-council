@@ -92,6 +92,9 @@ From the owner, for the council:
 
 ## Starting a new session as Jefferson
 
+`make claude` (or `make claude AGENT=jefferson`) starts Claude Code with this file added to its
+instructions (PC-DES-0019). Then:
+
 1. Read `AGENTS.md`, this file, `.policy-council/POLICY-COUNCIL.md` and
    `design/policy-council.md`.
 2. Read the latest transcript in `.policy-council/minutes/jefferson/` and the "Policy council"

@@ -1,16 +1,17 @@
 """Release council transcripts that are older than the reflection delay (PC-DES-0012).
 
-Transcripts are written to `.policy-council/minutes/<agent>/.pending/YYYY-MM-DD-<user>--<session>.md`
-(PC-DES-0018), which git ignores, so they stay on the machine that recorded them. A pending file is due once the day it
+Transcripts are written to
+`.policy-council/minutes/<agent>/.pending/YYYY-MM-DD-<user>--<session>.md` (PC-DES-0018), which
+git ignores, so they stay on the machine that recorded them. A pending file is due once the day it
 covers has ended (UTC) and `REFLECTION_DELAY` more has passed. Releasing copies each due file that
 has changed to `.policy-council/minutes/<agent>/` under the same name, on the minutes branch for the
 current feature branch (`<branch>-minutes`, created from the feature branch if it doesn't exist),
 commits only those files, and pushes the minutes branch. The working tree and the current branch
 are left as they are: the commit is made in a temporary git worktree.
 
-`REFLECTION_DELAY` is read from the environment, else from `.env` (only that one value is read),
-else defaults to 48 hours. It's a whole number followed by `m`, `h` or `d` (minutes, hours, days),
-or a bare number of hours; `0` means no delay.
+`REFLECTION_DELAY` comes from the council's settings (`scripts/settings.py`): the environment,
+else `.env`, else `policy-council.env`, else 48 hours. It's a whole number followed by `m`, `h` or
+`d` (minutes, hours, days), or a bare number of hours; `0` means no delay.
 
 Run from the project root: `make minutes-release`. Options: `--dry-run` lists what's due without
 changing anything; `--no-push` commits without pushing; `--now` sets the current time (ISO 8601),
@@ -18,7 +19,6 @@ for testing.
 """
 
 import argparse
-import os
 import re
 import shutil
 import subprocess
@@ -27,7 +27,7 @@ import tempfile
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
-from dotenv import dotenv_values
+import settings  # scripts/settings.py
 
 ROOT = Path(__file__).resolve().parent.parent
 MINUTES = Path(".policy-council") / "minutes"
@@ -54,13 +54,8 @@ def parse_delay(text: str) -> timedelta:
 
 
 def reflection_delay(root: Path) -> timedelta:
-    """Read REFLECTION_DELAY from the environment, else `.env`, else use the default."""
-    value = os.environ.get("REFLECTION_DELAY")
-    if value is None:
-        env_file = root / ".env"
-        if env_file.is_file():
-            value = dotenv_values(env_file).get("REFLECTION_DELAY")
-    return parse_delay(value or DEFAULT_DELAY)
+    """Read REFLECTION_DELAY from the council's settings (scripts/settings.py), else the default."""
+    return parse_delay(settings.get("REFLECTION_DELAY", DEFAULT_DELAY, root=root))
 
 
 def due_at(name: str, delay: timedelta) -> datetime | None:

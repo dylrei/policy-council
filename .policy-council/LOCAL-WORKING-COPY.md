@@ -16,7 +16,8 @@ unreleased transcripts exist only in the container, and are lost when it's recla
 | One worktree per session | `~/code/policy-council-worktrees/<topic>` |
 | A session's unreleased transcripts | `<worktree>/.policy-council/minutes/<agent>/.pending/` |
 | A session's transcript file names | `YYYY-MM-DD-<github-user>--<topic>.md` |
-| Your reflection delay, if not 48 hours | `.env` in each worktree: `REFLECTION_DELAY=48h` |
+| Shared settings (default agent, reflection delay) | `policy-council.env`, committed |
+| Your own overrides of those settings | `.env` in each worktree, e.g. `REFLECTION_DELAY=7d` |
 
 Keep the worktrees next to the clone, not inside it, so tools that scan the clone don't pick them
 up. Any other parent folder works too.
@@ -55,10 +56,11 @@ cd ~/code/policy-council && make install
    cd ~/code/policy-council-worktrees/<topic> && make install && make claude
    ```
 
-   `make claude` checks the agents' permission settings and starts Claude Code with them.
-3. **Tell the agent who it is**, e.g. "Your name is Jefferson; read
-   `.policy-council/Jefferson/JEFFERSON.md`." It records `<session start=…>` and works from
-   there.
+   `make claude` checks the agents' permission settings, then starts Claude Code as Jefferson:
+   Jefferson's profile, `.policy-council/Jefferson/JEFFERSON.md`, is added to its instructions,
+   and it waits for your first message. To start as another agent, use
+   `make claude AGENT=<name>`.
+3. **Start talking.** The agent records `<session start=…>` and works from its profile.
 
 Each session is independent: its own branch, its own uncommitted work and its own unreleased
 transcripts. Two sessions never share a worktree.
