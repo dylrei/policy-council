@@ -16,7 +16,7 @@ details are listed in `FUTURE.md`.
 ## Requirements
 
 Stated in `requirements/policy-council.md`. The decisions below rely on PC-REQ-0001,
-PC-REQ-0002, PC-REQ-0003, PC-REQ-0004 and PC-REQ-0005.
+PC-REQ-0002, PC-REQ-0003, PC-REQ-0004, PC-REQ-0005, PC-REQ-0006 and PC-REQ-0007.
 
 ## Use cases
 
@@ -24,9 +24,8 @@ PC-REQ-0002, PC-REQ-0003, PC-REQ-0004 and PC-REQ-0005.
 
 ### PC-DES-0001. The council's primary task is managing this repository
 
-The owner and Jefferson, the owner's Claude Code agent, together manage this repository and make
-top-level decisions about it. The council's founding document is
-`.policy-council/POLICY-COUNCIL.md`.
+The owner and Jefferson, a council agent, together manage this repository and make top-level
+decisions about it. The council's founding document is `.policy-council/POLICY-COUNCIL.md`.
 
 ### PC-DES-0002. Conversations are public and recorded by default
 
@@ -96,15 +95,15 @@ conversation behind it. It refines PC-DES-0003.
 
 ### PC-DES-0009. Agents commit, push working branches and open pull requests; the owner merges
 
-Agents may commit, push to `claude/*` working branches and open pull requests, without asking
+Agents may commit, push to `agent/*` working branches and open pull requests, without asking
 each time. They may not force-push, push to `main` or merge. The repository disallows pushes to
 `main` and requires code-owner approval to merge into it, so the owner remains the final
-gatekeeper while the agents keep their work published. The permission applies equally to Claude
-Code and Mistral Vibe, so their tool settings stay equivalent. It replaces the template's rule that
+gatekeeper while the agents keep their work published. The permission applies equally to every
+approved tool, so their settings stay equivalent. It replaces the template's rule that
 agents never push (DEV-REQ-0005), which kept work stranded in temporary cloud containers.
 
-Considered and rejected: granting the permission to Jefferson alone, which would make the two
-tools' settings differ; allowing pushes to `main`, which the repository forbids and which would
+Considered and rejected: granting the permission to Jefferson alone, which would make the tools'
+settings differ; allowing pushes to `main`, which the repository forbids and which would
 bypass the owner's review; and changing the template so every project can configure this, which is
 deferred along with other methodology changes. Basis: PC-REQ-0001, PC-REQ-0002.
 
@@ -149,7 +148,7 @@ simpler than tracking the age of each entry.
 Considered and rejected: one file per day shared by everyone, which invites merge conflicts once
 several people take part; releasing entry by entry, which needs every entry timestamped and
 commits of partial files; and a fixed seven-day delay (PC-DES-0006). It replaces PC-DES-0006 and
-refines PC-DES-0005 and PC-DES-0008.
+refines PC-DES-0005 and PC-DES-0008. Refined by PC-DES-0026.
 
 ### PC-DES-0013. Transcripts are released by a script, on request, to a minutes branch
 
@@ -161,8 +160,8 @@ each due file that has changed to a minutes branch that branches from the curren
 named `<feature-branch>-minutes`, and pushes it. A transcript belongs with the work it records: if
 that work never merges into `main`, its transcript isn't needed. Releases run only when a person
 asks for one, and release commits aren't summarized in the transcript, since the repository keeps
-the record of them. Until the council has a methodology for work product, agents commit work
-product only when asked.
+the record of them. Refined by PC-DES-0026. Until the council has a methodology for work product,
+agents commit work product only when asked.
 
 Considered and rejected: committing transcripts to whichever branch is current, which mixes them
 with work product; one shared minutes branch, which keeps transcripts of work that's abandoned;
@@ -195,9 +194,9 @@ a sidebar is for. It replaces the pause and resume markers of PC-DES-0005.
 
 ### PC-DES-0016. Agents change the repository from a local clone, by preference
 
-The recommended way for an agent to change this repository is a Claude Code session started inside
-a clone on the owner's computer. Its uncommitted work and unreleased transcripts then stay on that
-computer, where they last and the owner can see them. Cloud sessions keep working as before, with
+The recommended way for an agent to change this repository is a session started inside a clone on
+the owner's computer. Its uncommitted work and unreleased transcripts then stay on that computer,
+where they last and the owner can see them. Cloud sessions keep working as before, with
 no added restrictions; their uncommitted work and unreleased transcripts may still be lost when the
 container is reclaimed (PC-DES-0013). `.policy-council/LOCAL-WORKING-COPY.md` describes the setup.
 
@@ -208,7 +207,7 @@ which keeps the files local but isn't how the owner works.
 ### PC-DES-0017. Each local session works in its own git worktree
 
 Each agent session on the owner's computer gets its own git worktree of the local clone, on its own
-`claude/<topic>` branch, e.g. `~/code/policy-council-worktrees/<topic>`. Sessions are independent:
+`agent/<topic>` branch, e.g. `~/code/policy-council-worktrees/<topic>`. Sessions are independent:
 each has its own uncommitted work and its own unreleased transcripts in its worktree's `.pending/`
 folders. Separate worktrees stop sessions running at the same time from overwriting each other's
 work. Removing a worktree deletes its unreleased transcripts, so they're released or copied first.
@@ -221,7 +220,7 @@ shared by every worktree of the clone.
 Each transcript file covers one agent, one person, one day and one session, and is named
 `.policy-council/minutes/<agent>/YYYY-MM-DD-<github-user>--<session>.md`, e.g.
 `minutes/jefferson/2026-12-01-dylrei--local-working-copy.md`. The session name is the session's
-branch without its `claude/` prefix, which for a local session is also its worktree's name. Since
+branch without its `agent/` prefix, which for a local session is also its worktree's name. Since
 sessions are independent (PC-DES-0017), two sessions on the same day would otherwise write files
 with the same name on different minutes branches, and conflict when both merge. The double hyphen
 separates the handle from the session name unambiguously, because GitHub handles never contain
@@ -231,18 +230,17 @@ Considered and rejected: one file per agent, person and day (PC-DES-0012), which
 parallel sessions; and the agent's internal session identifier, which means nothing to a reader. It
 replaces the file naming of PC-DES-0012.
 
-### PC-DES-0019. `make claude` and `make vibe` start as a named council agent
+### PC-DES-0019. Launch targets start as a named council agent
 
-`make claude AGENT=<name>` and `make vibe AGENT=<name>` start the agent tool as the council agent
-`<name>`, whose profile is `.policy-council/<name>/<name>.md`, matched without regard to case
-(e.g. `jefferson` finds `.policy-council/Jefferson/JEFFERSON.md`). Without `AGENT`, the default
-agent is Jefferson. If there's no profile for the name, the target stops with an error. Claude Code
-starts with the profile added to its system prompt and waits for input. Mistral Vibe has no
-documented way to add to its system prompt from the command line, so `make vibe` checks the
-profile but doesn't load it yet. The council-specific logic lives in `Makefile.local`; the
-template's `Makefile` only passes on extra options (`CLAUDE_ARGS`, `VIBE_ARGS`).
+Each approved tool has a launch target, `make <tool>`. `make <tool> AGENT=<name>` starts the tool as
+the council agent `<name>`, whose profile is `.policy-council/<name>/<name>.md`, matched without
+regard to case (e.g. `jefferson` finds `.policy-council/Jefferson/JEFFERSON.md`). Without `AGENT`,
+the default agent is Jefferson. If there's no profile for the name, the target stops with an error.
+The tool starts with the profile in its instructions and waits for input. Each tool's adapter says
+how it does this, or that it can't yet. The council-specific logic lives in `Makefile.local`; the
+template's `Makefile` only passes on extra options.
 
-Considered and rejected: `make claude jefferson`, which Make would read as a second target; and
+Considered and rejected: `make <tool> <name>`, which Make would read as a second target; and
 passing the profile as an opening message, which the agent would answer straight away instead of
 waiting. ~~Where the default agent is configured is still open.~~ (superseded by PC-DES-0020)
 
@@ -266,9 +264,9 @@ where PC-DES-0012 and PC-DES-0019 said their settings come from.
 
 Every council agent shares the core capabilities, constraints and standing instructions in
 `.policy-council/CORE.md`. An agent's own profile holds only what's particular to it: identity,
-perspective, additional capabilities and runtime context. `make claude` adds the core to Claude
-Code's system prompt, followed by the profile. The shared rules were moved out of Jefferson's
-profile, where a second agent could have had them only as a copy that would drift from the first.
+perspective and additional capabilities. A tool's launch target gives the tool the core, followed by
+the profile. The shared rules were moved out of Jefferson's profile, where a second agent could have
+had them only as a copy that would drift from the first.
 It refines PC-DES-0007 and PC-DES-0019. Basis: PC-REQ-0003.
 
 ### PC-DES-0022. Hamilton joins the council
@@ -276,22 +274,57 @@ It refines PC-DES-0007 and PC-DES-0019. Basis: PC-REQ-0003.
 Hamilton is the second council agent, and the first of several meant to bring different
 perspectives and capabilities to the owner's work. Its profile is
 `.policy-council/Hamilton/HAMILTON.md` and its transcripts are in
-`.policy-council/minutes/hamilton/`. Its role, perspective, additional capabilities and tool are
-left open; until they're decided it has the core capabilities only. Basis: PC-REQ-0003,
+`.policy-council/minutes/hamilton/`. Its role, perspective and additional capabilities are left
+open; until they're decided it has the core capabilities only. Basis: PC-REQ-0003,
 PC-REQ-0004.
 
 ### PC-DES-0023. Agents read each other's transcripts only with the owner's permission
 
 An agent doesn't read another agent's transcripts, released or not, without the owner's explicit
 permission. Agents are intended to work with some isolation from each other's history and projects.
-For now this is enforced with guardrails: `CORE.md` states the rule, and `make claude` starts each
-agent with the other agents' transcript folders denied. The denial covers Claude Code's file tools
-and the file commands it recognizes, but not every way a command or script could reach a file, such
-as git history, so the rule in `CORE.md` is what covers the rest. How and when agents should read
-each other's transcripts will be revisited (see `FUTURE.md`). Basis: PC-REQ-0005.
+For now this is enforced with guardrails: `CORE.md` states the rule, and where a tool supports it,
+its launch target starts each agent with the other agents' transcript folders denied. A denial
+doesn't cover every way a command or script could reach a file, such as git history, so the rule in
+`CORE.md` is what covers the rest. Each tool's adapter says what it can deny.
+How and when agents should read each other's transcripts will be revisited (see `FUTURE.md`). Basis:
+PC-REQ-0005.
 
 Considered and rejected: letting agents read each other's released transcripts, which are already
 public, but not unreleased ones.
+
+### PC-DES-0024. The council and its agents are vendor-neutral
+
+A council agent is defined by its name, role, perspective, capabilities and history, not by the tool
+or model it runs in, so any council agent can run in any approved tool. The council's documents
+describe agents and processes without assuming a vendor. What a tool needs is kept in thin adapters,
+which hold only tool-specific facts and never define an agent or a council rule:
+`.policy-council/adapters/<tool>.md`, the launch targets, and the tools' own settings. Where a tool
+can't yet support something, its adapter says so. Which tools are approved is a separate matter,
+decided in `AGENTS.md`.
+
+Working branches are named `agent/<topic>`, in place of a prefix that named a vendor. Earlier
+decisions were corrected in place, once, when this was agreed, since nothing depended on them yet;
+superseding applies again from here. Basis: PC-REQ-0001, PC-REQ-0006.
+
+Considered and rejected: also allowing the vendor's own branch prefix, as an adapter exception for
+cloud sessions.
+
+### PC-DES-0025. Transcripts aren't changed once written
+
+Recorded transcript text is left as it is, committed or not, even when names, rules or decisions
+change later. New entries are added at the end. A file may be renamed, moved or released without
+changing its text. The only exception is the owner asking for a change, e.g. for sensitive content.
+Transcripts are the council's history. Basis: PC-REQ-0007.
+
+### PC-DES-0026. Pull requests carry their session's transcripts
+
+When an agent creates a pull request, all of the session's buffered transcripts are committed to the
+pull request's branch, whatever their age, so that the reasoning and dialog that document and
+explain the change are reviewed and merged in sync with the work itself. The agent adds what's been
+recorded since when it later adds commits to the pull request. Transcripts that don't accompany a
+pull request are still released as before. This refines PC-DES-0012 and PC-DES-0013, whose delay,
+minutes branch and release on request don't apply to these transcripts. It will be refined along
+with support for more than one pull request in a day (see `FUTURE.md`).
 
 ## Open questions
 

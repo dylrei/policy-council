@@ -49,31 +49,22 @@ automation; check the current terms before creating it.
 4. **Point Jefferson at it.** This depends on where Jefferson runs; see the next section.
 5. **Turn on GitHub's enforcement.** Add `.github/CODEOWNERS` with `* @dylrei` and switch the
    ruleset to the "With agent identities" column of `../GITHUB-SETTINGS.md`.
-6. **Update the council's records.** Update the runtime context in `JEFFERSON.md` and record the
+6. **Update the council's records.** Update the runtime context in `../CORE.md` and record the
    change as a decision in `design/policy-council.md`.
 
 ## Pointing Jefferson at the new identity
 
-### Claude Code on the owner's computer
+### On the owner's computer
 
 - Authenticate `gh` as the machine user for Jefferson's sessions, e.g. by setting `GH_TOKEN` to its
-  token in the environment that starts Claude Code, so the owner's own `gh` login is untouched.
+  token in the environment that starts the tool, so the owner's own `gh` login is untouched.
 - Let `git` push with the same token, e.g. through `gh auth setup-git` in that environment.
 - Set the commit author for Jefferson's checkout to the machine user's name and its GitHub
   `noreply` email. Agents may not run `git config`, so the owner does this.
 
-### Claude Code cloud sessions
+### In cloud sessions
 
-Cloud sessions reach GitHub through the Claude GitHub App on behalf of the GitHub account connected
-to the claude.ai account that runs the session. That's why Jefferson currently acts as `@dylrei`.
-Two ways to change it, to be verified against Claude Code's current documentation:
-
-- Run Jefferson's sessions from a claude.ai account whose GitHub connection is the machine user,
-  with the Claude GitHub App given access to this repository.
-- Or run Jefferson on the owner's computer for work that pushes, as above.
-
-A saved credential in the cloud environment doesn't replace the GitHub connection for pushes, so
-the first option is the likely route.
+This depends on how the tool's cloud sessions reach GitHub; see its adapter in `../adapters/`.
 
 ## Checking it worked
 

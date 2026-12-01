@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tomllib
@@ -66,13 +67,13 @@ def test_pc_req_0001_agents_push_working_branches_only():
     # Committing and pushing working branches are allowed in both tools.
     assert {
         "Bash(git commit *)",
-        "Bash(git push -u origin claude/*)",
-        "Bash(git push origin claude/*)",
+        "Bash(git push -u origin agent/*)",
+        "Bash(git push origin agent/*)",
     } <= claude_permissions("allow")
     assert {
         "git commit",
-        "git push -u origin claude/*",
-        "git push origin claude/*",
+        "git push -u origin agent/*",
+        "git push origin agent/*",
     } <= vibe_bash("allowlist")
     # A blanket push denial would override the allowance, so it must be gone.
     assert not {"Bash(git push)", "Bash(git push *)"} & claude_permissions("deny")
@@ -186,3 +187,30 @@ def test_pc_req_0005_agents_are_denied_each_others_transcripts():
     core = (ROOT / ".policy-council" / "CORE.md").read_text(encoding="utf-8")
     constraints = core.split("\n## Constraints\n")[1].split("\n## ")[0]
     assert "Don't read another agent's transcripts" in constraints
+
+
+@pytest.mark.requirement("PC-REQ-0006")
+def test_pc_req_0006_the_council_and_its_agents_name_no_vendor():
+    council = ROOT / ".policy-council"
+    definitions = [council / "CORE.md", council / "POLICY-COUNCIL.md"]
+    definitions += [ROOT / profile for profile in council_profiles()]
+    vendor = re.compile(r"claude|anthropic|mistral|vibe", re.IGNORECASE)
+    for path in definitions:
+        found = vendor.findall(path.read_text(encoding="utf-8"))
+        assert not found, f"{path.name} names {found}"
+    # Every tool approved in AGENTS.md has an adapter.
+    agents_md = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    policy = agents_md.split("## Approved AI tools\n")[1].split("\n## ")[0]
+    tools = re.findall(r"\*\*(.+?)\*\*", policy)
+    assert tools
+    for tool in tools:
+        adapter = council / "adapters" / f"{tool.lower().replace(' ', '-')}.md"
+        assert f"# Adapter: {tool}\n" in adapter.read_text(encoding="utf-8")
+
+
+@pytest.mark.requirement("PC-REQ-0007")
+def test_pc_req_0007_agents_are_told_not_to_change_recorded_transcripts():
+    # Whether text was changed can't be checked here, so check that every agent is told the rule.
+    core = (ROOT / ".policy-council" / "CORE.md").read_text(encoding="utf-8")
+    instructions = core.split("\n## Standing instructions\n")[1].split("\n## ")[0]
+    assert "Don't change text already in a transcript" in instructions

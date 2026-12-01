@@ -8,7 +8,7 @@ reused; a requirement that's removed or replaced stays here, marked retired.
 ### PC-REQ-0001
 **Status:** Active
 
-Agents MAY commit, and MAY push to `claude/*` working branches of this repository. They MUST NOT
+Agents MAY commit, and MAY push to `agent/*` working branches of this repository. They MUST NOT
 force-push, push to `main`, change git remotes or configuration, read credentials, or run the
 template merge.
 
@@ -48,3 +48,20 @@ explicit permission.
 
 *Rationale:* agents are intended to work with some isolation from each other's history and
 projects.
+
+### PC-REQ-0006
+**Status:** Active
+
+The council and its agents MUST be defined without naming a vendor's tool or model:
+`.policy-council/CORE.md`, `.policy-council/POLICY-COUNCIL.md` and the agents' profiles MUST NOT
+name one. Each approved tool MUST have an adapter in `.policy-council/adapters/`.
+
+*Rationale:* a council agent doesn't depend on one vendor, so it can run in any approved tool.
+
+### PC-REQ-0007
+**Status:** Active
+
+Recorded transcript text MUST NOT be changed, unless the owner asks. New entries MAY be added at
+the end of a transcript.
+
+*Rationale:* transcripts are the council's history, which is left as it was recorded.

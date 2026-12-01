@@ -16,8 +16,8 @@
 minutes-release:
 	uv run python scripts/minutes_release.py $(if $(DRY_RUN),--dry-run)
 
-# Council agents (PC-DES-0019): `make claude` and `make vibe` start as the agent named by AGENT,
-# e.g. `make claude AGENT=jefferson`. The agent's profile is .policy-council/<agent>/<agent>.md,
+# Council agents (PC-DES-0019): a tool's launch target, `make <tool>`, starts as the agent named by
+# AGENT, e.g. `make <tool> AGENT=jefferson`. The agent's profile is .policy-council/<agent>/<agent>.md,
 # matched without regard to case, e.g. .policy-council/Jefferson/JEFFERSON.md. Every agent also gets
 # the core they share, .policy-council/CORE.md (PC-DES-0021).
 
@@ -35,7 +35,7 @@ AGENT_PROFILE = $(firstword $(shell find .policy-council -mindepth 2 -maxdepth 2
 
 .PHONY: agent-profile
 
-## agent-profile: check that the profile for AGENT exists (run by `make claude` and `make vibe`)
+## agent-profile: check that the profile for AGENT exists (run by the launch targets)
 agent-profile:
 	@test -n "$(AGENT_PROFILE)" || { echo "agent-profile: no profile for AGENT=$(AGENT)"; exit 1; }
 	@echo "agent-profile: $(AGENT_PROFILE)"
@@ -48,6 +48,7 @@ OTHER_AGENTS = $(shell for dir in .policy-council/*/; do name=$$(basename "$$dir
 	test -n "$$(find "$$dir" -maxdepth 1 -iname "$$name.md")" && echo "$$name"; done \
 	| tr '[:upper:]' '[:lower:]' | grep -vix '$(AGENT)')
 
+# Tool adapters (PC-DES-0024). See .policy-council/adapters/.
 # Claude Code starts with the core and the agent's profile added to its system prompt, and waits for
 # input. It's denied the other agents' transcripts, in any working copy (PC-DES-0023).
 CLAUDE_ARGS = $(if $(OTHER_AGENTS),--disallowedTools $(foreach other,$(OTHER_AGENTS),\

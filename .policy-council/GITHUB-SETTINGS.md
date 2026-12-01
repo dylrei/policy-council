@@ -1,7 +1,7 @@
 # GitHub settings
 
 The GitHub settings the council recommends for this repository, and how to configure them. They
-back up the agents' own guardrails (`.claude/settings.json`, `.vibe/config.toml`) with rules that
+back up the agents' own guardrails (each tool's permission settings) with rules that
 GitHub enforces. The agents' settings are guardrails; GitHub's rules are the real boundary.
 
 The recommendations come in two stages, because GitHub can only tell an agent from the owner once
@@ -33,7 +33,7 @@ owner applies them.
 | Allow auto-merge | Off | Off |
 | Automatically delete head branches after merge | On | On |
 | Default `GITHUB_TOKEN` permissions for Actions | Read | Read |
-| Claude GitHub App repository access | Only selected repositories | Only selected repositories |
+| Each tool's GitHub App access | Only selected repositories | Only selected repositories |
 
 Why the "Now" column holds back:
 
@@ -63,8 +63,8 @@ require the `test` check.
    "Automatically delete head branches".
 3. **Actions.** Settings → Actions → General → Workflow permissions: "Read repository contents and
    packages permissions".
-4. **Claude GitHub App.** On GitHub, your settings → Applications → Installed GitHub Apps →
-   Claude → Configure: "Only select repositories", including this one.
+4. **Each tool's GitHub App,** if it has one. On GitHub, your settings → Applications → Installed
+   GitHub Apps → the app → Configure: "Only select repositories", including this one.
 5. **Code owners** (with agent identities only). Add `.github/CODEOWNERS` containing
    `* @dylrei`, through a pull request.
 

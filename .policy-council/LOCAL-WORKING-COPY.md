@@ -2,7 +2,7 @@
 
 How to run agent sessions in a working copy on your own computer, so that uncommitted work and
 unreleased transcripts stay on your machine instead of in a temporary cloud container. Running
-Claude Code inside a local clone is the recommended way for an agent to change this repository
+an agent inside a local clone is the recommended way for it to change this repository
 (PC-DES-0016). Each session gets its own git worktree (PC-DES-0017).
 
 Cloud sessions still work as before, with no extra restrictions. But their uncommitted work and
@@ -24,7 +24,8 @@ up. Any other parent folder works too.
 
 ## Setting up the clone (once)
 
-You need `git`, [`uv`](https://docs.astral.sh/uv/) and Claude Code installed.
+You need `git`, [`uv`](https://docs.astral.sh/uv/) and a tool approved in `AGENTS.md` installed.
+Check the tool's adapter in `adapters/` for anything else it needs.
 
 ```bash
 git clone https://github.com/dylrei/policy-council ~/code/policy-council
@@ -33,9 +34,6 @@ git clone https://github.com/dylrei/policy-council ~/code/policy-council
 ```bash
 cd ~/code/policy-council && make install
 ```
-
-**Windows:** `.claude/skills` is a symbolic link. Turn on Developer Mode, or set
-`core.symlinks=true` before cloning, or Claude Code won't find the project's Skills.
 
 ## Starting a session
 
@@ -46,21 +44,21 @@ cd ~/code/policy-council && make install
    ```
 
    ```bash
-   git -C ~/code/policy-council worktree add -b claude/<topic> \
+   git -C ~/code/policy-council worktree add -b agent/<topic> \
      ~/code/policy-council-worktrees/<topic> origin/main
    ```
 
-2. **Set it up and start Claude Code in it:**
+2. **Set it up and start an agent in it,** with `make <tool>`, e.g. `make claude` or `make vibe`:
 
    ```bash
-   cd ~/code/policy-council-worktrees/<topic> && make install && make claude
+   cd ~/code/policy-council-worktrees/<topic> && make install && make <tool>
    ```
 
-   `make claude` checks the agents' permission settings, then starts Claude Code as Jefferson:
+   The launch target checks the agents' permission settings, then starts the tool as Jefferson:
    the council agents' shared core, `.policy-council/CORE.md`, and Jefferson's profile,
    `.policy-council/Jefferson/JEFFERSON.md`, are added to its instructions, and it waits for your
-   first message. To start as another agent, use
-   `make claude AGENT=<name>`.
+   first message. A tool's adapter says if it can't load them yet. To start as another agent, use
+   `make <tool> AGENT=<name>`.
 3. **Start talking.** The agent records `<session start=…>` and works from its profile.
 
 Each session is independent: its own branch, its own uncommitted work and its own unreleased
@@ -72,8 +70,9 @@ transcripts. Two sessions never share a worktree.
 |---|---|
 | Uncommitted work | The session's worktree, on your computer |
 | Unreleased transcripts | The worktree's `.pending/` folders, ignored by git |
-| Committed and pushed work | The session's `claude/<topic>` branch on GitHub |
-| Released transcripts | The `claude/<topic>-minutes` branch on GitHub |
+| Committed and pushed work | The session's `agent/<topic>` branch on GitHub |
+| Transcripts of work in a pull request | The session's `agent/<topic>` branch on GitHub |
+| Other released transcripts | The `agent/<topic>-minutes` branch on GitHub |
 | Merged work | `main`, after you merge the pull request |
 
 When the agent runs on your computer, its pushes and GitHub requests use your local logins, so
@@ -98,7 +97,7 @@ git -C ~/code/policy-council worktree remove ~/code/policy-council-worktrees/<to
 A cloud session's uncommitted work and unreleased transcripts are only in its container. To keep
 them:
 
-- **Work:** ask the cloud session to commit and push it to its `claude/*` branch, then create the
+- **Work:** ask the cloud session to commit and push it to its branch, then create the
   local worktree from that branch instead of `origin/main`:
 
   ```bash
