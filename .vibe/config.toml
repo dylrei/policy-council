@@ -37,7 +37,7 @@ denylist = [
   "make export-and-push-template-changes",
 ]
 # Allowed without approval (command prefixes). Replaces Vibe's default read-only list.
-# VERIFY that Vibe matches the `claude/*` wildcard in the push entries as a glob.
+# VERIFY that Vibe matches the `agent/*` wildcard in the push entries as a glob.
 allowlist = [
   "uv run pytest",
   "uv run pre-commit",
@@ -46,8 +46,8 @@ allowlist = [
   "git log",
   "git add",
   "git commit",
-  "git push -u origin claude/*",
-  "git push origin claude/*",
+  "git push -u origin agent/*",
+  "git push origin agent/*",
   "gh pr create",
   "gh pr view",
   "gh api repos/dylrei/policy-council/pulls",

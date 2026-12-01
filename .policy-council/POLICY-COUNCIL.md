@@ -11,7 +11,17 @@ owner and the AI agents they work with.
 ## Members
 
 - **The owner**, who convenes the council and has the final say.
-- **Jefferson**, the owner's Claude Code agent. Profile: `Jefferson/JEFFERSON.md`.
+- **Jefferson**, who manages this repository with the owner. Profile: `Jefferson/JEFFERSON.md`.
+- **Hamilton**, an agent whose role is still to be decided. Profile: `Hamilton/HAMILTON.md`.
+
+Every agent shares the core capabilities, constraints and standing instructions in `CORE.md`; its
+profile holds only what's particular to it.
+
+## Vendor neutrality
+
+The council and its agents don't depend on any vendor. An agent is defined by its name, role,
+perspective, capabilities and history, and can run in any tool approved in `AGENTS.md`. What a
+tool needs is in its thin adapter in `adapters/`.
 
 ## On the record
 
@@ -19,6 +29,10 @@ Conversations are public by default. Unless the owner asks otherwise, each membe
 transcript of its conversations with the owner in `minutes/<agent>/`:
 
 - Jefferson: `minutes/jefferson/`
+- Hamilton: `minutes/hamilton/`
+
+Agents work with some isolation from each other's history and projects. An agent doesn't read
+another agent's transcripts without the owner's explicit permission.
 
 **Sidebars.** When the owner types `<sidebar>`, the agent adds `<sidebar start=ISO_TIMESTAMP>` to
 the transcript and stops recording, for a trusted side conversation. When the owner types
@@ -42,6 +56,11 @@ person starts opens one too; recording continues either way. `<sidebar>`, `<end 
 released with `make minutes-release` when someone asks: each file older than `REFLECTION_DELAY`
 (48 hours, set in `policy-council.env`) is committed to `<feature-branch>-minutes` and pushed.
 
+**Pull requests.** When an agent creates a pull request, all of its session's buffered transcripts
+are committed with it, so the dialog behind a change is reviewed and merged with the change.
+
+**History.** Recorded transcript text isn't changed unless the owner asks.
+
 **Settings.** Shared settings live in `policy-council.env` at the repository root; anyone can
 override one for themselves in their own `.env`.
 
@@ -52,7 +71,7 @@ an agent its own GitHub identity is in `Jefferson/GITHUB-IDENTITY.md`.
 
 ## Working copies
 
-Agents change the repository from a Claude Code session in a local clone, one git worktree per
+Agents change the repository from a session in a local clone, one git worktree per
 session. Setup and the recommended layout are in `LOCAL-WORKING-COPY.md`.
 
 ## Modes

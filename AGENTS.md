@@ -68,7 +68,7 @@ For any non-trivial task in this repo, follow the `dev-methodology` Skill
 - Keep changes scoped to the request. Flag related problems instead of fixing them unasked.
 - Never change git remotes or configuration, or read credentials or secrets (e.g. `~/.ssh`,
   `.env`). These are also blocked in tool settings, but the settings are a backstop, not the rule.
-- Commit freely. Push only to `claude/*` working branches, and open pull requests for the owner to
+- Commit freely. Push only to `agent/*` working branches, and open pull requests for the owner to
   review; never force-push or push to `main` (PC-REQ-0001, PC-REQ-0002). Merging into `main` is
   the owner's decision.
 - Ask before destructive or irreversible operations, e.g. deleting files or rewriting history.
