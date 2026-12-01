@@ -43,15 +43,16 @@ design-check:
 	uv run --no-project --python 3.14 python scripts/design_check.py
 
 ## claude (HUMAN ONLY): check permission parity, then start Claude Code with edits auto-approved
+## (a project can pass more options in CLAUDE_ARGS, e.g. from Makefile.local)
 claude: agent-config-check
 	@command -v claude >/dev/null || { echo "claude: Claude Code isn't installed"; exit 1; }
-	claude --permission-mode acceptEdits
+	claude --permission-mode acceptEdits $(CLAUDE_ARGS)
 
 ## vibe (HUMAN ONLY): check permission parity, then start Mistral Vibe with this folder trusted for
-## this run only (so .vibe/config.toml loads) and edits auto-approved
+## this run only (so .vibe/config.toml loads) and edits auto-approved (more options: VIBE_ARGS)
 vibe: agent-config-check
 	@command -v vibe >/dev/null || { echo "vibe: Mistral Vibe isn't installed"; exit 1; }
-	vibe --trust --agent accept-edits
+	vibe --trust --agent accept-edits $(VIBE_ARGS)
 
 TEMPLATE_REMOTE ?= template
 TEMPLATE_BRANCH ?= main

@@ -47,6 +47,15 @@ Questions raised while founding the council in `design/policy-council.md`.
   `minutes/jefferson/2026-12-01.md` before the naming rule; when
   `2026-12-01-dylrei--optimistic-albattani-licw2g.md` is
   released, remove the old file in the same change.
+- **Vendor-neutral agents:** @dylrei wants agents to be vendor-neutral: a council agent such as
+  Jefferson shouldn't depend on one vendor's tool. Today `make claude` loads a profile but
+  `make vibe` can't, and Jefferson's profile describes Claude Code specifically.
+- **Loading an agent profile in Mistral Vibe:** Vibe documents no command-line option to add to
+  its system prompt. Candidates: a project-local prompt in `.vibe/prompts/` selected with
+  `system_prompt_id` (which replaces Vibe's default prompt), or a Vibe agent definition selected
+  with `--agent`. Verify against Vibe's documentation and on an installed copy.
+- **Default agent setting:** `AGENT ?= jefferson` is set in `Makefile.local` until the council
+  settles where repository-wide settings live.
 - **Merging minutes branches:** how a `<feature-branch>-minutes` branch reaches `main`, e.g. its
   own pull request into the feature branch, or into `main` after the feature merges.
 - **Vibe wildcards:** verify that Mistral Vibe matches `git push origin claude/*` in its allowlist

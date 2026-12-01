@@ -33,7 +33,8 @@ the user that this repository's policy doesn't permit you, and stop.
   `make design-check` (part of `make check`).
 - CI gate for GitHub Actions: `make test-gha`. Like `make check`, but syncs from the lock file and
   fails on unimplemented requirement tests.
-- Start an agent (humans only): `make claude` or `make vibe`.
+- Start an agent (humans only): `make claude` or `make vibe`, as the council agent named by
+  `AGENT` (default `jefferson`), e.g. `make claude AGENT=jefferson`.
 - Pull template updates (humans only): `make pull-and-merge-template`.
 - Send changes to template files upstream (humans only): `make export-and-push-template-changes`.
   Agents may preview it, to draft its commit title: `make export-template-changes-preview`.

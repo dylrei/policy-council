@@ -616,3 +616,40 @@ We're back on the record. Here's a plan; I haven't changed anything yet.
 3. **`make vibe jefferson`.** Jefferson is the Claude Code agent. Should Vibe load Jefferson's profile, or should Vibe agents have their own profiles? Also, I haven't confirmed how Mistral Vibe accepts extra instructions at startup, so that part needs checking against Vibe's documentation, or on your computer, before I build it.
 4. **Folder naming.** Should I keep the `<Name>/<NAME>.md` pattern, or settle the naming question in `FUTURE.md` now, e.g. `.policy-council/jefferson/JEFFERSON.md`, so the agent name matches the folder exactly?
 5. **Template hook.** Is it OK to add the small hook to the template `Makefile`, given that you've tabled methodology changes?
+
+## @dylrei
+
+Let's do this instead: let's only implement `make claude AGENT=jefferson` and have `jefferson` be the default value for `AGENT` when none is specified. Please do the same for `make vibe` and add a note to `FUTURE.md` that I want to ensure agents are vendor-neutral
+
+I'd like default agent to be something configured in a file at the root of the repo. If we have an existing scheme for storing repo-scope settings, let's use that. Otherwise, please propose one
+
+## Jefferson
+
+Done, except the settings file, which I'm proposing below. Under the temporary policy, I've committed and pushed it to `claude/optimistic-albattani-licw2g`.
+
+**What changed:**
+- **`make claude`** starts as the agent named by `AGENT`, which defaults to `jefferson`. It finds the profile at `.policy-council/<agent>/<agent>.md`, matching regardless of case, and adds it to Claude Code's system prompt with `--append-system-prompt`. Claude Code then waits for your first message. An unknown name stops with "no profile for AGENT=<name>". `make -n claude` prints the full command if you want to check it.
+- **`make vibe`** takes the same `AGENT` and checks that the profile exists. Mistral Vibe documents no command-line option for adding to its system prompt, so it doesn't load the profile yet. The candidates are listed in `FUTURE.md`.
+- **Where the logic lives:** the council-specific part is in `Makefile.local`. The template `Makefile` only gained `$(CLAUDE_ARGS)` and `$(VIBE_ARGS)` on the two commands.
+- **Tests:** `tests/test_agent_targets.py` has 4 tests, and `make check` passes in full: 50 passed, 4 skipped.
+- **Records:** decision PC-DES-0019 is recorded. `AGENTS.md`, `LOCAL-WORKING-COPY.md` and `JEFFERSON.md` are updated, and `FUTURE.md` has three new items: your note on vendor-neutral agents, loading a profile in Vibe, and the default-agent setting.
+
+**Repo-wide settings: there's no existing scheme to reuse.** `.env` is personal: git ignores it and it can hold secrets, so it can't carry a shared default. `pyproject.toml` holds tool configuration, such as pytest's, but it's a template file and Make can't read it without running Python. Until we settle this, the default is `AGENT ?= jefferson` in `Makefile.local`.
+
+**Proposal: `policy-council.env` at the repo root, committed.**
+- **Format:** plain `KEY=value` lines with no secrets, for example `AGENT=jefferson`, plus `REFLECTION_DELAY=48h` as the repo-wide default.
+- **Who reads it:** `Makefile.local` includes it directly, since Make understands `KEY=value`, and the scripts read it with `python-dotenv`, which is already a dependency.
+- **Precedence:** a value on the command line or in the environment wins, then your personal `.env`, then `policy-council.env`, then the built-in default.
+
+**Alternative:** a `[tool.policy-council]` table in `pyproject.toml`, which is the Python-standard place. But Make would need to run Python to read it, and it would mean editing a template file.
+
+Shall I implement `policy-council.env`?
+
+> Action: commit on `claude/optimistic-albattani-licw2g`, pushed under the temporary policy. Message:
+>
+> ```
+> Start make claude and make vibe as a named council agent
+>
+> AGENT (default jefferson) selects the profile in .policy-council/<agent>/<agent>.md; Claude Code
+> starts with it in its system prompt and waits for input.
+> ```

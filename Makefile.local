@@ -15,3 +15,26 @@
 ## (<branch>-minutes) and push it; DRY_RUN=1 lists what's due without changing anything
 minutes-release:
 	uv run python scripts/minutes_release.py $(if $(DRY_RUN),--dry-run)
+
+# Council agents (PC-DES-0019): `make claude` and `make vibe` start as the agent named by AGENT,
+# e.g. `make claude AGENT=jefferson`. The agent's profile is .policy-council/<agent>/<agent>.md,
+# matched without regard to case, e.g. .policy-council/Jefferson/JEFFERSON.md. The default agent
+# is set here until the council settles where repository-wide settings live (see FUTURE.md).
+AGENT ?= jefferson
+AGENT_PROFILE = $(firstword $(shell find .policy-council -mindepth 2 -maxdepth 2 \
+	-ipath '.policy-council/$(AGENT)/$(AGENT).md' 2>/dev/null))
+
+.PHONY: agent-profile
+
+## agent-profile: check that the profile for AGENT exists (run by `make claude` and `make vibe`)
+agent-profile:
+	@test -n "$(AGENT_PROFILE)" || { echo "agent-profile: no profile for AGENT=$(AGENT)"; exit 1; }
+	@echo "agent-profile: $(AGENT_PROFILE)"
+
+claude vibe: agent-profile
+
+# Claude Code starts with the agent's profile added to its system prompt, and waits for input.
+CLAUDE_ARGS = --append-system-prompt "$$(cat $(AGENT_PROFILE))"
+# Mistral Vibe has no documented option for adding to its system prompt yet (see FUTURE.md), so
+# `make vibe` checks the profile but doesn't load it.
+VIBE_ARGS =

@@ -230,6 +230,21 @@ Considered and rejected: one file per agent, person and day (PC-DES-0012), which
 parallel sessions; and the agent's internal session identifier, which means nothing to a reader. It
 replaces the file naming of PC-DES-0012.
 
+### PC-DES-0019. `make claude` and `make vibe` start as a named council agent
+
+`make claude AGENT=<name>` and `make vibe AGENT=<name>` start the agent tool as the council agent
+`<name>`, whose profile is `.policy-council/<name>/<name>.md`, matched without regard to case
+(e.g. `jefferson` finds `.policy-council/Jefferson/JEFFERSON.md`). Without `AGENT`, the default
+agent is Jefferson. If there's no profile for the name, the target stops with an error. Claude Code
+starts with the profile added to its system prompt and waits for input. Mistral Vibe has no
+documented way to add to its system prompt from the command line, so `make vibe` checks the
+profile but doesn't load it yet. The council-specific logic lives in `Makefile.local`; the
+template's `Makefile` only passes on extra options (`CLAUDE_ARGS`, `VIBE_ARGS`).
+
+Considered and rejected: `make claude jefferson`, which Make would read as a second target; and
+passing the profile as an opening message, which the agent would answer straight away instead of
+waiting. Where the default agent is configured is still open.
+
 ## Open questions
 
 - How the inherited methodology changes for consensus-building projects.
