@@ -39,7 +39,7 @@ the container is reclaimed. It reaches GitHub through the Claude GitHub App, on 
 account connected to the claude.ai account that runs the session. That's why an agent there acts as
 `@dylrei`.
 
-To give an agent its own GitHub identity there (`../Jefferson/GITHUB-IDENTITY.md`), to be verified
+To give an agent its own GitHub identity there (`../jefferson/GITHUB-IDENTITY.md`), to be verified
 against Claude Code's current documentation:
 
 - Run its sessions from a claude.ai account whose GitHub connection is the machine user, with the

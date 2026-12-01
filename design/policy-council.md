@@ -80,7 +80,7 @@ still open (see `FUTURE.md`).~~
 
 Each member agent has a profile that records its capabilities and the context of its sessions, so
 that the owner can reuse it and other agents can work with it. Jefferson's is
-`.policy-council/Jefferson/JEFFERSON.md`.
+`.policy-council/jefferson/JEFFERSON.md`.
 
 ### PC-DES-0008. Decisions and requirements made in a sidebar are noted in the transcript
 
@@ -123,11 +123,12 @@ owner can, such as merging into `main`. For now the council relies on the agents
 their tool settings deny merging, and `AGENTS.md` and PC-REQ-0002 forbid it. In the near future
 Jefferson gets its own GitHub identity, and `main` then requires the owner's approval for every
 merge. `.policy-council/GITHUB-SETTINGS.md` records the recommended settings for both stages, and
-`.policy-council/Jefferson/GITHUB-IDENTITY.md` describes the change.
+`.policy-council/jefferson/GITHUB-IDENTITY.md` describes the change.
 
-Considered and rejected for now: requiring the owner's approval on `main` straight away, which
+~~Considered and rejected for now: requiring the owner's approval on `main` straight away, which
 would block every pull request Jefferson opens, since GitHub sees the owner as its author; and
-letting the owner bypass the rules, which Jefferson would inherit. Basis: PC-REQ-0002.
+letting the owner bypass the rules, which Jefferson would inherit.~~ (superseded by PC-DES-0033)
+Basis: PC-REQ-0002.
 
 ### PC-DES-0012. Transcripts are released per file, after a configurable reflection delay
 
@@ -243,7 +244,7 @@ replaces the file naming of PC-DES-0012.~~
 
 Each approved tool has a launch target, `make <tool>`. `make <tool> AGENT=<name>` starts the tool as
 the council agent `<name>`, whose profile is `.policy-council/<name>/<name>.md`, matched without
-regard to case (e.g. `jefferson` finds `.policy-council/Jefferson/JEFFERSON.md`). Without `AGENT`,
+regard to case (e.g. `jefferson` finds `.policy-council/jefferson/JEFFERSON.md`). Without `AGENT`,
 the default agent is Jefferson. If there's no profile for the name, the target stops with an error.
 The tool starts with the profile in its instructions and waits for input. Each tool's adapter says
 how it does this, or that it can't yet. The council-specific logic lives in `Makefile.local`; the
@@ -283,7 +284,7 @@ It refines PC-DES-0007 and PC-DES-0019. Basis: PC-REQ-0003.
 
 Hamilton is the second council agent, and the first of several meant to bring different
 perspectives and capabilities to the owner's work. Its profile is
-`.policy-council/Hamilton/HAMILTON.md` and its transcripts are in
+`.policy-council/hamilton/HAMILTON.md` and its transcripts are in
 `.policy-council/minutes/hamilton/`. Its role, perspective and additional capabilities are left
 open; until they're decided it has the core capabilities only. Basis: PC-REQ-0003,
 PC-REQ-0004.
@@ -383,6 +384,32 @@ When several open pull requests edit the same transcript file, they should be st
 branching from the one before, so that they don't conflict. They're expected to be work on the same
 project (PC-DES-0027). This is a best practice (PC-DES-0029), not a rule. Stacking works cleanly
 with merge commits, so `.policy-council/GITHUB-SETTINGS.md` recommends allowing only those.
+
+### PC-DES-0031. Council folders named for agents are lowercase
+
+A folder named for an agent is in lowercase, for profiles as for transcripts, e.g.
+`.policy-council/jefferson/JEFFERSON.md` and `.policy-council/minutes/jefferson/`. Profile folders
+were capitalized and transcript folders weren't, so one convention replaces two. Lookup by name
+still ignores case (PC-DES-0019). Paths in earlier decisions were updated in place.
+
+### PC-DES-0032. Sessions don't become a council agent automatically
+
+A session is a council agent only when it's launched as one or the owner says so. Other sessions
+don't load an agent's core and profile. With several agents, loading one automatically would have
+to guess which, and it would make ordinary sessions council sessions.
+
+Considered and rejected: loading an agent automatically in a session that wasn't started with a
+launch target.
+
+### PC-DES-0033. The owner's bypass and one required approval stay until Jefferson has its identity
+
+GitHub requires one approval to merge into `main` and lets repository admins bypass its rules, which
+is how the owner merges pull requests that GitHub sees as their own. Agents acting as `@dylrei`
+inherit the bypass, so only their guardrails stop them from using it. The owner accepts this for a
+short time: giving Jefferson its own identity is in the next tranche of work, and the bypass ends
+with it. It replaces what PC-DES-0011 rejected.
+
+Considered and rejected: removing the bypass and requiring no approvals until then.
 
 ## Open questions
 

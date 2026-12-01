@@ -11,7 +11,7 @@
 
 # Council agents (PC-DES-0019): a tool's launch target, `make <tool>`, starts as the agent named by
 # AGENT, e.g. `make <tool> AGENT=jefferson`. The agent's profile is .policy-council/<agent>/<agent>.md,
-# matched without regard to case, e.g. .policy-council/Jefferson/JEFFERSON.md. Every agent also gets
+# matched without regard to case, e.g. .policy-council/jefferson/JEFFERSON.md. Every agent also gets
 # the core they share, .policy-council/CORE.md (PC-DES-0021).
 
 # The council's settings (PC-DES-0020): a value from the command line or the environment wins,

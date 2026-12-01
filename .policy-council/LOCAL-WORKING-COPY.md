@@ -56,7 +56,7 @@ cd ~/code/policy-council && make install
 
    The launch target checks the agents' permission settings, then starts the tool as Jefferson:
    the council agents' shared core, `.policy-council/CORE.md`, and Jefferson's profile,
-   `.policy-council/Jefferson/JEFFERSON.md`, are added to its instructions, and it waits for your
+   `.policy-council/jefferson/JEFFERSON.md`, are added to its instructions, and it waits for your
    first message. A tool's adapter says if it can't load them yet. To start as another agent, use
    `make <tool> AGENT=<name>`.
 3. **Start talking.** The agent records `<session start=…>` and works from its profile.
@@ -74,7 +74,7 @@ same name, so stack their pull requests (PC-DES-0030).
 | Merged work | `main`, after you merge the pull request |
 
 When the agent runs on your computer, its pushes and GitHub requests use your local logins, so
-GitHub records them as `@dylrei` (see `Jefferson/GITHUB-IDENTITY.md`).
+GitHub records them as `@dylrei` (see `jefferson/GITHUB-IDENTITY.md`).
 
 ## Ending a session and removing its worktree
 
