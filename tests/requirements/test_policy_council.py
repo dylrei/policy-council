@@ -4,16 +4,23 @@ import json
 import os
 import re
 import subprocess
-import sys
 import tomllib
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
 
-import minutes_release
+
+MINUTES = ROOT / ".policy-council" / "minutes"
+TRANSCRIPT = re.compile(
+    r"\d{4}-\d{2}-\d{2}-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*--([A-Z]{2,5})\.md"
+)
+
+
+def transcripts() -> list[Path]:
+    """Every transcript file."""
+    return sorted(MINUTES.rglob("*.md"))
 
 
 def council_profiles() -> list[Path]:
@@ -158,20 +165,16 @@ def test_pc_req_0003_every_agent_starts_with_the_core_and_its_profile():
 
 
 @pytest.mark.requirement("PC-REQ-0004")
-def test_pc_req_0004_each_agent_keeps_its_own_transcripts(tmp_path):
-    name = "2026-12-01-dylrei--topic.md"
+def test_pc_req_0004_each_agent_keeps_its_own_transcripts():
     agents = [profile.parent.name.lower() for profile in council_profiles()]
-    for agent in agents:
-        pending = tmp_path / minutes_release.MINUTES / agent / ".pending" / name
-        pending.parent.mkdir(parents=True)
-        pending.write_text(f"{agent}\n", encoding="utf-8")
-        profile = next(p for p in council_profiles() if p.parent.name.lower() == agent)
-        own = f".policy-council/minutes/{agent}/"
-        assert own in (ROOT / profile).read_text(encoding="utf-8")
-    # Files of the same name from different agents are all found, and released separately.
-    found = minutes_release.pending_files(tmp_path)
-    released = {str(minutes_release.released_path(path)) for path in found}
-    assert released == {f".policy-council/minutes/{agent}/{name}" for agent in agents}
+    for profile, agent in zip(council_profiles(), agents, strict=True):
+        text = (ROOT / profile).read_text(encoding="utf-8")
+        named = re.findall(r"\.policy-council/minutes/([a-z]+)/", text)
+        assert named == [agent], f"{profile} should name only its own transcripts"
+    # Every transcript is in an agent's own folder.
+    for path in transcripts():
+        assert path.parent.parent == MINUTES, path
+        assert path.parent.name in agents, path
 
 
 @pytest.mark.requirement("PC-REQ-0005")
@@ -214,3 +217,41 @@ def test_pc_req_0007_agents_are_told_not_to_change_recorded_transcripts():
     core = (ROOT / ".policy-council" / "CORE.md").read_text(encoding="utf-8")
     instructions = core.split("\n## Standing instructions\n")[1].split("\n## ")[0]
     assert "Don't change text already in a transcript" in instructions
+
+
+@pytest.mark.requirement("PC-REQ-0008")
+def test_pc_req_0008_transcripts_are_named_for_their_project():
+    prefixes = set()
+    for design in (ROOT / "design").glob("*.md"):
+        prefixes |= set(
+            re.findall(r"^Prefix: ([A-Z]+)$", design.read_text("utf-8"), re.MULTILINE)
+        )
+    assert transcripts()
+    for path in transcripts():
+        match = TRANSCRIPT.fullmatch(path.name)
+        assert match, f"{path.name} isn't named YYYY-MM-DD-<user>--<PREFIX>.md"
+        assert match.group(1) in prefixes, path.name
+    # A default project named in a profile is a real one.
+    defaults = []
+    for profile in council_profiles():
+        text = (ROOT / profile).read_text(encoding="utf-8")
+        defaults += re.findall(r"\*\*Default project:\*\* `([A-Z]+)`", text)
+    assert defaults
+    assert set(defaults) <= prefixes
+
+
+@pytest.mark.requirement("PC-REQ-0009")
+def test_pc_req_0009_transcripts_are_committed_in_place_and_only_on_request():
+    # Git ignores no transcript, so one location serves before and after committing.
+    for profile in council_profiles():
+        agent = profile.parent.name.lower()
+        path = f".policy-council/minutes/{agent}/2026-12-01-dylrei--PC.md"
+        ignored = subprocess.run(
+            ["git", "check-ignore", "-q", "--no-index", path], cwd=ROOT, check=False
+        )
+        assert ignored.returncode == 1, f"git ignores {path}"
+    # Asking first can't be checked here, so check that every agent is told the rule.
+    core = (ROOT / ".policy-council" / "CORE.md").read_text(encoding="utf-8")
+    instructions = core.split("\n## Standing instructions\n")[1].split("\n## ")[0]
+    for text in (instructions, (ROOT / "AGENTS.md").read_text(encoding="utf-8")):
+        assert "ommit, push and open pull requests only when asked" in text

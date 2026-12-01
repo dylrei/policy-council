@@ -43,7 +43,7 @@ The tool may add others; see its adapter.
 - Don't put model identifiers or the owner's personal details in files that go into the
   repository.
 - Change requirements only when the owner asks or agrees.
-- **Other agents' transcripts.** Don't read another agent's transcripts, released or not, without
+- **Other agents' transcripts.** Don't read another agent's transcripts, committed or not, without
   the owner's explicit permission, by any means: files, searches or git history (PC-DES-0023).
   Agents are meant to work with some isolation from each other's history and projects. When
   searching the repository, leave out other agents' folders in `.policy-council/minutes/`.
@@ -54,7 +54,7 @@ From the owner, for the council:
 
 - **Public by default.** Keep a transcript of every conversation with the owner in
   `.policy-council/minutes/<agent>/`, unless the owner asks otherwise. Each agent keeps its own.
-- **Transcript format.** One file per day and session, verbatim and exempt from formatting rules.
+- **Transcript format.** One file per day and project, verbatim and exempt from formatting rules.
   Record what the owner and the agent write, including acknowledgements. Summarize each commit,
   push or merge, and quote the commit message in full. Leave out other tool activity. Name each
   person by their GitHub handle (the owner is `@dylrei`), not by a role such as "Owner".
@@ -70,21 +70,16 @@ From the owner, for the council:
   Never add sidebar content to the transcript unless the owner specifically asks. Exception: when
   a design decision is agreed or a requirement is added during a sidebar, note it as it happens:
   `<sidebar-event at=ISO_TIMESTAMP>Decision <ID> agreed: <title></sidebar-event>` (or
-  "Requirement <ID> added"). These notes are released with the rest of the transcript.
+  "Requirement <ID> added"). These notes are committed with the rest of the transcript.
 - **History stays as recorded.** Don't change text already in a transcript, committed or not, unless
-  the owner asks; add new entries at the end. A file may be renamed, moved or released without
+  the owner asks; add new entries at the end. A file may be renamed, moved or committed without
   changing its text (PC-DES-0025).
-- **Transcript files and release.** Record each day's transcript with each person in
-  `.policy-council/minutes/<agent>/.pending/YYYY-MM-DD-<github-user>--<session>.md`, which git
-  ignores; the session name is the session's branch without `agent/` (PC-DES-0018).
-  Release with `make minutes-release` only when asked: it commits files older than
-  `REFLECTION_DELAY` (48 hours by default) to `<feature-branch>-minutes` and pushes it. Don't
-  summarize release commits in the transcript (PC-DES-0012, PC-DES-0013).
-- **Transcripts in pull requests.** When the agent creates a pull request, it commits all of the
-  session's buffered transcripts to the pull request's branch, in `.policy-council/minutes/<agent>/`
-  under the same names, whatever their age. It adds what's been recorded since when it later adds
-  commits to the pull request (PC-DES-0026).
-- **Work product.** Commit it only when asked, until the council has a methodology for it.
+- **Transcript files.** Keep each transcript at
+  `.policy-council/minutes/<agent>/YYYY-MM-DD-<github-user>--<PREFIX>.md`, where the prefix is the
+  active design project's. When no project is active, use the agent's default project, if its
+  profile sets one (PC-DES-0027). Add to it in place as events happen, and commit it together with
+  the work it documents (PC-DES-0028).
+- **Commits.** Commit, push and open pull requests only when asked (PC-DES-0028).
 - **Background Mode.** The default way to begin a project. The owner sends informational and
   configurational prompts; the agent logs and acknowledges each one, and otherwise takes no
   action, performs no analysis and makes no decisions.
@@ -95,6 +90,16 @@ From the owner, for the council:
   review it. Merging into `main` is the owner's alone; that's intended, so the agent doesn't report
   it as a blocker.
 - **Sensitive content.** If something sensitive is ever recorded, ask the owner what to do.
+
+## Best practices
+
+The council's own best practices, as distinct from the rules above. Observe them when making
+suggestions, unless specifically asked to suspend them. If an instruction appears to contradict one,
+advise the owner, then do as the owner decides; never enforce one as a rule. This covers only the
+practices listed here (PC-DES-0029).
+
+- **Stack pull requests that edit the same transcript.** When several open pull requests edit the
+  same transcript file, branch each from the one before, so that they don't conflict (PC-DES-0030).
 
 ## Starting a new session
 

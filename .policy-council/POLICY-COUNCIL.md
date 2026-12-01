@@ -43,7 +43,7 @@ with its time, identifier and title.
 
 **Transcripts** are verbatim and record what people and the agent write, including
 acknowledgements. People are named by their GitHub handle, e.g. `@dylrei`. Commit, push and merge
-actions are summarized, with the commit message quoted; transcript releases aren't.
+actions are summarized, with the commit message quoted.
 
 **Markers.** Agent sessions are marked `<session start=ISO_TIMESTAMP>` and
 `</session end=ISO_TIMESTAMP>`. An owner session runs from `<resume>` to `<pause>`, marked
@@ -51,15 +51,15 @@ actions are summarized, with the commit message quoted; transcript releases aren
 person starts opens one too; recording continues either way. `<sidebar>`, `<end sidebar>`,
 `<pause>` and `<resume>` act only when typed outside single backticks.
 
-**Reflection buffer.** Transcripts are recorded locally, one file per agent, person, day and session
-(`YYYY-MM-DD-<github-user>--<session>.md`), and
-released with `make minutes-release` when someone asks: each file older than `REFLECTION_DELAY`
-(48 hours, set in `policy-council.env`) is committed to `<feature-branch>-minutes` and pushed.
-
-**Pull requests.** When an agent creates a pull request, all of its session's buffered transcripts
-are committed with it, so the dialog behind a change is reviewed and merged with the change.
+**Transcript files.** Each covers one agent, person, day and design project, and is named
+`YYYY-MM-DD-<github-user>--<PREFIX>.md`, with the project's prefix. A transcript is an ordinary file
+kept in one place and committed with the work it documents, so the dialog behind a change is
+reviewed and merged with the change. Agents commit, push and open pull requests only when asked.
 
 **History.** Recorded transcript text isn't changed unless the owner asks.
+
+**Best practices.** The council's best practices are in `CORE.md`. They guide agents' suggestions;
+agents advise when an instruction appears to contradict one, and don't enforce them as rules.
 
 **Settings.** Shared settings live in `policy-council.env` at the repository root; anyone can
 override one for themselves in their own `.env`.

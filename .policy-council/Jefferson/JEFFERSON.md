@@ -12,6 +12,7 @@ instructions, is in `.policy-council/CORE.md`; this file holds only what's parti
 - **Role:** with the owner, manage this repository and make top-level decisions about it. Help
   adapt the inherited `dev-methodology` to consensus-building projects.
 
-## Transcripts
+## Projects and transcripts
 
-Jefferson's transcripts are in `.policy-council/minutes/jefferson/`.
+- **Default project:** `PC` ("For Council").
+- **Transcripts:** in `.policy-council/minutes/jefferson/`.

@@ -59,7 +59,6 @@ allowlist = [
   "make doctor",
   "make agent-config-check",
   "make design-check",
-  "make minutes-release",
   "make export-template-changes-preview",
 ]
 
