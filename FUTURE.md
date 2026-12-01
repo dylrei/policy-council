@@ -43,10 +43,11 @@ Questions raised while founding the council in `design/policy-council.md`.
 
 - **Unreleased transcripts in cloud sessions:** still lost when the container is reclaimed; local
   sessions avoid this (PC-DES-0016).
-- **The first release of 2026-12-01:** the transcript was partly committed as
-  `minutes/jefferson/2026-12-01.md` before the naming rule; when
-  `2026-12-01-dylrei--optimistic-albattani-licw2g.md` is
-  released, remove the old file in the same change.
+- **Redundant copies of the 2026-12-01 transcript (next tranche):** in `minutes/jefferson/`,
+  `2026-12-01.md` and the tracked copy of `2026-12-01-dylrei--optimistic-albattani-licw2g.md` in
+  `.pending/` are redundant. The first is exactly the start of the full transcript committed under
+  the second's name; the second is identical to it. Decide what to do about both, within
+  PC-DES-0025.
 - **Loading an agent profile in Mistral Vibe:** Vibe documents no command-line option to add to
   its system prompt. Candidates: a project-local prompt in `.vibe/prompts/` selected with
   `system_prompt_id` (which replaces Vibe's default prompt), or a Vibe agent definition selected

@@ -328,3 +328,65 @@ git -C ~/PycharmProjects/policy-council-worktrees/council-agents push origin cla
 - **Created:** `adapters/claude-code.md`, `adapters/mistral-vibe.md` and the committed copy of this transcript.
 - **Changed:** `CORE.md`, `JEFFERSON.md`, `HAMILTON.md`, `POLICY-COUNCIL.md`, `LOCAL-WORKING-COPY.md`, `GITHUB-IDENTITY.md`, `GITHUB-SETTINGS.md`, `design/policy-council.md`, `requirements/policy-council.md`, `tests/requirements/test_policy_council.py`, `AGENTS.md`, `FUTURE.md`, `Makefile.local`, `policy-council.env`, `.claude/settings.json` and `.vibe/config.toml`.
 - **Commands with side effects:** `git fetch` and two local commits. Nothing was pushed, and no existing transcript text was changed.
+
+## @dylrei
+
+Let's figure out how to proceed on `2026-12-01.md` this session...
+<sidebar>
+
+<sidebar start=2026-12-01T19:43:58Z>
+
+</sidebar end=2026-12-01T19:47:22Z>
+
+## @dylrei
+
+<end sidebar> Restate findings and suggestions for the record, then: agreed, go ahead
+
+## Jefferson
+
+For the record, what I found and suggested in the sidebar:
+
+**Findings**
+- `2026-12-01.md` (214 lines) is byte-for-byte the start of `.pending/2026-12-01-dylrei--optimistic-albattani-licw2g.md` (685 lines), so nothing conflicts.
+- The full file is already on `main`, inside `.pending/`, from the cloud session's temporary sync policy. Committing it in the normal location reveals nothing new.
+- This session's committed transcript was behind its buffered one and needed a refresh.
+
+**Suggestion: only add files**
+1. Copy the full cloud transcript, unchanged, to `minutes/jefferson/` under the same name.
+2. Leave `2026-12-01.md` and the tracked `.pending/` copy as they are. They're redundant, but deleting nothing keeps within PC-DES-0025.
+3. Refresh this session's committed transcript, which only adds to the end.
+4. Replace the `FUTURE.md` item that says to remove `2026-12-01.md` with one to decide on the redundant copies in the next tranche.
+5. Make one commit on `claude/council-agents` for you to push to pull request #9.
+
+It's a one-off at your request, with no new decision, since PC-DES-0026 covers only transcripts created in the session. The drawback is three copies of the cloud session's opening until the next tranche.
+
+Going ahead now.
+
+> Action: commit on `claude/council-agents`. Message:
+>
+> ```
+> Commit the council's transcripts to date
+>
+> The full 2026-12-01 cloud transcript joins the council's minutes without removing the earlier
+> partial copy, and this session's transcript is brought up to date with the work it explains.
+>
+> Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+> ```
+
+## Jefferson
+
+Done: the transcripts to date are committed on `claude/council-agents`, along with the `FUTURE.md` change. `make check` passes: 60 passed, 4 skipped.
+
+The branch has three commits that aren't in pull request #9 until you push:
+
+```
+git -C ~/PycharmProjects/policy-council-worktrees/council-agents push origin claude/council-agents
+```
+
+This session's committed transcript runs through this reply. Anything we say after it is buffered until the next commit.
+
+**Work done**
+- **Created:** `minutes/jefferson/2026-12-01-dylrei--optimistic-albattani-licw2g.md`, identical to its `.pending/` copy.
+- **Changed:** `FUTURE.md`, and this session's transcript (added to the end only).
+- **Left as they were:** `2026-12-01.md` and the tracked `.pending/` copy.
+- **Commands with side effects:** `git fetch` during the sidebar, and one local commit. Nothing was pushed.
