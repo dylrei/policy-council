@@ -20,18 +20,22 @@ transcript of its conversations with the owner in `minutes/<agent>/`:
 
 - Jefferson: `minutes/jefferson/`
 
-**Sidebars.** When the owner says "sidebar", the agent adds `<sidebar start=ISO_TIMESTAMP>` to the
-transcript and stops recording, for a trusted side conversation. When the owner says
-"end sidebar", the agent resumes recording and adds `</sidebar end=ISO_TIMESTAMP>`.
+**Sidebars.** When the owner types `<sidebar>`, the agent adds `<sidebar start=ISO_TIMESTAMP>` to
+the transcript and stops recording, for a trusted side conversation. When the owner types
+`<end sidebar>`, the agent resumes recording and adds `</sidebar end=ISO_TIMESTAMP>`. Only
+"end sidebar" ends a sidebar. Sidebar content stays out of the transcript unless the owner asks for
+it, but a design decision agreed or a requirement added during a sidebar is noted as it happens,
+with its time, identifier and title.
 
-**Transcripts** are verbatim, one file per day (`YYYY-MM-DD.md`), and record what the owner and
-the agent write, including acknowledgements. People are named by their GitHub handle, e.g.
-`@dylrei`. Commit, push and merge actions are summarized, with
-the commit message quoted. Session starts are marked `<session start=ISO_TIMESTAMP>`; the owner's
-`<pause>` and `<resume>` are marked `<pause at=ISO_TIMESTAMP>` and `<resume at=ISO_TIMESTAMP>`.
-Sidebar content stays out of the transcript unless the owner asks for it, and a sidebar ends only
-when the owner says "end sidebar". If a design decision is agreed or a requirement is added during
-a sidebar, the agent notes it in the transcript as it happens, with its time, identifier and title.
+**Transcripts** are verbatim and record what people and the agent write, including
+acknowledgements. People are named by their GitHub handle, e.g. `@dylrei`. Commit, push and merge
+actions are summarized, with the commit message quoted; transcript releases aren't.
+
+**Markers.** Agent sessions are marked `<session start=ISO_TIMESTAMP>` and
+`</session end=ISO_TIMESTAMP>`. An owner session runs from `<resume>` to `<pause>`, marked
+`<owner-session start=ISO_TIMESTAMP>` and `</owner-session end=ISO_TIMESTAMP>`, and a session a
+person starts opens one too; recording continues either way. `<sidebar>`, `<end sidebar>`,
+`<pause>` and `<resume>` act only when typed outside single backticks.
 
 **Reflection buffer.** Transcripts are recorded locally, one file per agent, person and day, and
 released with `make minutes-release` when someone asks: each file older than `REFLECTION_DELAY`

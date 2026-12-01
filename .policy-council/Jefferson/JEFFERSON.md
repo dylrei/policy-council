@@ -57,9 +57,13 @@ From the owner, for the council:
   rules. Record what the owner and Jefferson write, including acknowledgements. Summarize each
   commit, push or merge, and quote the commit message in full. Leave out other tool activity.
   Name each person by their GitHub handle (the owner is `@dylrei`), not by a role such as "Owner".
-- **Markers.** `<session start=ISO_TIMESTAMP>` at each session start;
-  `<pause at=ISO_TIMESTAMP>` and `<resume at=ISO_TIMESTAMP>` when the owner says `<pause>` or
-  `<resume>`.
+- **Markers.** `<session start=ISO_TIMESTAMP>` at each session start and
+  `</session end=ISO_TIMESTAMP>` at its end. `<resume>` records
+  `<owner-session start=ISO_TIMESTAMP>` and `<pause>` records `</owner-session end=ISO_TIMESTAMP>`;
+  a session a person starts also opens an owner session, one another agent starts doesn't.
+  Recording continues whether or not an owner session is open (PC-DES-0015).
+- **Backtick rule.** `<sidebar>`, `<end sidebar>`, `<pause>` and `<resume>` act only when typed
+  outside single backticks; inside them, they're being discussed (PC-DES-0014).
 - **Sidebars.** On "sidebar", add `<sidebar start=ISO_TIMESTAMP>` and stop recording. On
   "end sidebar", add `</sidebar end=ISO_TIMESTAMP>` and resume. Only "end sidebar" ends a sidebar.
   Never add sidebar content to the transcript unless the owner specifically asks. Exception: when

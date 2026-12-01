@@ -43,7 +43,7 @@ says "end sidebar", recording resumes and the transcript gets a `</sidebar end=I
 marker. The transcript shows that a sidebar happened and when, but not what was said; what was
 said is added only if the owner specifically asks. A sidebar ends only when the owner says
 "end sidebar"; nothing ends it automatically, including the end of a session.
-Refined by PC-DES-0008.
+Refined by PC-DES-0008 and PC-DES-0014.
 
 ### PC-DES-0004. Projects begin in Background Mode
 
@@ -60,8 +60,8 @@ as the Markdown line-length limit. They don't record the agent's tool activity, 
 commit, push or merge the agent makes is summarized, with the commit message quoted in full.
 ~~There is one transcript file per day, named `YYYY-MM-DD.md`.~~ (superseded by PC-DES-0012)
 Each session start is marked
-`<session start=ISO_TIMESTAMP>`. When the owner says `<pause>` or `<resume>`, the transcript
-records `<pause at=ISO_TIMESTAMP>` or `<resume at=ISO_TIMESTAMP>`.
+`<session start=ISO_TIMESTAMP>`. ~~When the owner says `<pause>` or `<resume>`, the transcript
+records `<pause at=ISO_TIMESTAMP>` or `<resume at=ISO_TIMESTAMP>`.~~ (superseded by PC-DES-0015)
 
 Considered and rejected: reflowing lines to fit the line-length limit, which changes the text as
 written; recording all tool calls and command output; and one file per session or per project.
@@ -166,6 +166,30 @@ Considered and rejected: committing transcripts to whichever branch is current, 
 with work product; one shared minutes branch, which keeps transcripts of work that's abandoned;
 keeping unreleased transcripts somewhere that lasts, deferred for now; and releasing automatically
 at the start and end of each session. Basis: PC-DES-0012.
+
+### PC-DES-0014. Control markers act only when typed outside backticks
+
+`<sidebar>`, `<end sidebar>`, `<pause>` and `<resume>` act only when a person types them as plain
+text. Typed inside single backticks, e.g. `` `<pause>` ``, they're part of a conversation about how
+the markers work, and the agent takes no action. The transcript records the person's words as
+typed either way. This lets the council discuss its own controls without triggering them. Only
+single backticks count for now; code blocks and quoted lines aren't treated specially. It refines
+PC-DES-0003 and PC-DES-0015.
+
+### PC-DES-0015. Owner sessions are marked, and don't affect recording
+
+An owner session is a stretch of time in which a person is working with the agent, as distinct
+from the agent's own session. `<resume>` starts an owner session, recorded as
+`<owner-session start=ISO_TIMESTAMP>`, and `<pause>` ends it, recorded as
+`</owner-session end=ISO_TIMESTAMP>`. A new agent session started by a person also starts an owner
+session; one started by another agent doesn't. The end of every agent session is recorded as
+`</session end=ISO_TIMESTAMP>`, whether or not an owner session is open. Recording continues
+throughout: everything that would normally go into the transcript still does, whatever the owner
+session's status. For now the markers only record events; time tracking may come later.
+
+Considered and rejected: keeping the separate `<pause at=…>` and `<resume at=…>` markers, in favor
+of a start and end pair like the sidebar markers; and having a pause stop recording, which is what
+a sidebar is for. It replaces the pause and resume markers of PC-DES-0005.
 
 ## Open questions
 
