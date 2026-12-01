@@ -1,0 +1,107 @@
+# Local working copy
+
+How to run agent sessions in a working copy on your own computer, so that uncommitted work and
+unreleased transcripts stay on your machine instead of in a temporary cloud container. Running
+Claude Code inside a local clone is the recommended way for an agent to change this repository
+(PC-DES-0016). Each session gets its own git worktree (PC-DES-0017).
+
+Cloud sessions still work as before, with no extra restrictions. But their uncommitted work and
+unreleased transcripts exist only in the container, and are lost when it's reclaimed.
+
+## Recommended layout
+
+| What | Where |
+|---|---|
+| The clone | `~/code/policy-council` |
+| One worktree per session | `~/code/policy-council-worktrees/<topic>` |
+| A session's unreleased transcripts | `<worktree>/.policy-council/minutes/<agent>/.pending/` |
+| A session's transcript file names | `YYYY-MM-DD-<github-user>--<topic>.md` |
+| Your reflection delay, if not 48 hours | `.env` in each worktree: `REFLECTION_DELAY=48h` |
+
+Keep the worktrees next to the clone, not inside it, so tools that scan the clone don't pick them
+up. Any other parent folder works too.
+
+## Setting up the clone (once)
+
+You need `git`, [`uv`](https://docs.astral.sh/uv/) and Claude Code installed.
+
+```bash
+git clone https://github.com/dylrei/policy-council ~/code/policy-council
+```
+
+```bash
+cd ~/code/policy-council && make install
+```
+
+**Windows:** `.claude/skills` is a symbolic link. Turn on Developer Mode, or set
+`core.symlinks=true` before cloning, or Claude Code won't find the project's Skills.
+
+## Starting a session
+
+1. **Create a worktree on a new branch from the latest `main`.** Pick a short topic name:
+
+   ```bash
+   git -C ~/code/policy-council fetch origin
+   ```
+
+   ```bash
+   git -C ~/code/policy-council worktree add -b claude/<topic> \
+     ~/code/policy-council-worktrees/<topic> origin/main
+   ```
+
+2. **Set it up and start Claude Code in it:**
+
+   ```bash
+   cd ~/code/policy-council-worktrees/<topic> && make install && make claude
+   ```
+
+   `make claude` checks the agents' permission settings and starts Claude Code with them.
+3. **Tell the agent who it is**, e.g. "Your name is Jefferson; read
+   `.policy-council/Jefferson/JEFFERSON.md`." It records `<session start=…>` and works from
+   there.
+
+Each session is independent: its own branch, its own uncommitted work and its own unreleased
+transcripts. Two sessions never share a worktree.
+
+## What lives where
+
+| Thing | Where it lives |
+|---|---|
+| Uncommitted work | The session's worktree, on your computer |
+| Unreleased transcripts | The worktree's `.pending/` folders, ignored by git |
+| Committed and pushed work | The session's `claude/<topic>` branch on GitHub |
+| Released transcripts | The `claude/<topic>-minutes` branch on GitHub |
+| Merged work | `main`, after you merge the pull request |
+
+When the agent runs on your computer, its pushes and GitHub requests use your local logins, so
+GitHub records them as `@dylrei` (see `Jefferson/GITHUB-IDENTITY.md`).
+
+## Ending a session and removing its worktree
+
+A worktree's unreleased transcripts are deleted with it. Before removing one:
+
+1. Release what's due: ask the agent to run `make minutes-release`, or run it yourself.
+2. Keep anything not yet due: copy `.policy-council/minutes/*/.pending/` somewhere safe, or wait
+   until it's due and release it.
+
+Then, once the branch's pull request is merged or abandoned:
+
+```bash
+git -C ~/code/policy-council worktree remove ~/code/policy-council-worktrees/<topic>
+```
+
+## Moving a cloud session's state to a local worktree
+
+A cloud session's uncommitted work and unreleased transcripts are only in its container. To keep
+them:
+
+- **Work:** ask the cloud session to commit and push it to its `claude/*` branch, then create the
+  local worktree from that branch instead of `origin/main`:
+
+  ```bash
+  git -C ~/code/policy-council worktree add ~/code/policy-council-worktrees/<topic> <branch>
+  ```
+
+- **Unreleased transcripts:** ask the cloud session to show each `.pending/` file's contents, for
+  example in a sidebar, and save them into the same path in the local worktree. They're not
+  committed early this way.

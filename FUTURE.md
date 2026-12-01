@@ -41,10 +41,11 @@ Decisions deliberately deferred. Each should either be picked up or removed once
 
 Questions raised while founding the council in `design/policy-council.md`.
 
-- **Unreleased transcripts in cloud sessions:** they live only in `.pending/` on the machine that
-  recorded them (PC-DES-0013), so a cloud session's are lost when its container is reclaimed.
+- **Unreleased transcripts in cloud sessions:** still lost when the container is reclaimed; local
+  sessions avoid this (PC-DES-0016).
 - **The first release of 2026-12-01:** the transcript was partly committed as
-  `minutes/jefferson/2026-12-01.md` before the naming rule; when `2026-12-01-dylrei.md` is
+  `minutes/jefferson/2026-12-01.md` before the naming rule; when
+  `2026-12-01-dylrei--optimistic-albattani-licw2g.md` is
   released, remove the old file in the same change.
 - **Merging minutes branches:** how a `<feature-branch>-minutes` branch reaches `main`, e.g. its
   own pull request into the feature branch, or into `main` after the feature merges.
