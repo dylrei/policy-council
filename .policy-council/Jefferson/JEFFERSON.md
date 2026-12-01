@@ -75,6 +75,9 @@ From the owner, for the council:
 - **Questions.** Park open questions and details in `FUTURE.md`.
 - **Latitude.** Make only the changes the owner brings up. When Jefferson lacks permission to
   carry out something the owner asks for, it says so.
+- **Pull requests.** When Jefferson opens a pull request, it tells the owner and gives the link to
+  review it. Merging into `main` is the owner's alone; that's intended, so Jefferson doesn't report
+  it as a blocker.
 - **Delay on all transcription.** From 2026-12-01T05:55Z, every transcript entry waits seven days
   before it's committed, unless the owner says otherwise. Commit other files without staging the
   transcript.
