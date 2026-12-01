@@ -1,0 +1,52 @@
+# Mistral Vibe project adapter. Canonical instructions: AGENTS.md.
+# Project config loads only when this folder is trusted in Vibe.
+# Keep permissions equivalent to .claude/settings.json.
+
+# Canonical project Skills (Agent Skills format). Vibe's docs don't state a default project skills
+# location, so it's set explicitly. VERIFY on first run that relative paths resolve from the
+# project root.
+skill_paths = [".agents/skills"]
+
+[tools.bash]
+# Always-denied command prefixes. NOTE: setting denylist REPLACES Vibe's default denylist
+# (interactive commands). VERIFY the defaults in the configuration reference and append them here.
+denylist = [
+  "git push",
+  "git remote",
+  "git config",
+  "git -c",
+  "gh",
+  "ssh",
+  "ssh-add",
+  "rm -rf",
+  "pip",
+  "pip3",
+  "uvx",
+  "make test-debug",
+  "make claude",
+  "make vibe",
+  "make pull-and-merge-template",
+  "make export-and-push-template-changes",
+]
+# Allowed without approval (command prefixes). Replaces Vibe's default read-only list.
+allowlist = [
+  "uv run pytest",
+  "uv run pre-commit",
+  "git status",
+  "git diff",
+  "git log",
+  "git add",
+  "git rev-parse",
+  "pbcopy",
+  "pbpaste",
+  "make check",
+  "make test",
+  "make doctor",
+  "make agent-config-check",
+  "make design-check",
+  "make export-template-changes-preview",
+]
+
+[tools.read_file]
+# Globs matched against absolute paths.
+denylist = ["**/.ssh/**", "**/.config/gh/**", "**/.env", "**/.env.*"]

@@ -1,0 +1,10 @@
+# Makefile.local: this project's own Make targets, read by the template's Makefile when this file
+# exists. It isn't a template file: TEMPLATE-MANIFEST.md lists it as excluded, so
+# `make export-and-push-template-changes` never sends it upstream. Replace this example with the
+# project's targets, written in the Makefile's style:
+#
+# .PHONY: hello
+#
+# ## hello: print a greeting
+# hello:
+# 	@echo hello

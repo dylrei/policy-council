@@ -1,0 +1,18 @@
+repos:
+- repo: https://github.com/astral-sh/ruff-pre-commit
+  # Ruff version.
+  rev: v0.16.7
+  hooks:
+    # Run the linter.
+    - id: ruff-check
+      args: [ --fix ]
+    # Run the formatter.
+    - id: ruff-format
+- repo: local
+  hooks:
+    # Markdown lines at most 100 characters (frontmatter and URL lines exempt).
+    - id: markdown-line-length
+      name: markdown line length
+      language: python
+      entry: python scripts/md_line_length.py
+      types: [markdown]
