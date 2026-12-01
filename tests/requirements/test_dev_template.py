@@ -987,10 +987,20 @@ def test_dev_req_0026_local_make_targets_are_read_from_makefile_local(tmp_path: 
 
     shutil.copy(ROOT / "Makefile", tmp_path / "Makefile")
 
+    # Run make as if from a shell, not nested in the make that may be running the tests (e.g.
+    # `make check`): an inherited MAKELEVEL or MAKEFLAGS adds "Entering directory" lines and
+    # passes on the outer make's options.
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key not in ("MAKEFLAGS", "MAKELEVEL", "MFLAGS")
+    }
+
     def make(*args: str) -> subprocess.CompletedProcess:
         return subprocess.run(
-            ["make", "-s", *args],
+            ["make", "-s", "--no-print-directory", *args],
             cwd=tmp_path,
+            env=env,
             capture_output=True,
             text=True,
             check=False,
