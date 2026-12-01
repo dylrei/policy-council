@@ -1,73 +1,92 @@
 # Giving Jefferson its own GitHub identity
 
-How to give Jefferson a GitHub identity separate from the owner's, so that GitHub itself can
-enforce what Jefferson may do. The council plans to do this soon; until then it relies on the
-agents' guardrails (PC-DES-0011). The settings to apply afterwards are in `../GITHUB-SETTINGS.md`.
+How to give Jefferson a GitHub identity separate from the owner's, so that GitHub itself can tell
+the two apart (PC-DES-0034, PC-DES-0035). The same steps work for another agent, with its name in
+place of Jefferson's. The repository settings are in `../GITHUB-SETTINGS.md`.
 
 ## Why
 
-Today, everything Jefferson does on GitHub is attributed to `@dylrei`: its pushes, and the pull
-requests it opens. GitHub can't tell the two apart, so:
+Without it, everything Jefferson does on GitHub is attributed to `@dylrei`, so anything `@dylrei`
+may do, Jefferson may do, and `@dylrei` can't approve the pull requests Jefferson opens. With it,
+Jefferson can write to the repository but has no right to bypass the rules on `main`.
 
-- anything `@dylrei` may do, Jefferson may do, including merging into `main`;
-- `@dylrei` can't approve pull requests Jefferson opens, because GitHub sees them as their own, so
-  `main` can't require the owner's approval without blocking all of Jefferson's work.
+## Setting it up
 
-With its own identity, Jefferson gets write access but no right to bypass the rules on `main`.
-`main` then requires `@dylrei`'s approval, which only the owner can give, and Jefferson's pull
-requests can receive it.
+1. **Create a GitHub App.** Your GitHub settings → Developer settings → GitHub Apps → New GitHub
+   App.
+   - Name: e.g. `jefferson-policy-council`. Nobody else may have it, as an app or an account.
+     Homepage URL: this repository's.
+   - Webhook: turn off "Active".
+   - Repository permissions: **Contents** and **Pull requests** read and write; Metadata read-only.
+     Nothing else, in particular not Administration or Workflows.
+   - Where it can be installed: only on this account.
+2. **Generate a private key** on the app's page. Keep it outside the repository, readable only by
+   you. Never paste it into a chat with an agent.
 
-## Choosing an identity
+   ```bash
+   mkdir -p ~/.config/policy-council/jefferson
+   ```
 
-| | Machine user | GitHub App |
-|---|---|---|
-| What it is | A separate account used only for automation | An app installed on the repo |
-| Shown as | `@<account>` | `@<app-name>[bot]` |
-| Credentials | A fine-grained access token, renewed by hand | A key that mints short-lived tokens |
-| Setup effort | Low | Higher: needs a small step to mint tokens |
-| Cost | Free | Free |
+   ```bash
+   mv ~/Downloads/YOUR-KEY.private-key.pem ~/.config/policy-council/jefferson/github-app.pem
+   ```
 
-**Recommended: a machine user.** It's simpler and works with ordinary `git` and `gh`. GitHub's terms
-allow a person to control a machine account alongside their own, provided it's used only for
-automation; check the current terms before creating it.
+   ```bash
+   chmod 600 ~/.config/policy-council/jefferson/github-app.pem
+   ```
 
-## Setting up a machine user
+3. **Install the app** (the app's page → Install App), choosing "Only select repositories" and this
+   repository.
+4. **Collect its identifiers.** None of them is secret.
+   - App ID: on the app's page.
+   - Installation ID: the number at the end of the address of the installation's page.
+   - User ID of its bot account:
 
-1. **Create the account.** Sign out, or use a private window, and create a GitHub account, e.g.
-   `dylrei-jefferson`, with its own email address. Turn on two-factor authentication.
-2. **Give it access.** As `@dylrei`, invite it as a collaborator on this repository with the
-   **Write** role (Settings → Collaborators). Accept the invitation as the machine user. Don't add
-   it to the `protect-main` bypass list.
-3. **Create its token.** As the machine user: Settings → Developer settings → Personal access
-   tokens → Fine-grained tokens. Resource owner `dylrei`, only this repository, with:
-   - Contents: Read and write
-   - Pull requests: Read and write
-   - Metadata: Read-only
+     ```bash
+     gh api '/users/jefferson-policy-council[bot]' --jq .id
+     ```
 
-   Set an expiry and a reminder to renew it. Keep the token in a password manager. Never paste it
-   into a chat with an agent.
-4. **Point Jefferson at it.** This depends on where Jefferson runs; see the next section.
-5. **Turn on GitHub's enforcement.** Add `.github/CODEOWNERS` with `* @dylrei` and switch the
-   ruleset to the "With agent identities" column of `../GITHUB-SETTINGS.md`.
-6. **Update the council's records.** Update the runtime context in `../CORE.md` and record the
-   change as a decision in `design/policy-council.md`.
+5. **Add them** in `.policy-council/jefferson/github-app.env`, committed with the repository:
 
-## Pointing Jefferson at the new identity
+   ```
+   GITHUB_APP_ID=
+   GITHUB_APP_INSTALLATION_ID=
+   GITHUB_APP_LOGIN=jefferson-policy-council[bot]
+   GITHUB_APP_USER_ID=
+   GITHUB_REPOSITORY=dylrei/policy-council
+   ```
 
-### On the owner's computer
+To let Jefferson push, if your own tool settings deny it, also follow "Granting an agent permission
+to push" in the tool's adapter (PC-DES-0036).
 
-- Authenticate `gh` as the machine user for Jefferson's sessions, e.g. by setting `GH_TOKEN` to its
-  token in the environment that starts the tool, so the owner's own `gh` login is untouched.
-- Let `git` push with the same token, e.g. through `gh auth setup-git` in that environment.
-- Set the commit author for Jefferson's checkout to the machine user's name and its GitHub
-  `noreply` email. Agents may not run `git config`, so the owner does this.
+From then on the launch targets use it, and stop with an error if the key is missing. Check with
+`make agent-identity AGENT=jefferson`.
 
-### In cloud sessions
+## How it works
 
-This depends on how the tool's cloud sessions reach GitHub; see its adapter in `../adapters/`.
+A launch target sets the identity in the session's environment, so your own `git` and `gh` settings
+don't change.
+
+- **Commits** are authored by the app's bot account.
+- **`git`** gets a new token from `scripts/agent_identity.py` each time it needs one. Other
+  credential helpers are dropped, and GitHub's SSH addresses become HTTPS.
+- **`gh`:** agents use `scripts/agent-gh`, which runs `gh` with a new token and only for certain
+  pull request commands, never merging. Plain `gh` gets a token that doesn't work, so it fails
+  instead of using your login.
+- **Tokens** last an hour and reach only this repository's contents and pull requests.
+
+**Limits:** on your computer Jefferson still runs as your system user, so guardrails, not GitHub,
+keep it from your own login. Cloud sessions don't use this identity yet; see the tool's adapter in
+`../adapters/`.
 
 ## Checking it worked
 
-- A commit Jefferson pushes, and a pull request it opens, show the machine user as author.
-- The pull request shows "Review required" until `@dylrei` approves it.
-- Jefferson can't merge it, even through the API: GitHub refuses, not just Jefferson's settings.
+In a session started as Jefferson:
+
+- A commit Jefferson pushes, and a pull request it opens, show the app as author.
+- The pull request shows "Review required" until `@dylrei` approves it, and the app can't merge it
+  before then.
+- A push that changes `.github/workflows/` is refused.
+
+Only then turn on the "With agent identities" settings in `../GITHUB-SETTINGS.md`, including
+`.github/CODEOWNERS` with `* @dylrei`.

@@ -33,7 +33,45 @@ agent-profile:
 	@test -n "$(AGENT_PROFILE)" || { echo "agent-profile: no profile for AGENT=$(AGENT)"; exit 1; }
 	@echo "agent-profile: $(AGENT_PROFILE)"
 
-claude vibe: agent-profile
+AGENT_TARGETS = claude vibe
+
+$(AGENT_TARGETS): agent-profile
+
+# An agent's own GitHub identity (PC-DES-0034, PC-DES-0035), for agents that have a
+# .policy-council/<agent>/github-app.env. It's set in the environment, for that session only: git
+# gets new tokens from scripts/agent_identity.py and drops other credential helpers, GitHub's SSH
+# address becomes HTTPS so that applies, and plain `gh` is given a token that doesn't work, so that
+# it fails instead of using the owner's login (agents use scripts/agent-gh).
+AGENT_NAME = $(shell echo '$(AGENT)' | tr '[:upper:]' '[:lower:]')
+AGENT_GITHUB := $(if $(AGENT_PROFILE),$(wildcard $(dir $(AGENT_PROFILE))github-app.env))
+github = $(shell sed -n 's/^$(1)=//p' $(AGENT_GITHUB))
+
+ifneq ($(AGENT_GITHUB),)
+GITHUB_LOGIN := $(call github,GITHUB_APP_LOGIN)
+GITHUB_EMAIL := $(call github,GITHUB_APP_USER_ID)+$(GITHUB_LOGIN)@users.noreply.github.com
+$(AGENT_TARGETS): export POLICY_COUNCIL_AGENT := $(AGENT_NAME)
+$(AGENT_TARGETS): export GIT_AUTHOR_NAME := $(GITHUB_LOGIN)
+$(AGENT_TARGETS): export GIT_AUTHOR_EMAIL := $(GITHUB_EMAIL)
+$(AGENT_TARGETS): export GIT_COMMITTER_NAME := $(GITHUB_LOGIN)
+$(AGENT_TARGETS): export GIT_COMMITTER_EMAIL := $(GITHUB_EMAIL)
+$(AGENT_TARGETS): export GH_TOKEN := use-scripts/agent-gh
+$(AGENT_TARGETS): export GIT_CONFIG_COUNT := 4
+$(AGENT_TARGETS): export GIT_CONFIG_KEY_0 := credential.https://github.com.helper
+$(AGENT_TARGETS): export GIT_CONFIG_VALUE_0 :=
+$(AGENT_TARGETS): export GIT_CONFIG_KEY_1 := credential.https://github.com.helper
+$(AGENT_TARGETS): export GIT_CONFIG_VALUE_1 := !python3 "$(CURDIR)/scripts/agent_identity.py" credential
+$(AGENT_TARGETS): export GIT_CONFIG_KEY_2 := url.https://github.com/.insteadOf
+$(AGENT_TARGETS): export GIT_CONFIG_VALUE_2 := git@github.com:
+$(AGENT_TARGETS): export GIT_CONFIG_KEY_3 := url.https://github.com/.insteadOf
+$(AGENT_TARGETS): export GIT_CONFIG_VALUE_3 := ssh://git@github.com/
+claude vibe: agent-identity
+endif
+
+.PHONY: agent-identity
+
+## agent-identity: check that AGENT's GitHub identity is complete (run by the launch targets)
+agent-identity:
+	@POLICY_COUNCIL_AGENT=$(AGENT_NAME) python3 scripts/agent_identity.py check
 
 # The other council agents: every folder in .policy-council with a profile named after it, in
 # lowercase, except AGENT.
@@ -42,10 +80,17 @@ OTHER_AGENTS = $(shell for dir in .policy-council/*/; do name=$$(basename "$$dir
 	| tr '[:upper:]' '[:lower:]' | grep -vix '$(AGENT)')
 
 # Tool adapters (PC-DES-0024). See .policy-council/adapters/.
+# The owner's grant for an agent that has its own GitHub identity (PC-DES-0036): if this file exists,
+# Claude Code uses it in place of the owner's personal settings, which may deny what's granted.
+comma := ,
+CLAUDE_GRANT = $(if $(AGENT_GITHUB),$(wildcard \
+	$(or $(XDG_CONFIG_HOME),$(HOME)/.config)/policy-council/$(AGENT_NAME)/claude-settings.json))
+
 # Claude Code starts with the core and the agent's profile added to its system prompt, and waits for
 # input. It's denied the other agents' transcripts, in any working copy (PC-DES-0023).
 CLAUDE_ARGS = $(if $(OTHER_AGENTS),--disallowedTools $(foreach other,$(OTHER_AGENTS),\
 	"Read(//**/.policy-council/minutes/$(other)/**)")) \
+	$(if $(CLAUDE_GRANT),--setting-sources project$(comma)local --settings "$(CLAUDE_GRANT)") \
 	--append-system-prompt "$$(cat .policy-council/CORE.md $(AGENT_PROFILE))"
 # Mistral Vibe has no documented option for adding to its system prompt yet (see FUTURE.md), so
 # `make vibe` checks the profile but doesn't load it.

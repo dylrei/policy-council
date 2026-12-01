@@ -1,0 +1,3 @@
+#!/bin/sh
+# Run the GitHub CLI as the council agent this session was launched as (PC-DES-0035).
+exec python3 "$(dirname "$0")/agent_identity.py" gh "$@"

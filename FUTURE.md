@@ -59,11 +59,15 @@ Questions raised while founding the council in `design/policy-council.md`.
   but their tests cover only the launch target that loads an agent.
 - **Vibe wildcards:** verify that Mistral Vibe matches `git push origin agent/*` in its allowlist
   as a glob; if it matches prefixes only, pushes from Vibe will still prompt.
-- **Agent identity on GitHub (next tranche):** give Jefferson its own identity
-  (`.policy-council/jefferson/GITHUB-IDENTITY.md`, PC-DES-0011), and then empty the bypass list on
-  `main` (PC-DES-0033). Verify how a cloud session can push under a separate identity first.
-- **Push guardrails:** the deny rules catch `--force` only before the remote and branch (e.g. not
-  `git push origin x --force`). Branch protection on `main` is the real boundary.
+- **Agent identity on GitHub:** confirm Jefferson's app with a real push and pull request
+  (`.policy-council/jefferson/GITHUB-IDENTITY.md`, PC-DES-0034), then add `CODEOWNERS` and empty the
+  bypass list on `main` (PC-DES-0033). Give Hamilton an identity later. Work out whether a cloud
+  session can use an agent's identity.
+- **Push guardrails:** the deny rules match a command's text, so they miss some forms, such as
+  renaming to another branch (`git push origin agent/x:other`) or `git -C . push`. A wrapper that
+  pushes only the current `agent/*` branch, with every other push denied, would close most of this
+  in both tools. Rules on GitHub are the real boundary
+  (`.policy-council/GITHUB-SETTINGS.md`).
 - **Template rule for agent pushes:** DEV-REQ-0005 is retired in this project only, and
   `AGENTS.md` and the `dev-methodology` Skill were edited to match. These are template files, so
   later template merges may conflict. Consider making the rule configurable in the template.

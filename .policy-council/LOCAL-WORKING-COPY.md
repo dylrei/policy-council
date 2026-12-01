@@ -73,8 +73,9 @@ same name, so stack their pull requests (PC-DES-0030).
 | Committed and pushed work and transcripts | The session's `agent/<topic>` branch on GitHub |
 | Merged work | `main`, after you merge the pull request |
 
-When the agent runs on your computer, its pushes and GitHub requests use your local logins, so
-GitHub records them as `@dylrei` (see `jefferson/GITHUB-IDENTITY.md`).
+An agent with its own GitHub identity, such as Jefferson, pushes and opens pull requests as its own
+app when it's started with a launch target (`jefferson/GITHUB-IDENTITY.md`). Any other agent on your
+computer uses your local logins, so GitHub records its actions as `@dylrei`.
 
 ## Ending a session and removing its worktree
 

@@ -7,11 +7,13 @@ GitHub enforces. The agents' settings are guardrails; GitHub's rules are the rea
 The recommendations come in two stages, because GitHub can only tell an agent from the owner once
 the agent has its own GitHub identity (see `jefferson/GITHUB-IDENTITY.md`):
 
-- **Now:** agents act on GitHub as `@dylrei`. GitHub can't stop them from doing what `@dylrei` can
-  do, including bypassing the rules, so the agents' guardrails carry the weight (PC-DES-0011,
-  PC-DES-0033).
-- **Once agents have their own identity:** GitHub requires `@dylrei`'s approval for every merge
-  into `main`.
+- **Now:** Jefferson has its own identity when it's started with a launch target on the owner's
+  computer, but it hasn't been confirmed with a real push and pull request yet. Other agents and
+  cloud sessions still act on GitHub as `@dylrei`, so GitHub can't stop them from doing what
+  `@dylrei` can do, including bypassing the rules, and their guardrails carry the weight
+  (PC-DES-0011, PC-DES-0033).
+- **With agent identities:** once that's confirmed, GitHub requires `@dylrei`'s approval for every
+  merge into `main`.
 
 Agents can't change these settings: their tool settings deny the `PUT` requests involved. The
 owner applies them.
@@ -30,6 +32,7 @@ owner applies them.
 | Require the branch to be up to date before merging | On | On |
 | Block force pushes to `main` | On | On |
 | Restrict deletion of `main` | On | On |
+| Block force pushes to `agent/**` | On | On |
 | Bypass list | Repository admins | Empty |
 | Allowed merge methods | Merge commits only | Merge commits only |
 | Allow auto-merge | Off | Off |
@@ -42,11 +45,11 @@ request stacked on it may conflict. Merge commits keep stacked pull requests cle
 
 Why the "Now" column holds back:
 
-- **Approvals and code owners.** GitHub records pull requests the agents open as authored by
-  `@dylrei`, and authors can't approve their own pull requests. With one required approval,
-  `@dylrei` merges them by bypassing the rule as a repository admin. Agents acting as `@dylrei`
-  inherit that bypass, for every rule on `main`, so only their guardrails stop them from using it.
-  This stays until Jefferson has its own identity (PC-DES-0033).
+- **Approvals and code owners.** GitHub records pull requests opened as `@dylrei` as theirs, and
+  authors can't approve their own pull requests. With one required approval, `@dylrei` merges them
+  by bypassing the rule as a repository admin. Agents acting as `@dylrei` inherit that bypass, for
+  every rule on `main`, so only their guardrails stop them from using it. This stays until
+  Jefferson's own identity is confirmed (PC-DES-0033).
 - **The `test` check** is the GitHub Actions job in
   `.github/workflows/test.yml` (`make test-gha`), and it blocks merging until CI passes, except for
   someone who bypasses the rules.
@@ -59,6 +62,7 @@ council leaves the default.
 As of 2026-12-01, the `protect-main` ruleset matches the "Now" column: the pull request, force-push
 and deletion rules, one required approval, code-owner review on but no `CODEOWNERS` file, the `test`
 check with branches up to date, merge commits only, and an always-on bypass for repository admins.
+The `protect-agent-branches` ruleset blocks force pushes to `agent/**`, with no bypass.
 
 ## Configuring them
 
@@ -72,14 +76,17 @@ check with branches up to date, merge commits only, and an always-on bypass for 
    - In the same section, allow only the "Merge" method.
    - Keep "Restrict deletions" and "Block force pushes" on, and set the bypass list as in the
      table.
-2. **General.** Settings → General → Pull Requests: turn on "Allow merge commits", and turn off
+2. **Agent branches.** In the same place, add a branch ruleset `protect-agent-branches` for
+   `agent/**`, with only "Block force pushes" on and an empty bypass list. Don't restrict deletions:
+   GitHub deletes these branches after they merge.
+3. **General.** Settings → General → Pull Requests: turn on "Allow merge commits", and turn off
    "Allow squash merging" and "Allow rebase merging". Turn off "Allow auto-merge" and turn on
    "Automatically delete head branches".
-3. **Actions.** Settings → Actions → General → Workflow permissions: "Read repository contents and
+4. **Actions.** Settings → Actions → General → Workflow permissions: "Read repository contents and
    packages permissions".
-4. **Each tool's GitHub App,** if it has one. On GitHub, your settings → Applications → Installed
+5. **Each tool's GitHub App,** if it has one. On GitHub, your settings → Applications → Installed
    GitHub Apps → the app → Configure: "Only select repositories", including this one.
-5. **Code owners** (with agent identities only). Add `.github/CODEOWNERS` containing
+6. **Code owners** (with agent identities only). Add `.github/CODEOWNERS` containing
    `* @dylrei`, through a pull request.
 
 ### With the `gh` CLI
@@ -120,6 +127,20 @@ EOF
 For the "With agent identities" column, set `dismiss_stale_reviews_on_push` and
 `require_last_push_approval` to `true`, after adding `.github/CODEOWNERS`, and empty the bypass
 list.
+
+Add the ruleset for agent branches:
+
+```bash
+gh api -X POST repos/dylrei/policy-council/rulesets --input - <<'EOF'
+{
+  "name": "protect-agent-branches",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {"ref_name": {"include": ["refs/heads/agent/**"], "exclude": []}},
+  "rules": [{"type": "non_fast_forward"}]
+}
+EOF
+```
 
 Repository-wide settings:
 

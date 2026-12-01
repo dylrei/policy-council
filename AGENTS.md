@@ -94,6 +94,7 @@ For any non-trivial task in this repo, follow the `dev-methodology` Skill
 | `scripts/agent_config_check.py` | Permission-parity check behind `make agent-config-check` |
 | `scripts/pull_and_merge_template.sh` | Template update behind `make pull-and-merge-template` |
 | `scripts/export_and_push_template_changes.sh` | Sends template-file changes upstream |
+| `scripts/agent_identity.py` | An agent's own GitHub identity; also `scripts/agent-gh` |
 | `scripts/design_check.py` | Prefix, identifier and tracing checks behind `make design-check` |
 | `scripts/md_line_length.py` | Markdown line-length pre-commit hook (100 characters) |
 

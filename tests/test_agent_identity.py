@@ -1,0 +1,198 @@
+"""Tests for `scripts/agent_identity.py`, an agent's own GitHub identity (PC-DES-0034, 0035)."""
+
+import importlib.util
+import io
+import json
+import os
+import ssl
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location(
+    "agent_identity", ROOT / "scripts" / "agent_identity.py"
+)
+identity = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(identity)
+
+CONFIG = """# Not secret.
+GITHUB_APP_ID=123
+GITHUB_APP_INSTALLATION_ID=456
+GITHUB_APP_LOGIN=example-alice[bot]
+GITHUB_APP_USER_ID=789
+GITHUB_REPOSITORY=example/council
+"""
+
+
+@pytest.fixture
+def project(tmp_path, monkeypatch):
+    """A project with an identity for `alice`, and a private key outside it."""
+    root = tmp_path / "project"
+    agent = root / ".policy-council" / "alice"
+    agent.mkdir(parents=True)
+    (agent / "github-app.env").write_text(CONFIG, encoding="utf-8")
+    (agent / "ALICE.md").write_text("# Alice\n", encoding="utf-8")
+    (root / ".policy-council" / "bob").mkdir()
+    (root / ".policy-council" / "bob" / "BOB.md").write_text("# Bob\n")
+    for name in ("Makefile", "Makefile.local"):
+        (root / name).write_text((ROOT / name).read_text(encoding="utf-8"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("POLICY_COUNCIL_AGENT", "alice")
+    key = identity.key_path("alice")
+    key.parent.mkdir(parents=True)
+    subprocess.run(["openssl", "genrsa", "-out", str(key), "2048"], check=True)
+    key.chmod(0o600)
+    return root
+
+
+def test_the_request_is_signed_with_the_apps_key(project, tmp_path):
+    key = identity.key_path("alice")
+    header, claims, signature = identity.app_jwt("123", key, 1000).split(".")
+
+    def decode(part: str) -> bytes:
+        return identity.base64.urlsafe_b64decode(part + "=" * (-len(part) % 4))
+
+    assert json.loads(decode(header))["alg"] == "RS256"
+    assert json.loads(decode(claims)) == {"iat": 940, "exp": 1540, "iss": "123"}
+    public, signed = tmp_path / "public.pem", tmp_path / "signature"
+    command = ["openssl", "rsa", "-in", str(key), "-pubout", "-out", str(public)]
+    subprocess.run(command, check=True)
+    signed.write_bytes(decode(signature))
+    verify = ["openssl", "dgst", "-sha256", "-verify", str(public)]
+    verify += ["-signature", str(signed)]
+    subprocess.run(verify, input=f"{header}.{claims}".encode(), check=True)
+
+
+def test_tokens_are_limited_to_the_repository_and_its_permissions(project, monkeypatch):
+    seen = {}
+
+    def urlopen(request, timeout, context):
+        assert context.verify_mode == ssl.CERT_REQUIRED and context.check_hostname
+        seen["url"] = request.full_url
+        seen["body"] = json.loads(request.data)
+        return io.BytesIO(b'{"token": "t0ken"}')
+
+    monkeypatch.setattr(identity.urllib.request, "urlopen", urlopen)
+    assert identity.installation_token("alice", project) == "t0ken"
+    assert seen["url"].endswith("/app/installations/456/access_tokens")
+    assert seen["body"] == {
+        "repositories": ["council"],
+        "permissions": {"contents": "write", "pull_requests": "write"},
+    }
+
+
+def test_git_gets_a_token_only_for_github(monkeypatch):
+    monkeypatch.setenv("POLICY_COUNCIL_AGENT", "alice")
+    monkeypatch.setattr(identity, "installation_token", lambda agent: "t0ken")
+    github = "protocol=https\nhost=github.com\n"
+    answer = "username=x-access-token\npassword=t0ken\n"
+    assert identity.credential("get", github) == answer
+    assert identity.credential("get", "protocol=https\nhost=example.com\n") == ""
+    assert identity.credential("get", "protocol=http\nhost=github.com\n") == ""
+    assert identity.credential("store", github) == ""
+
+
+def test_gh_runs_as_the_agent_and_never_merges(monkeypatch, capsys):
+    monkeypatch.setenv("POLICY_COUNCIL_AGENT", "alice")
+    monkeypatch.setattr(identity, "installation_token", lambda agent: "t0ken")
+    monkeypatch.setattr(
+        identity, "config", lambda agent: {"GITHUB_REPOSITORY": "example/council"}
+    )
+    runs = []
+
+    def run(command, env, check):
+        runs.append((command, env["GH_TOKEN"], env["GH_REPO"]))
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(identity.subprocess, "run", run)
+    assert identity.main(["gh", "pr", "create", "--title", "x"]) == 0
+    expected = (["gh", "pr", "create", "--title", "x"], "t0ken", "example/council")
+    assert runs == [expected]
+    refused = (["pr", "merge", "1"], ["api", "x"], ["auth", "token"], ["-R", "x"], [])
+    for args in refused:
+        assert identity.main(["gh", *args]) == 1, args
+    assert len(runs) == 1
+    assert "agents may run only" in capsys.readouterr().err
+
+
+def test_a_missing_or_exposed_key_is_an_error(project, monkeypatch):
+    key = identity.key_path("alice")
+    assert identity.check_key("alice") == key
+    key.chmod(0o644)
+    with pytest.raises(RuntimeError, match="readable by others"):
+        identity.check_key("alice")
+    with pytest.raises(RuntimeError, match="no private key"):
+        identity.check_key("bob")
+    with pytest.raises(RuntimeError, match="no .policy-council/bob/github-app.env"):
+        identity.config("bob", project)
+
+
+def launch_environment(root: Path, agent: str) -> dict[str, str]:
+    """The environment a launch target gives a tool, shown by a stand-in target."""
+    (root / "show.mk").write_text("show-env:\n\t@env\n", encoding="utf-8")
+    skip = ("MAKEFLAGS", "MAKELEVEL", "MFLAGS", "AGENT", "POLICY_COUNCIL_AGENT")
+    env = {key: value for key, value in os.environ.items() if key not in skip}
+    command = ["make", "-s", "-f", "Makefile", "-f", "show.mk", "show-env"]
+    command += [f"AGENT={agent}", "AGENT_TARGETS=show-env"]
+    result = subprocess.run(
+        command, cwd=root, env=env, capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    pairs = (line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
+    return dict(pairs)
+
+
+def test_launch_targets_give_an_agent_its_own_identity(project):
+    for name in ("alice", "Alice"):
+        env = launch_environment(project, name)
+        assert env["POLICY_COUNCIL_AGENT"] == "alice"
+        email = "789+example-alice[bot]@users.noreply.github.com"
+        for role in ("AUTHOR", "COMMITTER"):
+            assert env[f"GIT_{role}_NAME"] == "example-alice[bot]"
+            assert env[f"GIT_{role}_EMAIL"] == email
+        # Plain `gh` fails instead of using the owner's login.
+        assert env["GH_TOKEN"] == "use-scripts/agent-gh"
+        settings = {
+            (env[f"GIT_CONFIG_KEY_{n}"], env[f"GIT_CONFIG_VALUE_{n}"])
+            for n in range(int(env["GIT_CONFIG_COUNT"]))
+        }
+        helper = "credential.https://github.com.helper"
+        # The empty helper drops the owner's, so git can't fall back to it.
+        assert (helper, "") in settings
+        assert any(
+            k == helper and v.startswith("!python3 ") and v.endswith("credential")
+            for k, v in settings
+        )
+
+
+def test_an_agent_without_an_identity_is_unchanged(project):
+    env = launch_environment(project, "bob")
+    assert "GIT_AUTHOR_NAME" not in env or env["GIT_AUTHOR_NAME"] == os.environ.get(
+        "GIT_AUTHOR_NAME"
+    )
+    assert env.get("GH_TOKEN") != "use-scripts/agent-gh"
+
+
+def claude_command(root: Path, agent: str) -> str:
+    skip = ("MAKEFLAGS", "MAKELEVEL", "MFLAGS", "AGENT")
+    env = {key: value for key, value in os.environ.items() if key not in skip}
+    command = ["make", "-s", "-n", "claude", f"AGENT={agent}"]
+    result = subprocess.run(
+        command, cwd=root, env=env, capture_output=True, text=True, check=True
+    )
+    return result.stdout
+
+
+def test_only_an_agent_the_owner_grants_skips_personal_settings(project):
+    assert "--setting-sources" not in claude_command(project, "alice")
+    for agent in ("alice", "bob"):
+        grant = identity.key_path(agent).parent / "claude-settings.json"
+        grant.parent.mkdir(parents=True, exist_ok=True)
+        grant.write_text("{}", encoding="utf-8")
+    grant = identity.key_path("alice").parent / "claude-settings.json"
+    expected = f'--setting-sources project,local --settings "{grant}"'
+    assert expected in claude_command(project, "Alice")
+    # Bob has a file but no GitHub identity, so a push would be the owner's: not granted.
+    assert "--setting-sources" not in claude_command(project, "bob")
