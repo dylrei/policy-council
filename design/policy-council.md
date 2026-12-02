@@ -520,10 +520,12 @@ when GitHub would let it without a bypass: a code owner has approved the latest 
 checks pass, and the branch is up to date. It uses merge commits only, never bypasses a rule, and
 doesn't turn on auto-merge. For now it merges only when asked, while the conditions under which it
 would merge are established; the aim is for it to merge on its own once the procedure and guardrails
-are in place. It records each merge in the transcript. For now its review before merging is a
-placeholder: `scripts/agent-gh` confirms that the conditions hold and that nothing has changed since
-the approval. What the review should cover will be decided when it holds up progress. It replaces
-the rule that agents never merge (PC-DES-0009, PC-REQ-0002) for the Primary Agent only. Basis:
+are in place. It records each merge in the transcript. The merge commit, which GitHub makes, ends
+with the agent's attribution line, like every commit an agent makes (PC-DES-0037): the agent gives
+the model, and `scripts/agent-gh` adds the line. For now its review before merging is a placeholder:
+`scripts/agent-gh` confirms that the conditions hold and that nothing has changed since the
+approval. What the review should cover will be decided when it holds up progress. It replaces the
+rule that agents never merge (PC-DES-0009, PC-REQ-0002) for the Primary Agent only. Basis:
 PC-REQ-0012.
 
 Considered and rejected: letting every agent with its own identity merge; letting the Primary Agent

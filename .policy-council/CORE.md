@@ -106,9 +106,10 @@ From the owner, for the council:
   that's intended, so the agent doesn't report it as a blocker.
 - **Primary Agent.** The repository's Primary Agent, if its profile says it is one, carries its own
   work through to `main`: it commits, pushes and opens a pull request, a code owner approves it, and
-  then it merges it, for now only when asked, with `scripts/agent-gh pr merge <number>`. It merges
-  only pull requests it opened, never bypasses a rule, and records each merge in the transcript
-  (PC-DES-0041, PC-DES-0042).
+  then it merges it, for now only when asked, with `scripts/agent-gh pr merge <number> --model
+  "<Model>/<version>"`, which adds the attribution line to the merge commit. It merges only pull
+  requests it opened, never bypasses a rule, and records each merge in the transcript (PC-DES-0041,
+  PC-DES-0042).
 - **Working copies.** Report on the state of only the worktree the agent is working in, not of other
   worktrees or the main clone (PC-DES-0039).
 - **Sensitive content.** If something sensitive is ever recorded, ask the owner what to do.
