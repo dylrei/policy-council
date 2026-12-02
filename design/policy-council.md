@@ -476,6 +476,13 @@ can be found without contacting GitHub. Basis: PC-REQ-0011.
 
 Considered and rejected: the latest tag overall; and counting pre-releases.
 
+### PC-DES-0039. Agents report on only the worktree they're working in
+
+When an agent makes observations about the state of working copies, it restricts them to the
+worktree it's currently working in. The clone and its worktrees can be at different commits, so the
+same file can be merged in one and look like a new change in another, and reporting on both
+confuses what the work's state is. It refines PC-DES-0017.
+
 ## Open questions
 
 - How the inherited methodology changes for consensus-building projects.

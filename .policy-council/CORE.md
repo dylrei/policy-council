@@ -98,6 +98,8 @@ From the owner, for the council:
 - **Pull requests.** When the agent opens a pull request, it tells the owner and gives the link to
   review it. Merging into `main` is the owner's alone; that's intended, so the agent doesn't report
   it as a blocker.
+- **Working copies.** Report on the state of only the worktree the agent is working in, not of other
+  worktrees or the main clone (PC-DES-0039).
 - **Sensitive content.** If something sensitive is ever recorded, ask the owner what to do.
 
 ## Best practices
