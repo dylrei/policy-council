@@ -11,9 +11,10 @@ Commands:
 - `check`: check that the agent's identifiers and key are in place (run by the launch targets).
 - `credential get`: a git credential helper for github.com.
 - `gh <arguments>`: run the GitHub CLI as the agent, for the subcommands in `GH_ALLOWED` only.
-- `gh pr merge <number>`: merge a pull request, for the Primary Agent only, and only one it opened
-  whose latest commit a code owner has approved and that GitHub would merge without a bypass
-  (PC-DES-0042).
+- `gh pr merge <number> --model "<Model>/<version>"`: merge a pull request, for the Primary Agent
+  only, and only one it opened whose latest commit a code owner has approved and that GitHub would
+  merge without a bypass (PC-DES-0042). The merge commit ends with the agent's attribution line,
+  naming the model given (PC-DES-0037).
 
 Uses only the standard library and `openssl`, so it runs outside the project environment.
 """
@@ -21,6 +22,7 @@ Uses only the standard library and `openssl`, so it runs outside the project env
 from __future__ import annotations
 
 import base64
+import importlib.util
 import json
 import os
 import ssl
@@ -184,10 +186,26 @@ def merge_refusal(pull: dict, reviews: list[dict], login: str) -> str | None:
     return None
 
 
+def attribution_line(agent: str, model: str) -> str:
+    """The attribution line for a commit the agent makes, as the commit hook checks it."""
+    spec = importlib.util.spec_from_file_location(
+        "agent_attribution", ROOT / "scripts" / "agent_attribution.py"
+    )
+    attribution = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(attribution)
+    line = f"{attribution.TRAILER}: {agent.capitalize()}/{attribution.agent_version()}; {model}"
+    if not attribution.VALUE.fullmatch(line.split(": ", 1)[1]):
+        raise RuntimeError(
+            f'give the model as --model "<Model>/<version>", not {model!r}'
+        )
+    return line
+
+
 def merge(args: list[str]) -> int:
     """Merge one of the Primary Agent's own pull requests, once approved (PC-DES-0042)."""
-    if len(args) != 1 or not args[0].isdigit():
-        raise RuntimeError("usage: agent-gh pr merge <number>, with no other options")
+    usage = 'usage: agent-gh pr merge <number> --model "<Model>/<version>"'
+    if len(args) != 3 or not args[0].isdigit() or args[1] != "--model":
+        raise RuntimeError(usage)
     agent = agent_name()
     if agent != primary_agent():
         raise RuntimeError(f"only the Primary Agent merges, and {agent} isn't it")
@@ -201,7 +219,9 @@ def merge(args: list[str]) -> int:
     refusal = merge_refusal(pull, reviews, login)
     if refusal:
         raise RuntimeError(f"won't merge #{args[0]}: {refusal}")
-    command = ["gh", "pr", "merge", args[0], "--merge"]
+    # GitHub's default merge commit message, with the attribution line added (PC-DES-0037).
+    body = f"{pull['title']}\n\n{attribution_line(agent, args[2])}"
+    command = ["gh", "pr", "merge", args[0], "--merge", "--body", body]
     command += ["--match-head-commit", pull["head"]["sha"]]
     env = {**os.environ, "GH_TOKEN": token, "GH_REPO": repository}
     return subprocess.run(command, env=env, check=False).returncode

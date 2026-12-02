@@ -118,13 +118,15 @@ def test_gh_runs_as_the_agent_and_never_merges(monkeypatch, capsys):
     # Merging: only the Primary Agent, and only with a pull request number.
     monkeypatch.setattr(identity, "primary_agent", lambda: "jefferson")
     for args in (
-        ["pr", "merge", "1"],
+        ["pr", "merge", "1", "--model", "Some Model/5.5"],
         ["pr", "merge", "1", "--admin"],
         ["pr", "merge"],
     ):
         assert identity.main(["gh", *args]) == 1, args
     assert len(runs) == 1
-    assert "only the Primary Agent merges" in capsys.readouterr().err
+    errors = capsys.readouterr().err
+    assert "only the Primary Agent merges" in errors
+    assert "usage: agent-gh pr merge <number> --model" in errors
 
 
 def test_the_primary_agent_merges_an_approved_pull_request(monkeypatch):
@@ -146,6 +148,7 @@ def test_the_primary_agent_merges_an_approved_pull_request(monkeypatch):
         "base": {"ref": "main"},
         "head": {"sha": "abc"},
         "mergeable_state": "clean",
+        "title": "Do a thing",
     }
     approval = {"state": "APPROVED", "commit_id": "abc", "user": {"login": "owner"}}
     responses = {
@@ -154,18 +157,24 @@ def test_the_primary_agent_merges_an_approved_pull_request(monkeypatch):
     }
     monkeypatch.setattr(identity, "api_get", lambda path, token: responses[path])
     runs = []
+    real_run = subprocess.run
 
-    def run(command, env, check):
-        runs.append((command, env["GH_TOKEN"]))
+    def run(command, **options):
+        if command[0] != "gh":  # git, for the agent's version
+            return real_run(command, **options)
+        runs.append((command, options["env"]["GH_TOKEN"]))
         return subprocess.CompletedProcess(command, 0)
 
     monkeypatch.setattr(identity.subprocess, "run", run)
-    assert identity.main(["gh", "pr", "merge", "7"]) == 0
-    expected = ["gh", "pr", "merge", "7", "--merge", "--match-head-commit", "abc"]
-    assert runs == [(expected, "t0ken")]
-    # A push after the approval stops it.
+    version = identity.attribution_line("alice", "M/1").split("/")[1].split(";")[0]
+    assert identity.main(["gh", "pr", "merge", "7", "--model", "Some Model/5.5"]) == 0
+    body = f"Do a thing\n\nAgent-Attribution: Alice/{version}; Some Model/5.5"
+    expected = ["gh", "pr", "merge", "7", "--merge", "--body", body]
+    assert runs == [(expected + ["--match-head-commit", "abc"], "t0ken")]
+    # A malformed model, or a push after the approval, stops it.
+    assert identity.main(["gh", "pr", "merge", "7", "--model", "Some Model"]) == 1
     pull["head"]["sha"] = "def"
-    assert identity.main(["gh", "pr", "merge", "7"]) == 1
+    assert identity.main(["gh", "pr", "merge", "7", "--model", "Some Model/5.5"]) == 1
     assert len(runs) == 1
 
 
