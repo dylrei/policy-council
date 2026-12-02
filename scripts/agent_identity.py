@@ -11,6 +11,9 @@ Commands:
 - `check`: check that the agent's identifiers and key are in place (run by the launch targets).
 - `credential get`: a git credential helper for github.com.
 - `gh <arguments>`: run the GitHub CLI as the agent, for the subcommands in `GH_ALLOWED` only.
+- `gh pr merge <number>`: merge a pull request, for the Primary Agent only, and only one it opened
+  whose latest commit a code owner has approved and that GitHub would merge without a bypass
+  (PC-DES-0042).
 
 Uses only the standard library and `openssl`, so it runs outside the project environment.
 """
@@ -34,7 +37,7 @@ SYSTEM_CERTIFICATES = Path("/etc/ssl/cert.pem")
 KEYS = ("GITHUB_APP_ID", "GITHUB_APP_INSTALLATION_ID", "GITHUB_APP_LOGIN")
 KEYS += ("GITHUB_APP_USER_ID", "GITHUB_REPOSITORY")
 PERMISSIONS = {"contents": "write", "pull_requests": "write"}
-# What agents may do with `gh`. Merging is the owner's (PC-REQ-0002), so it isn't here.
+# What agents may do with `gh`. Merging is handled apart, for the Primary Agent (PC-REQ-0012).
 GH_ALLOWED = {
     ("pr", verb) for verb in ("checks", "create", "diff", "edit", "list", "view")
 }
@@ -135,7 +138,78 @@ def credential(operation: str, request: str) -> str:
     return f"username=x-access-token\npassword={installation_token(agent_name())}\n"
 
 
+def primary_agent(root: Path = ROOT) -> str:
+    """The repository's Primary Agent, from `policy-council.env`, or an empty string."""
+    path = root / "policy-council.env"
+    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    values = [
+        line.split("=", 1)[1] for line in lines if line.startswith("PRIMARY_AGENT=")
+    ]
+    return values[-1].strip().lower() if values else ""
+
+
+def api_get(path: str, token: str) -> object:
+    request = urllib.request.Request(
+        f"{API}{path}",
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",
+        },
+    )
+    with urllib.request.urlopen(request, timeout=30, context=tls_context()) as response:
+        return json.load(response)
+
+
+def merge_refusal(pull: dict, reviews: list[dict], login: str) -> str | None:
+    """Why the Primary Agent may not merge this pull request, if it may not."""
+    head = pull["head"]["sha"]
+    if pull["state"] != "open":
+        return "it isn't open"
+    if pull["user"]["login"] != login:
+        return f"it was opened by {pull['user']['login']}, not {login}"
+    if pull["base"]["ref"] != "main":
+        return "it doesn't merge into main"
+    if pull.get("mergeable_state") != "clean":
+        state = pull.get("mergeable_state")
+        return f"GitHub doesn't show it ready to merge (state: {state})"
+    approved = [
+        review
+        for review in reviews
+        if review["state"] == "APPROVED"
+        and review["commit_id"] == head
+        and review["user"]["login"] != login
+    ]
+    if not approved:
+        return "no approval covers its latest commit"
+    return None
+
+
+def merge(args: list[str]) -> int:
+    """Merge one of the Primary Agent's own pull requests, once approved (PC-DES-0042)."""
+    if len(args) != 1 or not args[0].isdigit():
+        raise RuntimeError("usage: agent-gh pr merge <number>, with no other options")
+    agent = agent_name()
+    if agent != primary_agent():
+        raise RuntimeError(f"only the Primary Agent merges, and {agent} isn't it")
+    values = config(agent)
+    repository, login = values["GITHUB_REPOSITORY"], values["GITHUB_APP_LOGIN"]
+    token = installation_token(agent)
+    pull = api_get(f"/repos/{repository}/pulls/{args[0]}", token)
+    reviews = api_get(
+        f"/repos/{repository}/pulls/{args[0]}/reviews?per_page=100", token
+    )
+    refusal = merge_refusal(pull, reviews, login)
+    if refusal:
+        raise RuntimeError(f"won't merge #{args[0]}: {refusal}")
+    command = ["gh", "pr", "merge", args[0], "--merge"]
+    command += ["--match-head-commit", pull["head"]["sha"]]
+    env = {**os.environ, "GH_TOKEN": token, "GH_REPO": repository}
+    return subprocess.run(command, env=env, check=False).returncode
+
+
 def run_gh(args: list[str]) -> int:
+    if tuple(args[:2]) == ("pr", "merge"):
+        return merge(args[2:])
     if tuple(args[:2]) not in GH_ALLOWED:
         allowed = ", ".join(sorted(" ".join(command) for command in GH_ALLOWED))
         raise RuntimeError(f"agents may run only: {allowed}")

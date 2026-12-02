@@ -168,8 +168,8 @@ def test_pc_req_0001_push_rules_deny_forcing_deleting_and_main():
         assert matches("deny", denied), denied
 
 
-@pytest.mark.requirement("PC-REQ-0002")
-def test_pc_req_0002_agents_open_but_never_merge_pull_requests():
+@pytest.mark.requirement("PC-REQ-0012")
+def test_pc_req_0012_only_the_primary_agent_merges():
     assert {
         "Bash(gh pr create *)",
         "Bash(gh pr view *)",
@@ -197,6 +197,41 @@ def test_pc_req_0002_agents_open_but_never_merge_pull_requests():
         "gh api -X PUT",
         "gh api --method PUT",
     } <= vibe_bash("denylist")
+    # The Primary Agent merges through its own identity, and only it may.
+    assert "Bash(scripts/agent-gh pr merge *)" in claude_permissions("allow")
+    assert "scripts/agent-gh pr merge" in vibe_bash("allowlist")
+    spec = importlib.util.spec_from_file_location(
+        "agent_identity", ROOT / "scripts" / "agent_identity.py"
+    )
+    identity = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(identity)
+    assert ("pr", "merge") not in identity.GH_ALLOWED
+    assert identity.primary_agent() == "jefferson"
+    profile = (ROOT / ".policy-council" / "jefferson" / "JEFFERSON.md").read_text(
+        "utf-8"
+    )
+    assert "**Primary Agent**" in profile
+    login = "jefferson-policy-council[bot]"
+    pull = {
+        "state": "open",
+        "user": {"login": login},
+        "base": {"ref": "main"},
+        "head": {"sha": "abc"},
+        "mergeable_state": "clean",
+    }
+    approval = {"state": "APPROVED", "commit_id": "abc", "user": {"login": "dylrei"}}
+    assert identity.merge_refusal(pull, [approval], login) is None
+    for changed in (
+        {"user": {"login": "someone"}},
+        {"mergeable_state": "blocked"},
+        {"base": {"ref": "other"}},
+        {"state": "closed"},
+    ):
+        assert identity.merge_refusal(pull | changed, [approval], login), changed
+    stale = approval | {"commit_id": "older"}
+    own = approval | {"user": {"login": login}}
+    for reviews in ([], [stale], [own], [approval | {"state": "COMMENTED"}]):
+        assert identity.merge_refusal(pull, reviews, login), reviews
 
 
 @pytest.mark.requirement("PC-REQ-0003")
@@ -334,7 +369,7 @@ def test_pc_req_0010_an_agent_uses_its_own_github_identity(tmp_path):
     assert (
         "GH_TOKEN=use-scripts/agent-gh" in shown
     )  # plain gh can't use the owner's login
-    # Agents can't merge with it, or read its key or tokens.
+    # Merging is apart from the allowed commands (PC-REQ-0012); agents can't read its key or tokens.
     spec = importlib.util.spec_from_file_location(
         "agent_identity", ROOT / "scripts" / "agent_identity.py"
     )

@@ -110,11 +110,69 @@ def test_gh_runs_as_the_agent_and_never_merges(monkeypatch, capsys):
     assert identity.main(["gh", "pr", "create", "--title", "x"]) == 0
     expected = (["gh", "pr", "create", "--title", "x"], "t0ken", "example/council")
     assert runs == [expected]
-    refused = (["pr", "merge", "1"], ["api", "x"], ["auth", "token"], ["-R", "x"], [])
+    refused = (["api", "x"], ["auth", "token"], ["-R", "x"], [])
     for args in refused:
         assert identity.main(["gh", *args]) == 1, args
     assert len(runs) == 1
     assert "agents may run only" in capsys.readouterr().err
+    # Merging: only the Primary Agent, and only with a pull request number.
+    monkeypatch.setattr(identity, "primary_agent", lambda: "jefferson")
+    for args in (
+        ["pr", "merge", "1"],
+        ["pr", "merge", "1", "--admin"],
+        ["pr", "merge"],
+    ):
+        assert identity.main(["gh", *args]) == 1, args
+    assert len(runs) == 1
+    assert "only the Primary Agent merges" in capsys.readouterr().err
+
+
+def test_the_primary_agent_merges_an_approved_pull_request(monkeypatch):
+    monkeypatch.setenv("POLICY_COUNCIL_AGENT", "alice")
+    monkeypatch.setattr(identity, "primary_agent", lambda: "alice")
+    monkeypatch.setattr(identity, "installation_token", lambda agent: "t0ken")
+    login = "example-alice[bot]"
+    monkeypatch.setattr(
+        identity,
+        "config",
+        lambda agent: {
+            "GITHUB_REPOSITORY": "example/council",
+            "GITHUB_APP_LOGIN": login,
+        },
+    )
+    pull = {
+        "state": "open",
+        "user": {"login": login},
+        "base": {"ref": "main"},
+        "head": {"sha": "abc"},
+        "mergeable_state": "clean",
+    }
+    approval = {"state": "APPROVED", "commit_id": "abc", "user": {"login": "owner"}}
+    responses = {
+        "/repos/example/council/pulls/7": pull,
+        "/repos/example/council/pulls/7/reviews?per_page=100": [approval],
+    }
+    monkeypatch.setattr(identity, "api_get", lambda path, token: responses[path])
+    runs = []
+
+    def run(command, env, check):
+        runs.append((command, env["GH_TOKEN"]))
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(identity.subprocess, "run", run)
+    assert identity.main(["gh", "pr", "merge", "7"]) == 0
+    expected = ["gh", "pr", "merge", "7", "--merge", "--match-head-commit", "abc"]
+    assert runs == [(expected, "t0ken")]
+    # A push after the approval stops it.
+    pull["head"]["sha"] = "def"
+    assert identity.main(["gh", "pr", "merge", "7"]) == 1
+    assert len(runs) == 1
+
+
+def test_the_primary_agent_comes_from_policy_council_env(tmp_path):
+    assert identity.primary_agent(tmp_path) == ""
+    (tmp_path / "policy-council.env").write_text("AGENT=x\nPRIMARY_AGENT=Alice\n")
+    assert identity.primary_agent(tmp_path) == "alice"
 
 
 def test_a_missing_or_exposed_key_is_an_error(project, monkeypatch):

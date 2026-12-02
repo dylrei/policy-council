@@ -65,6 +65,7 @@ allowlist = [
   "gh pr view",
   "scripts/agent-gh pr create",
   "scripts/agent-gh pr view",
+  "scripts/agent-gh pr merge",
   "gh api repos/dylrei/policy-council/pulls",
   "git rev-parse",
   "pbcopy",
