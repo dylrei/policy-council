@@ -69,7 +69,7 @@ the end of a transcript.
 ### PC-REQ-0008
 **Status:** Active
 
-Each transcript file MUST cover one agent, person, day and design project, and MUST be named
+Each transcript file MUST cover one agent, person, UTC day and design project, and MUST be named
 `.policy-council/minutes/<agent>/YYYY-MM-DD-<github-user>--<PREFIX>.md`, where `<PREFIX>` is the
 project's prefix. When no project is active, entries MUST go in the transcript of the agent's
 default project, if its profile sets one.

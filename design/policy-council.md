@@ -483,6 +483,26 @@ worktree it's currently working in. The clone and its worktrees can be at differ
 same file can be merged in one and look like a new change in another, and reporting on both
 confuses what the work's state is. It refines PC-DES-0017.
 
+### PC-DES-0040. Transcripts use UTC
+
+Transcript markers give their time in UTC, written with a trailing `Z`, e.g.
+`2026-12-02T05:00:44Z`. The date in a transcript's file name is the UTC date, and the agent records
+each entry in the file for the UTC date when it's written. When the UTC date changes during a
+conversation, the next entry goes in the new day's file. Times in transcripts and file names then
+agree everywhere, whatever time zone the owner or the agent's computer is in, and nobody has to know
+where a transcript was recorded to read it.
+
+A new day's file begins with a continuation note that names the file it continues and gives the
+start time of each session still open, the agent's and the owner's. How long the current session
+has been open can then be read from one file, and each session still has one start marker.
+
+Entries already recorded in a file for the owner's local date were moved to the file for their UTC
+date without notes. That corrected an initial misconfiguration and didn't change the history. It
+refines PC-DES-0005 and PC-DES-0027. Basis: PC-REQ-0008.
+
+Considered and rejected: the owner's local date, which was used for file names while the markers
+were already in UTC, and which splits a day differently for each person once more people take part.
+
 ## Open questions
 
 - How the inherited methodology changes for consensus-building projects.

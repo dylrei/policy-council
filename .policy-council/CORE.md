@@ -83,6 +83,11 @@ From the owner, for the council:
   active design project's. When no project is active, use the agent's default project, if its
   profile sets one (PC-DES-0027). Add to it in place as events happen, and commit it together with
   the work it documents (PC-DES-0028).
+- **UTC.** Give marker times in UTC, e.g. `2026-12-02T05:00:44Z`. A file's date is the UTC date, and
+  each entry goes in the file for the UTC date when it's written. When the UTC date changes during a
+  session, start the new day's file with a continuation note giving the previous file and the
+  times the open sessions started, e.g. `> Continued from \`2026-12-01-dylrei--PC.md\`. Session
+  started 2026-12-01T23:34:57Z; owner session started 2026-12-01T23:40:00Z.` (PC-DES-0040).
 - **Commits.** Commit, push and open pull requests only when asked (PC-DES-0028).
 - **Attribution.** End every commit message, and every pull request description, with
   `Agent-Attribution: <Agent>/<version>; <Model>/<version>`, in place of any attribution the tool
