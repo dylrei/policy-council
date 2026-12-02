@@ -70,7 +70,8 @@ For any non-trivial task in this repo, follow the `dev-methodology` Skill
   `.env`). These are also blocked in tool settings, but the settings are a backstop, not the rule.
 - Commit, push and open pull requests only when asked (PC-REQ-0009). Push only to `agent/*` working
   branches, and open pull requests for the owner to review; never force-push or push to `main`
-  (PC-REQ-0001, PC-REQ-0002). Merging into `main` is the owner's decision.
+  (PC-REQ-0001, PC-REQ-0012). Merging into `main` is the owner's decision, except that the
+  repository's Primary Agent merges its own pull requests once a code owner approves them.
 - Ask before destructive or irreversible operations, e.g. deleting files or rewriting history.
 
 ## Agent configuration in this repo

@@ -17,7 +17,7 @@ details are listed in `FUTURE.md`.
 
 Stated in `requirements/policy-council.md`. The decisions below rely on PC-REQ-0001,
 PC-REQ-0002, PC-REQ-0003, PC-REQ-0004, PC-REQ-0005, PC-REQ-0006, PC-REQ-0007, PC-REQ-0008,
-PC-REQ-0009, PC-REQ-0010 and PC-REQ-0011.
+PC-REQ-0009, PC-REQ-0010, PC-REQ-0011 and PC-REQ-0012.
 
 ## Use cases
 
@@ -97,11 +97,12 @@ conversation behind it. It refines PC-DES-0003.
 ### PC-DES-0009. Agents commit, push working branches and open pull requests; the owner merges
 
 Agents may commit, push to `agent/*` working branches and open pull requests~~, without asking each
-time~~ (superseded by PC-DES-0028). They may not force-push, push to `main` or merge. The repository
-disallows pushes to `main` and requires code-owner approval to merge into it, so the owner remains
-the final gatekeeper while the agents keep their work published. The permission applies equally to
-every approved tool, so their settings stay equivalent. It replaces the template's rule that agents
-never push (DEV-REQ-0005), which kept work stranded in temporary cloud containers.
+time~~ (superseded by PC-DES-0028). They may not force-push, push to `main`~~ or merge~~ (superseded
+by PC-DES-0042). The repository disallows pushes to `main` and requires code-owner approval to merge
+into it, so the owner remains the final gatekeeper while the agents keep their work published. The
+permission applies equally to every approved tool, so their settings stay equivalent. It replaces
+the template's rule that agents never push (DEV-REQ-0005), which kept work stranded in temporary
+cloud containers.
 
 Considered and rejected: granting the permission to Jefferson alone, which would make the tools'
 settings differ; allowing pushes to `main`, which the repository forbids and which would
@@ -502,6 +503,31 @@ refines PC-DES-0005 and PC-DES-0027. Basis: PC-REQ-0008.
 
 Considered and rejected: the owner's local date, which was used for file names while the markers
 were already in UTC, and which splits a day differently for each person once more people take part.
+
+### PC-DES-0041. Jefferson is this repository's Primary Agent
+
+A repository may have one Primary Agent, named in its council's founding document, in the agent's
+profile and in `policy-council.env`. Jefferson is this repository's. The Primary Agent carries its
+own work through to `main`: it commits, pushes and opens a pull request, a code owner approves it,
+and then the Primary Agent reviews and merges it. Other agents still stop at the pull request, and
+the owner merges their work. The owner keeps the final say through the approval, which GitHub
+requires before any merge. Basis: PC-REQ-0012.
+
+### PC-DES-0042. The Primary Agent merges only its own pull requests, once a code owner approves
+
+The Primary Agent merges only pull requests it opened, through its own GitHub identity, and only
+when GitHub would let it without a bypass: a code owner has approved the latest commit, the required
+checks pass, and the branch is up to date. It uses merge commits only, never bypasses a rule, and
+doesn't turn on auto-merge. For now it merges only when asked, while the conditions under which it
+would merge are established; the aim is for it to merge on its own once the procedure and guardrails
+are in place. It records each merge in the transcript. For now its review before merging is a
+placeholder: `scripts/agent-gh` confirms that the conditions hold and that nothing has changed since
+the approval. What the review should cover will be decided when it holds up progress. It replaces
+the rule that agents never merge (PC-DES-0009, PC-REQ-0002) for the Primary Agent only. Basis:
+PC-REQ-0012.
+
+Considered and rejected: letting every agent with its own identity merge; letting the Primary Agent
+merge other agents' and people's pull requests; and the owner merging everything, as before.
 
 ## Open questions
 

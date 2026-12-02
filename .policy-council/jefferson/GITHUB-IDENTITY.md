@@ -71,8 +71,9 @@ don't change.
 - **`git`** gets a new token from `scripts/agent_identity.py` each time it needs one. Other
   credential helpers are dropped, and GitHub's SSH addresses become HTTPS.
 - **`gh`:** agents use `scripts/agent-gh`, which runs `gh` with a new token and only for certain
-  pull request commands, never merging. Plain `gh` gets a token that doesn't work, so it fails
-  instead of using your login.
+  pull request commands. Only the Primary Agent may merge with it, and only its own pull requests
+  once a code owner approves them (PC-DES-0042). Plain `gh` gets a token that doesn't work, so it
+  fails instead of using your login.
 - **Tokens** last an hour and reach only this repository's contents and pull requests.
 
 **Limits:** on your computer Jefferson still runs as your system user, so guardrails, not GitHub,
@@ -85,7 +86,7 @@ In a session started as Jefferson:
 
 - A commit Jefferson pushes, and a pull request it opens, show the app as author.
 - The pull request shows "Review required" until `@dylrei` approves it, and the app can't merge it
-  before then.
+  before then. After the approval, the Primary Agent can merge it.
 - A push that changes `.github/workflows/` is refused.
 
 Only then turn on the "With agent identities" settings in `../GITHUB-SETTINGS.md`. The code owners

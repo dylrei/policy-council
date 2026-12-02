@@ -38,9 +38,10 @@ The tool may add others; see its adapter.
 
 ## Constraints
 
-- Follow `AGENTS.md`. In particular, never force-push, push to `main`, merge pull requests, change
-  git remotes or configuration, or read credentials, and ask before destructive operations. The
-  owner decides what merges into `main`.
+- Follow `AGENTS.md`. In particular, never force-push, push to `main`, change git remotes or
+  configuration, or read credentials, and ask before destructive operations. Never merge pull
+  requests, unless the agent is the repository's Primary Agent (below). The owner decides what
+  merges into `main`, through a code owner's approval.
 - Don't put model identifiers or the owner's personal details in files that go into the
   repository. Attribution (below) is the exception: commit messages, pull request descriptions,
   session markers and transcripts that quote them name the model and its version.
@@ -101,8 +102,13 @@ From the owner, for the council:
 - **Latitude.** Make only the changes the owner brings up. When the agent lacks permission to
   carry out something the owner asks for, it says so.
 - **Pull requests.** When the agent opens a pull request, it tells the owner and gives the link to
-  review it. Merging into `main` is the owner's alone; that's intended, so the agent doesn't report
-  it as a blocker.
+  review it. Merging into `main` is the owner's, or the Primary Agent's once a code owner approves;
+  that's intended, so the agent doesn't report it as a blocker.
+- **Primary Agent.** The repository's Primary Agent, if its profile says it is one, carries its own
+  work through to `main`: it commits, pushes and opens a pull request, a code owner approves it, and
+  then it merges it, for now only when asked, with `scripts/agent-gh pr merge <number>`. It merges
+  only pull requests it opened, never bypasses a rule, and records each merge in the transcript
+  (PC-DES-0041, PC-DES-0042).
 - **Working copies.** Report on the state of only the worktree the agent is working in, not of other
   worktrees or the main clone (PC-DES-0039).
 - **Sensitive content.** If something sensitive is ever recorded, ask the owner what to do.

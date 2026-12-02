@@ -59,6 +59,10 @@ Questions raised while founding the council in `design/policy-council.md`.
 - **Agent identity on GitHub:** Jefferson's app is confirmed with a real push and pull request
   (PC-DES-0034), so the owner can now empty the bypass list on `main` (PC-DES-0033). Give Hamilton
   an identity later. Work out whether a cloud session can use an agent's identity.
+- **The Primary Agent merging on its own:** for now it merges only when asked (PC-DES-0042). The aim
+  is for it to merge without being asked, once the procedure and guardrails are in place.
+- **The Primary Agent's review before merging:** a placeholder for now (PC-DES-0042). Decide what it
+  covers when it holds up progress.
 - **Push guardrails:** the deny rules match a command's text, so they miss some forms, such as
   renaming to another branch (`git push origin agent/x:other`) or `git -C . push`. A wrapper that
   pushes only the current `agent/*` branch, with every other push denied, would close most of this

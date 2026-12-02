@@ -11,7 +11,8 @@ owner and the AI agents they work with.
 ## Members
 
 - **The owner**, who convenes the council and has the final say.
-- **Jefferson**, who manages this repository with the owner. Profile: `jefferson/JEFFERSON.md`.
+- **Jefferson**, who manages this repository with the owner, and is its Primary Agent: it merges
+  its own pull requests once a code owner approves them. Profile: `jefferson/JEFFERSON.md`.
 - **Hamilton**, an agent whose role is still to be decided. Profile: `hamilton/HAMILTON.md`.
 
 Every agent shares the core capabilities, constraints and standing instructions in `CORE.md`; its

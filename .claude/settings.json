@@ -16,6 +16,7 @@
       "Bash(gh pr view *)",
       "Bash(scripts/agent-gh pr create *)",
       "Bash(scripts/agent-gh pr view *)",
+      "Bash(scripts/agent-gh pr merge *)",
       "Bash(gh api repos/dylrei/policy-council/pulls *)",
       "Bash(git rev-parse)",
       "Bash(git rev-parse *)",

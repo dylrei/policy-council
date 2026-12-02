@@ -26,8 +26,8 @@ owner applies them.
 | Required approvals | 1 | 1 |
 | Require review from code owners | On | On |
 | `CODEOWNERS`, at the repository root | `* @dylrei` | `* @dylrei` |
-| Dismiss stale approvals when new commits are pushed | Off | On |
-| Require approval of the most recent push | Off | On |
+| Dismiss stale approvals when new commits are pushed | On | On |
+| Require approval of the most recent push | On | On |
 | Require the `test` status check to pass | On | On |
 | Require the branch to be up to date before merging | On | On |
 | Block force pushes to `main` | On | On |
@@ -59,9 +59,12 @@ approval than configured for a pull request Copilot opens without a person it's 
 has no effect when zero approvals are required. Copilot isn't an approved tool (`AGENTS.md`), so the
 council leaves the default.
 
-As of 2026-12-01, the `protect-main` ruleset matches the "Now" column: the pull request, force-push
-and deletion rules, one required approval, code-owner review on, the `test` check with branches up
-to date, merge commits only, and an always-on bypass for repository admins.
+As of 2026-12-02, the `protect-main` ruleset matches the "Now" column: the pull request, force-push
+and deletion rules, one required approval, code-owner review on, stale approvals dismissed and the
+most recent push needing approval, the `test` check with branches up to date, and merge commits
+only. The bypass for repository admins was always on as of 2026-12-01; it's visible only to admins,
+so it wasn't rechecked. The two approval settings stop the Primary Agent merging commits pushed
+after an approval (PC-DES-0042).
 The `protect-agent-branches` ruleset blocks force pushes to `agent/**`, with no bypass.
 
 ## Configuring them
@@ -110,8 +113,8 @@ gh api -X PUT repos/dylrei/policy-council/rulesets/RULESET_ID --input - <<'EOF'
     {"type": "pull_request", "parameters": {
       "required_approving_review_count": 1,
       "require_code_owner_review": true,
-      "dismiss_stale_reviews_on_push": false,
-      "require_last_push_approval": false,
+      "dismiss_stale_reviews_on_push": true,
+      "require_last_push_approval": true,
       "required_review_thread_resolution": false,
       "allowed_merge_methods": ["merge"]
     }},
@@ -124,8 +127,7 @@ gh api -X PUT repos/dylrei/policy-council/rulesets/RULESET_ID --input - <<'EOF'
 EOF
 ```
 
-For the "With agent identities" column, set `dismiss_stale_reviews_on_push` and
-`require_last_push_approval` to `true`, and empty the bypass list.
+For the "With agent identities" column, also empty the bypass list.
 
 Add the ruleset for agent branches:
 
@@ -169,6 +171,7 @@ gh api repos/dylrei/policy-council/rulesets/RULESET_ID --jq .bypass_actors
 
 - Open a pull request whose `test` job fails: GitHub should refuse to merge it without a bypass.
 - With agent identities: a pull request an agent opens should show "Review required" until
-  `@dylrei` approves it, and the agent should be unable to merge it.
+  `@dylrei` approves it, and the agent should be unable to merge it until then. After that, only
+  the Primary Agent may merge it, with `scripts/agent-gh`.
 - Field names follow GitHub's REST API for rulesets; check them against GitHub's current
   documentation before relying on them, and confirm the result with the last two commands above.

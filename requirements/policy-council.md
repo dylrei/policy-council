@@ -17,7 +17,7 @@ approval of merges, so pushing a working branch publishes work without deciding 
 *Supersedes:* DEV-REQ-0005
 
 ### PC-REQ-0002
-**Status:** Active
+**Status:** Retired. Superseded by PC-REQ-0012.
 
 Agents MAY open and view pull requests in this repository. They MUST NOT merge pull requests.
 
@@ -104,3 +104,15 @@ includes, not counting pre-releases, or `unversioned`. A new session's marker in
 record the agent's and the model's versions.
 
 *Rationale:* which agent and model did the work is part of the record.
+
+### PC-REQ-0012
+**Status:** Active
+
+Agents MAY open and view pull requests in this repository. They MUST NOT merge pull requests,
+except that the repository's Primary Agent MAY merge, through its own GitHub identity, a pull
+request it opened whose latest commit a code owner has approved and whose required checks pass. No
+agent MAY bypass a rule to merge.
+
+*Rationale:* the owner keeps the final say through the code owner's approval, which GitHub enforces,
+while the Primary Agent carries its own work through to `main`.
+*Supersedes:* PC-REQ-0002
