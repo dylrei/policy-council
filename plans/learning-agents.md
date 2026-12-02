@@ -50,7 +50,7 @@ can't continue until a change is merged into `main`. The first is #20, from `age
 
 ## Progress
 
-- [ ] Step 1
+- [x] Step 1
 - [ ] Step 2
 - [ ] Step 3
 - [ ] Step 4

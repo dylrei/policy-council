@@ -95,7 +95,7 @@ use the owner's. Agents MUST NOT read a GitHub App's private key or an access to
 *Rationale:* GitHub can then tell an agent from the owner, and enforce what each may do.
 
 ### PC-REQ-0011
-**Status:** Active
+**Status:** Retired. Superseded by LA-REQ-0005.
 
 Every commit a council agent makes, and every pull request description it writes, MUST end with
 `Agent-Attribution: <Agent>/<version>; <Model>/<version>`, in place of any attribution its tool
