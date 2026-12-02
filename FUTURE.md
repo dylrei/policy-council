@@ -104,6 +104,9 @@ Questions raised while planning version 0.2.0 in `design/learning-agents.md`.
 - **Claude Code updates:** Claude Code is pinned to 2.1.331 on the owner's computer, with automatic
   updates off (`DISABLE_AUTOUPDATER=1` in `~/.zshrc`), because 2.1.334 shows transcript appends in
   full in the terminal and 2.1.331 doesn't. Decide how to take later updates without losing
-  behavior the council relies on, e.g. trying each one before adopting it.
+  behavior the council relies on, e.g. trying each one before adopting it. As observed on
+  2026-12-02, the difference is in how diffs are shown: 2.1.331 shows them briefly in black and
+  white, then collapses them; 2.1.334 shows them in bright colors and leaves them open. The pin
+  works for now. Research whether later versions let us configure that display.
 - **Migrating history:** moving existing transcripts to where they belong under 0.2.0's rules, with
   the one-off choices that involves. Comes after those rules are agreed.
