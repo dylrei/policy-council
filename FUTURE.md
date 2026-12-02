@@ -88,3 +88,18 @@ Questions raised while founding the council in `design/policy-council.md`.
   and whether it becomes a separate Skill or a section of the existing one.
 - **`.policy-council/` location:** whether it belongs in `TEMPLATE-MANIFEST.md` or stays local to
   this project.
+
+## Learning agents ("For Learning Agents")
+
+Questions raised while planning version 0.2.0 in `design/learning-agents.md`.
+
+- **Fetched repositories:** a council set up by `policy-council.md` fetches the repositories it
+  configures (the methodology's and its agents'). Settle together, when the work needs them: where
+  and how those copies are kept (in the council's directory or in one place on the computer); where
+  settings that differ by computer live, such as the path to an agent's private repository; and how
+  an agent's private repository is laid out, e.g. grouped by project rather than by repository,
+  since a council can cover a directory of several repositories.
+- **Framework files:** what happens to `CORE.md`, the adapters and other framework files once agents
+  have their own repositories. Left for a later tranche of work.
+- **Migrating history:** moving existing transcripts to where they belong under 0.2.0's rules, with
+  the one-off choices that involves. Comes after those rules are agreed.
