@@ -51,3 +51,29 @@ versions.
 *Rationale:* which agent and model did the work is part of the record, and an agent is released on
 its own schedule, apart from policy-council.
 *Supersedes:* PC-REQ-0011
+
+### LA-REQ-0006
+**Status:** Active
+
+`policy-council.yaml` MUST NOT contain secrets such as passwords, tokens or private keys. Where a
+secret is needed, it MUST name the environment variable that holds it.
+
+*Rationale:* the file may be committed, and the rule shouldn't depend on whether it is.
+
+### LA-REQ-0007
+**Status:** Active
+
+Every environment variable that `policy-council.yaml` names MUST be listed in
+`.env.local.example`, and `.env.local` MUST NOT be committed.
+
+### LA-REQ-0008
+**Status:** Active
+
+A DevRoot MUST hold clones of its agent's public repository in `repos/public`, of its private
+repository in `repos/private`, and of policy-council in `repos/framework`.
+
+### LA-REQ-0009
+**Status:** Active
+
+`policy-council.md` MUST name exactly one Primary Agent, and `policy-council.yaml` MUST name the
+same one. If they disagree, the one in `policy-council.md` MUST be taken as authoritative.

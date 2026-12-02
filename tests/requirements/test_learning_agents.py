@@ -47,3 +47,39 @@ def test_la_req_0005_an_agents_version_comes_from_its_own_repository():
         "check that the attribution check takes the agent's version from the agent's own "
         "repository, not from policy-council's or the project's (plan steps 2 and 7)"
     )
+
+
+@pytest.mark.requirement("LA-REQ-0006")
+@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+def test_la_req_0006_settings_name_secrets_and_never_hold_them():
+    raise NotImplementedError(
+        "check that a generated `policy-council.yaml` holds no secret values, only the names of "
+        "the environment variables that hold them (plan step 2c)"
+    )
+
+
+@pytest.mark.requirement("LA-REQ-0007")
+@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+def test_la_req_0007_secret_variables_are_listed_and_env_local_is_ignored():
+    raise NotImplementedError(
+        "check that every variable the YAML file names is in `.env.local.example`, and that "
+        "`.env.local` is ignored by git while `.env.local.example` isn't (plan step 2c)"
+    )
+
+
+@pytest.mark.requirement("LA-REQ-0008")
+@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+def test_la_req_0008_a_devroot_holds_the_three_clones():
+    raise NotImplementedError(
+        "check that setting up a DevRoot clones the public, private and framework repositories "
+        "into `repos/public`, `repos/private` and `repos/framework` (plan step 2c)"
+    )
+
+
+@pytest.mark.requirement("LA-REQ-0009")
+@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+def test_la_req_0009_both_files_name_the_same_primary_agent():
+    raise NotImplementedError(
+        "check that `policy-council.md` and `policy-council.yaml` name the same single Primary "
+        "Agent, and that scripts follow `policy-council.md` if they don't (plan step 2c)"
+    )

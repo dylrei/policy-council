@@ -17,7 +17,8 @@ their own repositories; both are later work.
 ## Requirements
 
 Stated in `requirements/learning-agents.md`. The decisions below rely on LA-REQ-0001,
-LA-REQ-0002, LA-REQ-0003, LA-REQ-0004 and LA-REQ-0005.
+LA-REQ-0002, LA-REQ-0003, LA-REQ-0004, LA-REQ-0005, LA-REQ-0006, LA-REQ-0007, LA-REQ-0008 and
+LA-REQ-0009.
 
 ## Use cases
 
@@ -118,7 +119,46 @@ Work on policy-council continues as one of Jefferson's projects, not as the plac
 is defined, except where the work builds its experience. Jefferson's definition moves to its own
 repositories (LA-DES-0003).
 
+### LA-DES-0010. A DevRoot is the root of an agent's work on a computer
+
+A DevRoot is the directory that holds all of an agent's work on one computer, including work on the
+agent itself. It's a council directory (LA-DES-0007) whose Primary Agent is that agent. It holds
+clones of the agent's public repository in `repos/public`, of its private repository in
+`repos/private`, and of policy-council, the framework, in `repos/framework`. Other subdirectories
+will follow as the work needs them. Jefferson's DevRoot on the owner's computer is
+`~/Claude/jefferson/`.
+
+This settles where an agent's own repositories are kept, which was an open question that listed two
+options: in the council's directory, or in one place on the computer. A DevRoot is both. Basis:
+LA-REQ-0008.
+
+### LA-DES-0011. Settings name secrets, and never hold them
+
+`policy-council.yaml` holds only values that aren't secret, such as repository URLs and a GitHub
+App's identifiers. Where a secret is needed, it holds the name of the environment variable that
+does, e.g. `JEFFERSON_GITHUB_APP_KEY` for the path to Jefferson's private key. `.env.local.example`
+lists every such variable, and `.env.local`, which is never committed, sets them on each computer,
+along with local defaults such as the tool that `make agent` starts. This also settles where
+settings that differ by computer live.
+
+The rule is the same whether or not the YAML file is kept in a repository. A council's files may be
+local today and committed later, and one clear rule is simpler and safer than one that depends on
+where the file happens to be. Basis: LA-REQ-0006, LA-REQ-0007.
+
+Considered and rejected: letting a YAML file that's only kept locally hold secrets.
+
+### LA-DES-0012. `policy-council.md` designates the Primary Agent
+
+`policy-council.md` says which agent is the council's Primary Agent and what that means for how it
+works. `policy-council.yaml` names the same agent, for scripts to read (LA-DES-0006). Both are
+written from one answer when a council is set up, and a test checks that they agree. If they ever
+disagree, `policy-council.md` is authoritative, since it states the council's intent. For now, only
+the part of `policy-council.md` that designates the Primary Agent is defined; installing a council
+from the file is later work. Basis: LA-REQ-0009.
+
+Considered and rejected: naming the Primary Agent in only one of the two files.
+
 ## Open questions
 
-- Where fetched repositories are kept, where settings that differ by computer live, and how an
-  agent's private repository is laid out (see `FUTURE.md`).
+- How an agent's private repository is laid out, and where a project's clones go within a DevRoot
+  (see `FUTURE.md`).
