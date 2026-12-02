@@ -1,6 +1,14 @@
 """Tests traced to the requirements in `requirements/learning-agents.md` (prefix LA)."""
 
+import importlib.util
+import io
+import json
+import subprocess
+from pathlib import Path
+
 import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.mark.requirement("LA-REQ-0001")
@@ -83,3 +91,58 @@ def test_la_req_0009_both_files_name_the_same_primary_agent():
         "check that `policy-council.md` and `policy-council.yaml` name the same single Primary "
         "Agent, and that scripts follow `policy-council.md` if they don't (plan step 2c)"
     )
+
+
+SETTINGS = """
+agents:
+  alice:
+    affiliation: OWNED
+    repositories:
+      public:
+        url: https://github.com/example/alice
+        github_app: example-alice
+      private:
+        url: https://github.com/example/alice-private
+        github_app: example-alice
+primary_agent: alice
+framework_repository:
+  url: https://github.com/example/policy-council
+github_apps:
+  example-alice:
+    app_id: 321
+    installation_id: 654
+    login: example-alice[bot]
+    user_id: 987
+    private_key_path_env: EXAMPLE_ALICE_GITHUB_APP_KEY
+"""
+
+
+@pytest.mark.requirement("LA-REQ-0010")
+def test_la_req_0010_each_token_covers_one_listed_repository(tmp_path, monkeypatch):
+    spec = importlib.util.spec_from_file_location(
+        "agent_identity", ROOT / "scripts" / "agent_identity.py"
+    )
+    identity = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(identity)
+    (tmp_path / "policy-council.yaml").write_text(SETTINGS, encoding="utf-8")
+    key = tmp_path / "alice.pem"
+    subprocess.run(["openssl", "genrsa", "-out", str(key), "2048"], check=True)
+    key.chmod(0o600)
+    monkeypatch.delenv("POLICY_COUNCIL_SETTINGS", raising=False)
+    monkeypatch.setenv("EXAMPLE_ALICE_GITHUB_APP_KEY", str(key))
+    monkeypatch.chdir(tmp_path)
+    requested = []
+
+    def urlopen(request, timeout, context):
+        requested.append(json.loads(request.data)["repositories"])
+        return io.BytesIO(b'{"token": "t0ken"}')
+
+    monkeypatch.setattr(identity.urllib.request, "urlopen", urlopen)
+    for repository in ("example/alice", "https://github.com/example/alice-private.git"):
+        assert identity.installation_token("alice", repository=repository) == "t0ken"
+    assert requested == [["alice"], ["alice-private"]]
+    # Not listed, or listed without an app (the framework): no token is asked for.
+    for repository in ("example/other", "example/policy-council"):
+        with pytest.raises(RuntimeError):
+            identity.installation_token("alice", repository=repository)
+    assert len(requested) == 2

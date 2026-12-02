@@ -17,8 +17,8 @@ their own repositories; both are later work.
 ## Requirements
 
 Stated in `requirements/learning-agents.md`. The decisions below rely on LA-REQ-0001,
-LA-REQ-0002, LA-REQ-0003, LA-REQ-0004, LA-REQ-0005, LA-REQ-0006, LA-REQ-0007, LA-REQ-0008 and
-LA-REQ-0009.
+LA-REQ-0002, LA-REQ-0003, LA-REQ-0004, LA-REQ-0005, LA-REQ-0006, LA-REQ-0007, LA-REQ-0008,
+LA-REQ-0009 and LA-REQ-0010.
 
 ## Use cases
 
@@ -157,6 +157,61 @@ the part of `policy-council.md` that designates the Primary Agent is defined; in
 from the file is later work. Basis: LA-REQ-0009.
 
 Considered and rejected: naming the Primary Agent in only one of the two files.
+
+### LA-DES-0013. Council settings describe agents, repositories and GitHub Apps
+
+`policy-council.yaml` is laid out to anticipate councils with several agents, roles and
+affiliations:
+
+```yaml
+agents:
+  jefferson:
+    affiliation: OWNED
+    repositories:
+      public:
+        url: https://github.com/dylrei/jefferson
+        github_app: dylrei-jefferson
+      private:
+        url: https://github.com/dylrei/jefferson-private
+        github_app: dylrei-jefferson
+
+primary_agent: jefferson
+
+framework_repository:
+  url: https://github.com/dylrei/policy-council
+
+github_apps:
+  dylrei-jefferson:
+    app_id: 6016208
+    installation_id: 188040401
+    login: jefferson-policy-council[bot]
+    user_id: 363738944
+    private_key_path_env: DYLREI_JEFFERSON_GITHUB_APP_KEY
+```
+
+- **Agents** are keyed by name. Each has an `affiliation`, one of `OWNED`, `COMMUNITY`, `HIRED` or
+  `SUPERVISED` (LA-DES-0005), of which only `OWNED` is supported for now, and its repositories.
+- **Repositories are objects**, with a `url` and, optionally, the `github_app` that gives access to
+  them. A repository with no app is read without credentials. Each repository gets a token of its
+  own, limited to it, from its app; repositories share a credential by naming the same app. No token
+  is given for a repository the settings don't list.
+- **The framework repository** is policy-council, and is expected to be public and read-only, so it
+  needs no app unless one is given.
+- **GitHub Apps** hold identifiers that aren't secret, the installation's included, and name the
+  environment variable that holds the path to the app's private key (LA-DES-0011). A GitHub App has
+  exactly one bot account, so its `login` and `user_id` belong to the app, and an agent that GitHub
+  must tell apart from others has an app of its own, as under PC-DES-0034. Apps are named
+  `<owner-account>-<agent>`, e.g. `dylrei-jefferson`, which names the account they reach and the
+  identity they carry.
+
+Basis: LA-REQ-0010.
+
+Considered and rejected: a flat list of repositories without agents; one GitHub App shared by
+several agents, under a generic login, with agents told apart only by commit authors and attribution
+lines, which GitHub doesn't enforce; moving `login` to each repository, which can't give agents
+separate identities; naming apps for the access they give, e.g. `dylrei-rw`, which stops working
+once a second agent needs an app on the same account; letting a repository name a token variable
+instead of an app; and one token covering every listed repository.
 
 ## Open questions
 

@@ -77,3 +77,13 @@ repository in `repos/private`, and of policy-council in `repos/framework`.
 
 `policy-council.md` MUST name exactly one Primary Agent, and `policy-council.yaml` MUST name the
 same one. If they disagree, the one in `policy-council.md` MUST be taken as authoritative.
+
+### LA-REQ-0010
+**Status:** Active
+
+Where a council has a `policy-council.yaml`, each access token an agent's GitHub App issues MUST be
+limited to one repository, and MUST be issued only for a repository that the file lists for that
+agent or as the framework repository, with a `github_app`.
+
+*Rationale:* an app may be installed on many repositories, and a token should reach only the one
+being used.

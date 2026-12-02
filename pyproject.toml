@@ -3,7 +3,9 @@ name = "template"
 version = "0.1.0"
 description = "(Project description.)"
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "pyyaml>=6.0.3",
+]
 
 [dependency-groups]
 dev = [
