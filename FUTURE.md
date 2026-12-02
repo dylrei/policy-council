@@ -101,5 +101,9 @@ Questions raised while planning version 0.2.0 in `design/learning-agents.md`.
   since a council can cover a directory of several repositories.
 - **Framework files:** what happens to `CORE.md`, the adapters and other framework files once agents
   have their own repositories. Left for a later tranche of work.
+- **Claude Code updates:** Claude Code is pinned to 2.1.331 on the owner's computer, with automatic
+  updates off (`DISABLE_AUTOUPDATER=1` in `~/.zshrc`), because 2.1.334 shows transcript appends in
+  full in the terminal and 2.1.331 doesn't. Decide how to take later updates without losing
+  behavior the council relies on, e.g. trying each one before adopting it.
 - **Migrating history:** moving existing transcripts to where they belong under 0.2.0's rules, with
   the one-off choices that involves. Comes after those rules are agreed.
