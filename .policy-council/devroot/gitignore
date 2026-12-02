@@ -1,0 +1,5 @@
+# Local values for the variables policy-council.yaml names; never committed (LA-REQ-0007).
+.env.local
+!.env.local.example
+# Clones of other repositories, each with its own history.
+repos/

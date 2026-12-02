@@ -101,6 +101,11 @@ Questions raised while planning version 0.2.0 in `design/learning-agents.md`.
   grouped by project rather than by repository, since a council can cover a directory of several
   repositories; and where a project's clones go within a DevRoot (LA-DES-0010). Settle when the
   work needs them.
+- **Tool settings in a DevRoot:** a DevRoot has no `.claude/settings.json` or `.vibe/config.toml`
+  of its own, so a session there gets the person's own settings, or the agent's grant file, plus
+  each repository's settings when working in it. `make devroot` should eventually write
+  DevRoot-level settings, general and for each tool, kept equivalent across tools. Tabled until
+  work happens in a DevRoot, where the settings can be evaluated and verified (owner, 2026-12-02).
 - **Framework files:** what happens to `CORE.md`, the adapters and other framework files once agents
   have their own repositories. Left for a later tranche of work.
 - **Claude Code updates:** Claude Code is pinned to 2.1.331 on the owner's computer, with automatic

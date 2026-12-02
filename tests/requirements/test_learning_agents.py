@@ -3,10 +3,12 @@
 import importlib.util
 import io
 import json
+import re
 import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -58,39 +60,91 @@ def test_la_req_0005_an_agents_version_comes_from_its_own_repository():
 
 
 @pytest.mark.requirement("LA-REQ-0006")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
-def test_la_req_0006_settings_name_secrets_and_never_hold_them():
-    raise NotImplementedError(
-        "check that a generated `policy-council.yaml` holds no secret values, only the names of "
-        "the environment variables that hold them (plan step 2c)"
-    )
+def test_la_req_0006_settings_name_secrets_and_never_hold_them(
+    make_devroot, monkeypatch
+):
+    key = "/secret/place/alice.pem"
+    monkeypatch.setenv("EXAMPLE_ALICE_GITHUB_APP_KEY", key)
+    root, _ = make_devroot()
+    text = (root / "policy-council.yaml").read_text(encoding="utf-8")
+    data = yaml.safe_load(text)
+    for app in data["github_apps"].values():
+        assert re.fullmatch(r"[A-Z_][A-Z0-9_]*", app["private_key_path_env"])
+    assert key not in text
+    for secret in ("PRIVATE KEY", "ghp_", "ghs_", "github_pat_", "password", "token:"):
+        assert secret not in text
 
 
 @pytest.mark.requirement("LA-REQ-0007")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
-def test_la_req_0007_secret_variables_are_listed_and_env_local_is_ignored():
-    raise NotImplementedError(
-        "check that every variable the YAML file names is in `.env.local.example`, and that "
-        "`.env.local` is ignored by git while `.env.local.example` isn't (plan step 2c)"
+def test_la_req_0007_secret_variables_are_listed_and_env_local_is_ignored(make_devroot):
+    root, _ = make_devroot()
+    data = yaml.safe_load((root / "policy-council.yaml").read_text(encoding="utf-8"))
+    example = (root / ".env.local.example").read_text(encoding="utf-8")
+    listed = {line.split("=", 1)[0] for line in example.splitlines() if "=" in line}
+    named = {app["private_key_path_env"] for app in data["github_apps"].values()}
+    assert named <= listed
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+
+    def ignored(name: str) -> bool:
+        check = ["git", "check-ignore", "-q", "--no-index", name]
+        return subprocess.run(check, cwd=root, check=False).returncode == 0
+
+    assert ignored(".env.local")
+    assert not ignored(".env.local.example")
+    # This repository follows the same rule.
+    assert (
+        subprocess.run(
+            ["git", "check-ignore", "-q", "--no-index", ".env.local"],
+            cwd=ROOT,
+            check=False,
+        ).returncode
+        == 0
+    )
+    assert (
+        subprocess.run(
+            ["git", "check-ignore", "-q", "--no-index", ".env.local.example"],
+            cwd=ROOT,
+            check=False,
+        ).returncode
+        != 0
     )
 
 
 @pytest.mark.requirement("LA-REQ-0008")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
-def test_la_req_0008_a_devroot_holds_the_three_clones():
-    raise NotImplementedError(
-        "check that setting up a DevRoot clones the public, private and framework repositories "
-        "into `repos/public`, `repos/private` and `repos/framework` (plan step 2c)"
-    )
+def test_la_req_0008_a_devroot_holds_the_three_clones(make_devroot):
+    root, _ = make_devroot()
+    expected = {
+        "public": "https://github.com/example/alice",
+        "private": "https://github.com/example/alice-private",
+        "framework": "https://github.com/example/policy-council",
+    }
+    for folder, url in expected.items():
+        origin = subprocess.run(
+            ["git", "config", "--get", "remote.origin.url"],
+            cwd=root / "repos" / folder,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        assert origin == url, folder
 
 
 @pytest.mark.requirement("LA-REQ-0009")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
-def test_la_req_0009_both_files_name_the_same_primary_agent():
-    raise NotImplementedError(
-        "check that `policy-council.md` and `policy-council.yaml` name the same single Primary "
-        "Agent, and that scripts follow `policy-council.md` if they don't (plan step 2c)"
-    )
+def test_la_req_0009_both_files_name_the_same_primary_agent(make_devroot):
+    root, _ = make_devroot()
+    devroot = make_devroot.devroot
+    data = devroot.settings.load(root / "policy-council.yaml")
+    assert devroot.primary_agent(root, data) == ("alice", [])
+    # If they disagree, policy-council.md wins, with a warning.
+    data["primary_agent"] = "bob"
+    agent, warnings = devroot.primary_agent(root, data)
+    assert agent == "alice"
+    assert "policy-council.md is authoritative" in warnings[0]
+    # It must name exactly one.
+    md = root / "policy-council.md"
+    md.write_text(md.read_text() + "\nPrimary Agent: bob\n", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="exactly one Primary Agent"):
+        devroot.primary_agent(root, data)
 
 
 SETTINGS = """

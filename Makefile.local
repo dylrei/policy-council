@@ -102,3 +102,10 @@ CLAUDE_ARGS = $(if $(OTHER_AGENTS),--disallowedTools $(foreach other,$(OTHER_AGE
 # Mistral Vibe has no documented option for adding to its system prompt yet (see FUTURE.md), so
 # `make vibe` checks the profile but doesn't load it.
 VIBE_ARGS =
+
+.PHONY: devroot
+
+## devroot: make a directory a Learning Agent's DevRoot (LA-DES-0010), asking for what DEVROOT_ARGS
+## doesn't give, e.g. DEVROOT_ARGS="--agent jefferson --dev-root ~/Claude/jefferson"
+devroot:
+	uv run python scripts/devroot.py create $(DEVROOT_ARGS)
