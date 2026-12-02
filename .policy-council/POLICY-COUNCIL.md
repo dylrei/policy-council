@@ -56,6 +56,8 @@ person starts opens one too; recording continues either way. `<sidebar>`, `<end 
 `YYYY-MM-DD-<github-user>--<PREFIX>.md`, with the project's prefix. A transcript is an ordinary file
 kept in one place and committed with the work it documents, so the dialog behind a change is
 reviewed and merged with the change. Agents commit, push and open pull requests only when asked.
+Times, file dates and the choice of file are in UTC. A new day's file starts with a note naming the
+file it continues and when the open sessions started.
 
 **History.** Recorded transcript text isn't changed unless the owner asks.
 

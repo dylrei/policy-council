@@ -18,6 +18,11 @@ TRANSCRIPT = re.compile(
     r"\d{4}-\d{2}-\d{2}-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*--([A-Z]{2,5})\.md"
 )
 
+# A transcript marker's date, e.g. `<sidebar start=2026-12-02T05:00:44Z>`.
+MARKER = re.compile(
+    r"^</?[a-z-]+ (?:start|end|at)=(\d{4}-\d{2}-\d{2})T[\d:]+Z", re.MULTILINE
+)
+
 
 def transcripts() -> list[Path]:
     """Every transcript file."""
@@ -273,6 +278,9 @@ def test_pc_req_0008_transcripts_are_named_for_their_project():
         match = TRANSCRIPT.fullmatch(path.name)
         assert match, f"{path.name} isn't named YYYY-MM-DD-<user>--<PREFIX>.md"
         assert match.group(1) in prefixes, path.name
+        # The file's date is the UTC date of every marker in it.
+        for date in MARKER.findall(path.read_text(encoding="utf-8")):
+            assert path.name.startswith(date), f"{path.name} has a marker dated {date}"
     # A default project named in a profile is a real one.
     defaults = []
     for profile in council_profiles():
