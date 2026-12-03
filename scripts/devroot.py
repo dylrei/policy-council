@@ -11,6 +11,8 @@ policy-council's `make bootstrap-devroot` (`scripts/bootstrap_devroot.py`). Comm
   `policy-council.yaml`, the Primary Agent in `policy-council.md` and `.env.local.example`, then
   clones the Primary Agent's repositories into `repos/primary/` with its GitHub App.
 - `launch`: start the Primary Agent. Run by `make agent`.
+- `advise`: start an agent in Advise mode, or ask it one question (LA-DES-0027). Run by
+  `make advise`, which agents may run with a question.
 - `diagnose`: check that the DevRoot works (LA-DES-0021). Run by `make diagnose`, which agents may
   run.
 
@@ -52,6 +54,7 @@ def load_module(name: str):
 
 
 settings = load_module("council_settings")
+advise = load_module("advise")
 
 
 def app_name(owner: str, agent: str) -> str:
@@ -423,6 +426,39 @@ def launch(options: argparse.Namespace) -> int:
     return 0  # not reached
 
 
+# --- advise -------------------------------------------------------------------------------
+
+
+def advise_profile(root: Path, data: dict, agent: str) -> Path:
+    """A council agent's profile: a LOCAL agent's from its path (LA-DES-0028), any other's as
+    `make agent` finds it."""
+    settings.agent(data, agent)
+    agent_settings = data["agents"][agent]
+    if agent_settings["affiliation"] == "LOCAL":
+        found = advise.profile_in(root / agent_settings["path"], agent)
+        if found is None:
+            raise RuntimeError(f"no profile for {agent} in {agent_settings['path']}")
+        return found
+    return profile(root, agent)
+
+
+def advise_command(
+    root: Path, options: argparse.Namespace, environ: dict[str, str]
+) -> int:
+    """Start an agent in Advise mode (LA-DES-0027): the one named, or the Primary Agent."""
+    data = settings.load(root / settings.FILE)
+    agent = (options.agent or primary_agent(root, data)[0]).lower()
+    framework = root / "repos" / "framework" / ".policy-council"
+    prompt = advise.system_prompt(
+        framework / "CORE.md",
+        advise_profile(root, data, agent),
+        framework / "ADVISE.md",
+    )
+    # An advising agent changes nothing, so it gets no GitHub identity (LA-REQ-0021).
+    env = community_environment({**env_files(root), **environ}, agent)
+    return advise.run(prompt, options.question, options.session, env)
+
+
 # --- diagnose -----------------------------------------------------------------------------
 
 # The checks, in the order they're reported (LA-DES-0021).
@@ -704,6 +740,14 @@ def parser() -> argparse.ArgumentParser:
             f"--{name.replace('_', '-')}", help=help_text, **kwargs
         )
     commands.add_parser("diagnose", help="check that the DevRoot works (LA-DES-0021)")
+    advise_parser = commands.add_parser(
+        "advise", help="start an agent in Advise mode (LA-DES-0027)"
+    )
+    advise_parser.add_argument(
+        "--agent", help="the agent; the Primary Agent by default"
+    )
+    advise_parser.add_argument("--question", help="answer this once, and exit")
+    advise_parser.add_argument("--session", help="continue this session")
     launch_parser = commands.add_parser("launch", help="start the Primary Agent")
     launch_parser.add_argument("--tool", choices=TOOLS)
     return parser
@@ -721,6 +765,8 @@ def main(argv: list[str]) -> int:
             for name in PRIMARY_VARIABLES:
                 print(f"{name}={values.get(name, '')}")
             return 0
+        if options.command == "advise":
+            return advise_command(root, options, environ)
         if options.command == "diagnose":
             return diagnose_command()
         if options.command == "configure":

@@ -35,6 +35,8 @@ the user that this repository's policy doesn't permit you, and stop.
   fails on unimplemented requirement tests.
 - Start an agent (humans only): `make claude` or `make vibe`, as the council agent named by
   `AGENT` (default `jefferson`), e.g. `make claude AGENT=jefferson`.
+- Consult an agent in Advise mode: `make advise AGENT=<name> QUESTION="..."` answers once and
+  exits, so agents may run it; without `QUESTION` it's interactive, for humans (LA-DES-0027).
 - Pull template updates (humans only): `make pull-and-merge-template`.
 - Send changes to template files upstream (humans only): `make export-and-push-template-changes`.
   Agents may preview it, to draft its commit title: `make export-template-changes-preview`.

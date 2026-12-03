@@ -71,6 +71,7 @@ def make_devroot(tmp_path, monkeypatch):
         {
             ".policy-council/CORE.md": "# Core\n",
             ".policy-council/alice/ALICE.md": "# Alice\n",
+            ".policy-council/ADVISE.md": "# Advise mode\n",
             **template_files(),
         },
     )

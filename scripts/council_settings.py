@@ -13,8 +13,8 @@ from pathlib import Path
 FILE = "policy-council.yaml"
 # Names a settings file directly, in place of looking upward from the current directory.
 SETTINGS_VARIABLE = "POLICY_COUNCIL_SETTINGS"
-AFFILIATIONS = ("OWNED", "COMMUNITY", "HIRED", "SUPERVISED")
-SUPPORTED_AFFILIATIONS = ("OWNED", "COMMUNITY")
+AFFILIATIONS = ("OWNED", "COMMUNITY", "HIRED", "SUPERVISED", "LOCAL")
+SUPPORTED_AFFILIATIONS = ("OWNED", "COMMUNITY", "LOCAL")
 COMMUNITY_SUFFIX = "-community"
 APP_KEYS = ("app_id", "installation_id", "login", "user_id", "private_key_path_env")
 FRAMEWORK = "framework"
@@ -76,8 +76,24 @@ def _repository(value: object, where: str, apps: dict) -> None:
         )
 
 
-def validate(data: object) -> dict:
-    """The settings, if they're complete and consistent; otherwise a SettingsError."""
+def _local_path(value: object, where: str, base: Path | None) -> None:
+    """A LOCAL agent's path: relative, and inside the council's directory (LA-REQ-0023)."""
+    if not isinstance(value, str) or not value:
+        raise SettingsError(f"{where} is LOCAL, so it needs a path")
+    path = Path(value)
+    if path.is_absolute() or ".." in path.parts:
+        raise SettingsError(f"{where}.path must stay inside the council's directory")
+    if base is not None:
+        resolved = (base / path).resolve()
+        if not resolved.is_relative_to(base.resolve()):
+            raise SettingsError(
+                f"{where}.path must stay inside the council's directory"
+            )
+
+
+def validate(data: object, base: Path | None = None) -> dict:
+    """The settings, if they're complete and consistent; otherwise a SettingsError. base is the
+    directory that holds the file, against which LOCAL agents' paths are checked."""
     data = _mapping(data, FILE)
     apps = data.get("github_apps") or {}
     if apps:
@@ -98,9 +114,20 @@ def validate(data: object) -> dict:
             raise SettingsError(
                 f"agents.{name}.affiliation must be one of {', '.join(AFFILIATIONS)}"
             )
-        repositories = _mapping(
-            agent.get("repositories"), f"agents.{name}.repositories"
-        )
+        if agent["affiliation"] == "LOCAL":
+            # A path in place of a public repository; a private one is allowed (LA-DES-0028).
+            _local_path(agent.get("path"), f"agents.{name}", base)
+            repositories = agent.get("repositories") or {}
+            if repositories:
+                _mapping(repositories, f"agents.{name}.repositories")
+            if "public" in repositories:
+                raise SettingsError(
+                    f"agents.{name} is LOCAL, so it has a path and no public repository"
+                )
+        else:
+            repositories = _mapping(
+                agent.get("repositories"), f"agents.{name}.repositories"
+            )
         for key, repository in repositories.items():
             _repository(repository, f"agents.{name}.repositories.{key}", apps)
             # Community agents are read-only (LA-REQ-0017).
@@ -127,7 +154,7 @@ def load(path: Path) -> dict:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as error:
         raise SettingsError(f"{path} isn't valid YAML: {error}") from error
-    return validate(data)
+    return validate(data, path.parent)
 
 
 def agent(data: dict, name: str) -> dict:
@@ -146,7 +173,7 @@ def agent(data: dict, name: str) -> dict:
 def repositories(data: dict, name: str) -> dict[str, dict]:
     """The repositories an agent may use: its own, and the framework."""
     return {
-        **agent(data, name)["repositories"],
+        **(agent(data, name).get("repositories") or {}),
         FRAMEWORK: data["framework_repository"],
     }
 
