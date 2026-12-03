@@ -124,3 +124,16 @@ Questions raised while planning version 0.2.0 in `design/learning-agents.md`.
   works for now. Research whether later versions let us configure that display.
 - **Migrating history:** moving existing transcripts to where they belong under 0.2.0's rules, with
   the one-off choices that involves. Comes after those rules are agreed.
+
+## DevRoot bootstrap ("For Bootstrap")
+
+Questions raised while designing `design/devroot-bootstrap.md`.
+
+- **Attribution version:** LA-DES-0008 gives each agent its own version, from tags in its own
+  repository, but `scripts/agent_attribution.py` still takes the version from the tags of the
+  repository being committed to. In a DevRoot, `make agent-version` doesn't exist, and the
+  framework's target gives the framework's version (0.1.0), not Jefferson's (0.1.1, from
+  `dylrei/jefferson`). The commit-msg hook would therefore reject a correct `Jefferson/0.1.1`
+  line in this repository, and accept the framework's version in its place. Find the agent's
+  version from its public repository (e.g. `repos/primary/public` in a DevRoot), for both the
+  version command and the hook (noted 2026-12-03).
