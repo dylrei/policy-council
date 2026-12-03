@@ -73,8 +73,9 @@ separately. Steps are taken one at a time, each adopted before it starts.
      `Makefile.local`, run by a person. It checks that `origin`'s URL contains "policy-council",
      asks for `DEV_ROOT` and checks it's eligible, reads the env files with python-dotenv, clones
      the framework at its branch and checks the template, clones the community Jefferson, asks for
-     the tool, copies the template, and starts the Community Jefferson in `DEV_ROOT` with the
-     framework's `CORE.md` and the profile from `repos/community/jefferson`. The DevRoot's
+     the tool, copies the template, and advises the person to start the Community Jefferson in
+     `DEV_ROOT`, with the framework's `CORE.md` and the profile from `repos/community/jefferson`,
+     giving further help on request (LA-DES-0014). The DevRoot's
      `Makefile` holds only targets for installing and using agents.
    - **2j. What the Community Jefferson configures with:** `scripts/devroot.py` reworked from
      `create` into what the configuring session runs with the person's answers (the Primary Agent's

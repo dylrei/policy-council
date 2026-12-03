@@ -110,27 +110,19 @@ def test_la_req_0007_secret_variables_are_listed_and_env_local_is_ignored(make_d
     )
 
 
-@pytest.mark.requirement("LA-REQ-0008")
-def test_la_req_0008_a_devroot_holds_the_three_clones(make_devroot):
-    root, _ = make_devroot()
-    expected = {
-        "public": "https://github.com/example/alice",
-        "private": "https://github.com/example/alice-private",
-        "framework": "https://github.com/example/policy-council",
-    }
-    for folder, url in expected.items():
-        origin = subprocess.run(
-            ["git", "config", "--get", "remote.origin.url"],
-            cwd=root / "repos" / folder,
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout.strip()
-        assert origin == url, folder
+@pytest.mark.requirement("LA-REQ-0011")
+@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+def test_la_req_0011_a_devroot_holds_its_clones_in_their_places():
+    raise NotImplementedError(
+        "check that a configured DevRoot's clones of the framework, the Primary Agent's public "
+        "and private repositories and each community agent are in repos/framework, "
+        "repos/primary/public, repos/primary/private and repos/community/<agent>, with "
+        "origins matching the settings (plan step 2j)"
+    )
 
 
-@pytest.mark.requirement("LA-REQ-0009")
-def test_la_req_0009_both_files_name_the_same_primary_agent(make_devroot):
+@pytest.mark.requirement("LA-REQ-0012")
+def test_la_req_0012_both_files_name_the_same_primary_agent(make_devroot):
     root, _ = make_devroot()
     devroot = make_devroot.devroot
     data = devroot.settings.load(root / "policy-council.yaml")
@@ -200,3 +192,57 @@ def test_la_req_0010_each_token_covers_one_listed_repository(tmp_path, monkeypat
         with pytest.raises(RuntimeError):
             identity.installation_token("alice", repository=repository)
     assert len(requested) == 2
+
+
+@pytest.mark.requirement("LA-REQ-0013")
+@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+def test_la_req_0013_the_bootstrap_runs_only_from_a_policy_council_working_copy():
+    raise NotImplementedError(
+        "check that the bootstrap refuses to run from a working copy whose origin URL doesn't "
+        "contain policy-council, and runs from one that does (plan step 2i)"
+    )
+
+
+@pytest.mark.requirement("LA-REQ-0014")
+@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+def test_la_req_0014_the_bootstrap_refuses_a_directory_that_isnt_empty():
+    raise NotImplementedError(
+        "check that the bootstrap accepts a DEV_ROOT holding only .env, .env.local and "
+        ".DS_Store, and refuses one holding any other file or folder (plan step 2i)"
+    )
+
+
+@pytest.mark.requirement("LA-REQ-0015")
+@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+def test_la_req_0015_the_bootstraps_settings_and_their_precedence():
+    raise NotImplementedError(
+        "check that the environment overrides .env.local, which overrides .env, both read from "
+        "DEV_ROOT only, and that unset settings take LA-DES-0016's defaults (plan step 2i)"
+    )
+
+
+@pytest.mark.requirement("LA-REQ-0016")
+@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+def test_la_req_0016_configuring_needs_the_primary_agents_urls():
+    raise NotImplementedError(
+        "check that configuring a DevRoot fails without the Primary Agent's public or private "
+        "URL, and never fills either in by default (plan step 2j)"
+    )
+
+
+@pytest.mark.requirement("LA-REQ-0017")
+@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+def test_la_req_0017_community_agents_have_no_github_app():
+    raise NotImplementedError(
+        "check that settings giving a github_app to a COMMUNITY agent's repository are refused, "
+        "and that a COMMUNITY agent without one is accepted (plan step 2j)"
+    )
+
+
+@pytest.mark.requirement("LA-REQ-0018")
+@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+def test_la_req_0018_the_diagnostic_reports_each_check_without_pushing_or_secrets():
+    raise NotImplementedError(
+        "check that the DevRoot Diagnostic reports pass or fail for each check, never pushes, "
+        "and never prints the value of a variable the settings name (plan step 2k)"
+    )

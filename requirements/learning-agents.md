@@ -67,13 +67,13 @@ Every environment variable that `policy-council.yaml` names MUST be listed in
 `.env.local.example`, and `.env.local` MUST NOT be committed.
 
 ### LA-REQ-0008
-**Status:** Active
+**Status:** Retired. Superseded by LA-REQ-0011.
 
 A DevRoot MUST hold clones of its agent's public repository in `repos/public`, of its private
 repository in `repos/private`, and of policy-council in `repos/framework`.
 
 ### LA-REQ-0009
-**Status:** Active
+**Status:** Retired. Superseded by LA-REQ-0012.
 
 `policy-council.md` MUST name exactly one Primary Agent, and `policy-council.yaml` MUST name the
 same one. If they disagree, the one in `policy-council.md` MUST be taken as authoritative.
@@ -87,3 +87,59 @@ agent or as the framework repository, with a `github_app`.
 
 *Rationale:* an app may be installed on many repositories, and a token should reach only the one
 being used.
+
+### LA-REQ-0011
+**Status:** Active
+
+A configured DevRoot MUST hold clones of the framework in `repos/framework`, of its Primary Agent's
+public and private repositories in `repos/primary/public` and `repos/primary/private`, and of each
+community agent's public repository in `repos/community/<agent>`.
+
+*Supersedes:* LA-REQ-0008.
+
+### LA-REQ-0012
+**Status:** Active
+
+In a configured DevRoot, `policy-council.md` MUST name exactly one Primary Agent, and
+`policy-council.yaml` MUST name the same one. If they disagree, the one in `policy-council.md` MUST
+be taken as authoritative.
+
+*Rationale:* while a DevRoot is being bootstrapped, no Primary Agent has been chosen yet.
+
+*Supersedes:* LA-REQ-0009.
+
+### LA-REQ-0013
+**Status:** Active
+
+The DevRoot bootstrap MUST refuse to run unless it's run from a git working copy whose `origin`
+URL contains `policy-council`.
+
+### LA-REQ-0014
+**Status:** Active
+
+The DevRoot bootstrap MUST refuse a `DEV_ROOT` that holds anything other than `.env`, `.env.local`
+and operating-system metadata files such as `.DS_Store`.
+
+### LA-REQ-0015
+**Status:** Active
+
+The DevRoot bootstrap MUST read its settings only from the environment and from `.env` and
+`.env.local` in `DEV_ROOT`, with the environment taking precedence over `.env.local`, and
+`.env.local` over `.env`. It MUST use the defaults given in LA-DES-0016 for any setting not given.
+
+### LA-REQ-0016
+**Status:** Active
+
+Configuring a DevRoot MUST NOT be completed without the Primary Agent's public and private
+repository URLs, and MUST NOT supply defaults for them.
+
+### LA-REQ-0017
+**Status:** Active
+
+`policy-council.yaml` MUST NOT give a `github_app` for any repository of a `COMMUNITY` agent.
+
+### LA-REQ-0018
+**Status:** Active
+
+The DevRoot Diagnostic MUST report pass or fail for each of its checks, and MUST NOT push to any
+repository or print the value of any variable that `policy-council.yaml` names.

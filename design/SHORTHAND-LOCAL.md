@@ -12,7 +12,8 @@ every named design file must exist in `design/`; `make design-check` checks this
 For example, a row with the directive "For Billing" and the design file `billing.md` would make
 "For Billing" select `design/billing.md`.
 
-| Directive             | Design file          |
-|-----------------------|----------------------|
-| "For Council"         | `policy-council.md`  |
-| "For Learning Agents" | `learning-agents.md` |
+| Directive             | Design file            |
+|-----------------------|------------------------|
+| "For Council"         | `policy-council.md`    |
+| "For Learning Agents" | `learning-agents.md`   |
+| "For Bootstrap"       | `devroot-bootstrap.md` |

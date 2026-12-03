@@ -215,7 +215,7 @@ def create(options: argparse.Namespace) -> list[str]:
 
 
 def primary_agent(root: Path, data: dict) -> tuple[str, list[str]]:
-    """The Primary Agent, with policy-council.md authoritative (LA-REQ-0009), and any warnings."""
+    """The Primary Agent, with policy-council.md authoritative (LA-REQ-0012), and any warnings."""
     path = root / "policy-council.md"
     named = PRIMARY.findall(path.read_text(encoding="utf-8")) if path.is_file() else []
     from_yaml = str(data["primary_agent"]).lower()

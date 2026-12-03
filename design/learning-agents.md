@@ -18,7 +18,8 @@ their own repositories; both are later work.
 
 Stated in `requirements/learning-agents.md`. The decisions below rely on LA-REQ-0001,
 LA-REQ-0002, LA-REQ-0003, LA-REQ-0004, LA-REQ-0005, LA-REQ-0006, LA-REQ-0007, LA-REQ-0008,
-LA-REQ-0009 and LA-REQ-0010.
+LA-REQ-0009, LA-REQ-0010, LA-REQ-0011, LA-REQ-0012, LA-REQ-0013, LA-REQ-0014, LA-REQ-0015,
+LA-REQ-0016, LA-REQ-0017 and LA-REQ-0018. LA-REQ-0008 and LA-REQ-0009 are retired.
 
 ## Use cases
 
@@ -122,9 +123,10 @@ repositories (LA-DES-0003).
 ### LA-DES-0010. A DevRoot is the root of an agent's work on a computer
 
 A DevRoot is the directory that holds all of an agent's work on one computer, including work on the
-agent itself. It's a council directory (LA-DES-0007) whose Primary Agent is that agent. It holds
+agent itself. It's a council directory (LA-DES-0007) whose Primary Agent is that agent. ~~It holds
 clones of the agent's public repository in `repos/public`, of its private repository in
-`repos/private`, and of policy-council, the framework, in `repos/framework`. Other subdirectories
+`repos/private`, and of policy-council, the framework, in `repos/framework`.~~ (superseded by
+LA-DES-0018) Other subdirectories
 will follow as the work needs them. Jefferson's DevRoot on the owner's computer is
 `~/Claude/jefferson/`.
 
@@ -190,7 +192,8 @@ github_apps:
 ```
 
 - **Agents** are keyed by name. Each has an `affiliation`, one of `OWNED`, `COMMUNITY`, `HIRED` or
-  `SUPERVISED` (LA-DES-0005), of which only `OWNED` is supported for now, and its repositories.
+  `SUPERVISED` (LA-DES-0005), ~~of which only `OWNED` is supported for now,~~ (superseded by
+  LA-DES-0019) and its repositories.
 - **Repositories are objects**, with a `url` and, optionally, the `github_app` that gives access to
   them. A repository with no app is read without credentials. Each repository gets a token of its
   own, limited to it, from its app; repositories share a credential by naming the same app. No token
@@ -212,6 +215,94 @@ lines, which GitHub doesn't enforce; moving `login` to each repository, which ca
 separate identities; naming apps for the access they give, e.g. `dylrei-rw`, which stops working
 once a second agent needs an app on the same account; letting a repository name a token variable
 instead of an app; and one token covering every listed repository.
+
+### LA-DES-0014. A DevRoot is set up in two phases
+
+First, a person runs a bootstrap script from a policy-council working copy, through a target in
+its `Makefile.local`. The script prepares the DevRoot, then advises the person to start a Community
+Jefferson there, and may give further help or instructions on request. Second, the person starts
+that Community Jefferson in the DevRoot, and it guides them through choosing and configuring the
+DevRoot's Primary Agent, which may be an owned Jefferson or another agent. Every DevRoot has a
+Community Jefferson while it's being bootstrapped, whatever its Primary Agent. Jefferson's task is
+done when the DevRoot Diagnostic passes (LA-DES-0021); if it fails, Jefferson helps find and fix the
+problem. Basis: LA-REQ-0013; `design/artifacts/learning-agents/BUILD-PROCESS.md`.
+
+Considered and rejected: a Jefferson session in a policy-council clone setting up the DevRoot from
+outside it, with a second session in the DevRoot to check the result; and the bootstrap script
+starting the Community Jefferson itself.
+
+### LA-DES-0015. Only an empty directory becomes a DevRoot
+
+A directory can become a DevRoot only if it's empty, apart from any of `.env`, `.env.local` and the
+operating system's metadata files, such as `.DS_Store`. Anything else makes it ineligible, so
+setting up a DevRoot never overwrites or mixes with existing work. Basis: LA-REQ-0014;
+`design/artifacts/learning-agents/BUILD-PROCESS.md`.
+
+### LA-DES-0016. The bootstrap's settings come from the DevRoot's `.env` and `.env.local`
+
+The bootstrap reads its settings from `.env` and `.env.local` in `DEV_ROOT`, and from nowhere else
+but the environment. A script reads them, with python-dotenv; no agent does. `.env.local` overrides
+`.env`, as is usual, and a variable already set in the shell overrides both. Unless set, the
+settings default to:
+
+- `POLICY_FRAMEWORK_URL`: `https://github.com/dylrei/policy-council`
+- `POLICY_FRAMEWORK_BRANCH`: `main`
+- `POLICY_AGENT_JEFFERSON_URL`: `https://github.com/dylrei/jefferson`
+
+Frameworks other than policy-council are out of scope, apart from the variable that names one.
+Basis: LA-REQ-0015; `design/artifacts/learning-agents/BUILD-PROCESS.md`.
+
+### LA-DES-0017. The Primary Agent's settings are named for its role, and have no default
+
+Variables for the Primary Agent are named for the role, `POLICY_AGENT_PRIMARY_<TYPE>`, never for the
+agent that fills it: `POLICY_AGENT_PRIMARY_PUBLIC_URL` and `POLICY_AGENT_PRIMARY_PRIVATE_URL` for
+now. Its repositories have no default, since only the person setting up the DevRoot knows them: the
+Community Jefferson asks for them, the variables can override them, and the setup can't be finished
+without them. The configuring session writes them into `policy-council.yaml`. Helping a person
+choose an agent is later work. Basis: LA-REQ-0016;
+`design/artifacts/learning-agents/BUILD-PROCESS.md`.
+
+### LA-DES-0018. A DevRoot's layout
+
+A DevRoot holds at least:
+
+- `AGENTS.md`, `Makefile` and `policy-council.md`
+- `minutes/jefferson/`, for the setup's transcripts (LA-DES-0020)
+- `repos/framework`, a clone of the framework
+- `repos/community/<agent>`, a clone of each community agent's public repository
+- `repos/primary/public` and `repos/primary/private`, clones of the Primary Agent's repositories
+
+The files are copied, as they are, from `devroot-template/` at the framework's root, which holds at
+least `Makefile`, `AGENTS.md` and `policy-council.md`. A DevRoot isn't a git repository, so its
+`Makefile` holds only the targets for installing and using agents, and none for keeping in step
+with a template. This replaces the layout in LA-DES-0010. Basis: LA-REQ-0011;
+`design/artifacts/learning-agents/BUILD-PROCESS.md`.
+
+Considered and rejected: `repos/public`, `repos/private` and `repos/framework` (LA-DES-0010), which
+has no place for community agents.
+
+### LA-DES-0019. Community agents are read-only
+
+A `COMMUNITY` agent is used through its public repository, which is cloned into
+`repos/community/<agent>` without credentials. `policy-council.yaml` lists it with that repository
+and no `github_app`. `COMMUNITY` is supported alongside `OWNED`, replacing the limit to `OWNED` in
+LA-DES-0013. Basis: LA-REQ-0017; `design/artifacts/learning-agents/BUILD-PROCESS.md`.
+
+### LA-DES-0020. Setup transcripts stay in the DevRoot
+
+The Community Jefferson has no private repository, so it keeps the setup's transcripts in
+`minutes/jefferson/` in the DevRoot, named for the "DevRoot Bootstrap" design project (prefix
+`ADR`), e.g. `2026-12-03-dylrei--ADR.md`. They aren't committed anywhere by default. Basis:
+`design/artifacts/learning-agents/BUILD-PROCESS.md`.
+
+### LA-DES-0021. A DevRoot works when its diagnostic passes
+
+The DevRoot Diagnostic decides whether a DevRoot is correctly configured. It reports pass or fail
+for each check, and never pushes or prints a secret. Its checks include that `policy-council.md`
+and `policy-council.yaml` name the same single Primary Agent (LA-REQ-0012), and the rest are agreed
+when it's built. The person runs it from a session with the Primary Agent in the DevRoot, using a
+prompt the Community Jefferson gives them. Basis: LA-REQ-0018;
+`design/artifacts/learning-agents/BUILD-PROCESS.md`.
 
 ## Open questions
 
