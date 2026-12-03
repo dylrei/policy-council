@@ -81,12 +81,8 @@ def test_the_tool_is_asked_for_before_the_template_is_copied(bootstrap, tmp_path
     bootstrap.bootstrap(dev_root, ask_tool, dict(os.environ))
 
 
-def test_the_community_jefferson_starts_read_only_with_its_profile(
-    bootstrap, make_devroot, tmp_path
-):
-    dev_root = tmp_path / "devroot"
-    run(bootstrap, dev_root)
-    devroot = make_devroot.devroot
+def test_the_community_jefferson_starts_read_only_with_its_profile(make_devroot):
+    dev_root, devroot = make_devroot.root, make_devroot.devroot
     command = devroot.community_command(dev_root, "claude")
     assert command[:3] == ["claude", "--permission-mode", "acceptEdits"]
     assert command[-1] == "# Core\n\n# Jefferson\n"
@@ -98,11 +94,8 @@ def test_the_community_jefferson_starts_read_only_with_its_profile(
     assert env["GH_TOKEN"] != ""
 
 
-def test_a_community_jefferson_without_a_profile_is_a_useful_error(
-    bootstrap, make_devroot, tmp_path
-):
-    dev_root = tmp_path / "devroot"
-    run(bootstrap, dev_root)
+def test_a_community_jefferson_without_a_profile_is_a_useful_error(make_devroot):
+    dev_root = make_devroot.root
     (dev_root / "repos/community/jefferson/PROFILE.md").unlink()
     with pytest.raises(
         RuntimeError, match="repos/community/jefferson/PROFILE.md is missing"

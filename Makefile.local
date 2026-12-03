@@ -103,15 +103,9 @@ CLAUDE_ARGS = $(if $(OTHER_AGENTS),--disallowedTools $(foreach other,$(OTHER_AGE
 # `make vibe` checks the profile but doesn't load it.
 VIBE_ARGS =
 
-.PHONY: bootstrap-devroot devroot
+.PHONY: bootstrap-devroot
 
 ## bootstrap-devroot (HUMAN ONLY): bootstrap a DevRoot (LA-DES-0014), asking for DEV_ROOT and the
 ## tool unless given, e.g. make bootstrap-devroot DEV_ROOT=~/Claude/jefferson
 bootstrap-devroot:
 	uv run python scripts/bootstrap_devroot.py $(if $(DEV_ROOT),--dev-root $(DEV_ROOT))
-
-
-## devroot: make a directory a Learning Agent's DevRoot (LA-DES-0010), asking for what DEVROOT_ARGS
-## doesn't give, e.g. DEVROOT_ARGS="--agent jefferson --dev-root ~/Claude/jefferson"
-devroot:
-	uv run python scripts/devroot.py create $(DEVROOT_ARGS)

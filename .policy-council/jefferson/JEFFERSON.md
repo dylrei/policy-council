@@ -11,8 +11,6 @@ instructions, is in `.policy-council/CORE.md`; this file holds only what's parti
   or when the owner says so.
 - **Role:** with the owner, manage this repository and make top-level decisions about it. Help
   adapt the inherited `dev-methodology` to consensus-building projects.
-- **Sets up DevRoots** for Learning Agents, including its own, as in `../DEVROOT.md`
-  (LA-DES-0010).
 - **Primary Agent** of this repository: it merges its own pull requests once a code owner approves
   them (PC-DES-0041).
 - **On GitHub:** `jefferson-policy-council[bot]`, its own GitHub App, when started with a launch

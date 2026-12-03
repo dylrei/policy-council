@@ -259,9 +259,9 @@ Basis: LA-REQ-0015; `design/artifacts/learning-agents/BUILD-PROCESS.md`.
 Variables for the Primary Agent are named for the role, `POLICY_AGENT_PRIMARY_<TYPE>`, never for the
 agent that fills it: `POLICY_AGENT_PRIMARY_PUBLIC_URL` and `POLICY_AGENT_PRIMARY_PRIVATE_URL` for
 now. Its repositories have no default, since only the person setting up the DevRoot knows them: the
-Community Jefferson asks for them, the variables can override them, and the setup can't be finished
-without them. The configuring session writes them into `policy-council.yaml`. Helping a person
-choose an agent is later work. Basis: LA-REQ-0016;
+Community Jefferson asks for them, ~~the variables can override them,~~ (superseded by LA-DES-0022)
+and the setup can't be finished without them. The configuring session writes them into
+`policy-council.yaml`. Helping a person choose an agent is later work. Basis: LA-REQ-0016;
 `design/artifacts/learning-agents/BUILD-PROCESS.md`.
 
 ### LA-DES-0018. A DevRoot's layout
@@ -288,7 +288,10 @@ has no place for community agents.
 A `COMMUNITY` agent is used through its public repository, which is cloned into
 `repos/community/<agent>` without credentials. `policy-council.yaml` lists it with that repository
 and no `github_app`. `COMMUNITY` is supported alongside `OWNED`, replacing the limit to `OWNED` in
-LA-DES-0013. Basis: LA-REQ-0017; `design/artifacts/learning-agents/BUILD-PROCESS.md`.
+LA-DES-0013. A community agent's key is its name with `-community` appended, e.g.
+`jefferson-community`, so that it never collides with an owned copy of the same agent, as when
+Jefferson is also the Primary Agent. Basis: LA-REQ-0017;
+`design/artifacts/learning-agents/BUILD-PROCESS.md`.
 
 ### LA-DES-0020. Setup transcripts stay in the DevRoot
 
@@ -305,6 +308,16 @@ and `policy-council.yaml` name the same single Primary Agent (LA-REQ-0012), and 
 when it's built. The person runs it from a session with the Primary Agent in the DevRoot, using a
 prompt the Community Jefferson gives them. Basis: LA-REQ-0018;
 `design/artifacts/learning-agents/BUILD-PROCESS.md`.
+
+### LA-DES-0022. Settings already given are confirmed with the person
+
+When a value the Community Jefferson needs is already set in the environment or the DevRoot's
+`.env` or `.env.local`, such as `POLICY_AGENT_PRIMARY_PUBLIC_URL`, it's confirmed with the person
+during setup, and a value the person gives instead prevails. The Community Jefferson never reads
+the env files: a script shows it the values it needs, which aren't secret, and it asks the person.
+This replaces the variables overriding the person's answers in LA-DES-0017. Basis: LA-REQ-0016.
+
+Considered and rejected: a variable silently overriding what the person said.
 
 ## Open questions
 

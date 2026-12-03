@@ -83,15 +83,7 @@ def test_la_req_0007_secret_variables_are_listed_and_env_local_is_ignored(make_d
     listed = {line.split("=", 1)[0] for line in example.splitlines() if "=" in line}
     named = {app["private_key_path_env"] for app in data["github_apps"].values()}
     assert named <= listed
-    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
-
-    def ignored(name: str) -> bool:
-        check = ["git", "check-ignore", "-q", "--no-index", name]
-        return subprocess.run(check, cwd=root, check=False).returncode == 0
-
-    assert ignored(".env.local")
-    assert not ignored(".env.local.example")
-    # This repository follows the same rule.
+    # A DevRoot isn't a git repository (LA-DES-0018); this repository keeps .env.local out.
     assert (
         subprocess.run(
             ["git", "check-ignore", "-q", "--no-index", ".env.local"],
@@ -111,14 +103,23 @@ def test_la_req_0007_secret_variables_are_listed_and_env_local_is_ignored(make_d
 
 
 @pytest.mark.requirement("LA-REQ-0011")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
-def test_la_req_0011_a_devroot_holds_its_clones_in_their_places():
-    raise NotImplementedError(
-        "check that a configured DevRoot's clones of the framework, the Primary Agent's public "
-        "and private repositories and each community agent are in repos/framework, "
-        "repos/primary/public, repos/primary/private and repos/community/<agent>, with "
-        "origins matching the settings (plan step 2j)"
-    )
+def test_la_req_0011_a_devroot_holds_its_clones_in_their_places(make_devroot):
+    root, _ = make_devroot()
+    expected = {
+        "framework": "https://github.com/example/policy-council",
+        "primary/public": "https://github.com/example/alice",
+        "primary/private": "https://github.com/example/alice-private",
+        "community/jefferson": "https://github.com/example/jefferson",
+    }
+    for folder, url in expected.items():
+        origin = subprocess.run(
+            ["git", "config", "--get", "remote.origin.url"],
+            cwd=root / "repos" / folder,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        assert origin == url, folder
 
 
 @pytest.mark.requirement("LA-REQ-0012")
@@ -274,21 +275,31 @@ def test_la_req_0015_the_bootstraps_settings_and_their_precedence(bootstrap, tmp
 
 
 @pytest.mark.requirement("LA-REQ-0016")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
-def test_la_req_0016_configuring_needs_the_primary_agents_urls():
-    raise NotImplementedError(
-        "check that configuring a DevRoot fails without the Primary Agent's public or private "
-        "URL, and never fills either in by default (plan step 2j)"
-    )
+def test_la_req_0016_configuring_needs_the_primary_agents_urls(make_devroot):
+    devroot, root = make_devroot.devroot, make_devroot.root
+    given = ["--app-id", "1", "--installation-id", "2", "--login", "a[bot]"]
+    given += ["--user-id", "3", "--tool", "claude", "--agent", "alice"]
+    for urls, missing in (
+        ([], "--public, --private"),
+        (["--public", "https://github.com/example/alice"], "--private"),
+        (["--private", "https://github.com/example/alice-private"], "--public"),
+    ):
+        options = devroot.parser().parse_args(["configure", *given, *urls])
+        with pytest.raises(RuntimeError, match=f"missing {missing}$"):
+            devroot.complete(root, options, {})
+    assert not (root / "policy-council.yaml").exists()
 
 
 @pytest.mark.requirement("LA-REQ-0017")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
-def test_la_req_0017_community_agents_have_no_github_app():
-    raise NotImplementedError(
-        "check that settings giving a github_app to a COMMUNITY agent's repository are refused, "
-        "and that a COMMUNITY agent without one is accepted (plan step 2j)"
-    )
+def test_la_req_0017_community_agents_have_no_github_app(make_devroot):
+    root, _ = make_devroot()
+    settings = make_devroot.devroot.settings
+    data = settings.load(root / "policy-council.yaml")
+    assert data["agents"]["jefferson-community"]["affiliation"] == "COMMUNITY"
+    community = data["agents"]["jefferson-community"]["repositories"]["public"]
+    community["github_app"] = "example-alice"
+    with pytest.raises(settings.SettingsError, match="COMMUNITY agent's"):
+        settings.validate(data)
 
 
 @pytest.mark.requirement("LA-REQ-0018")

@@ -1,6 +1,7 @@
 """Shared fixtures: DevRoots made against local repositories that stand in for GitHub's."""
 
 import importlib.util
+import os
 import subprocess
 from pathlib import Path
 
@@ -50,10 +51,19 @@ def redirect_github(remotes: Path, monkeypatch) -> None:
         monkeypatch.delenv(name, raising=False)
 
 
+def template_files() -> dict[str, str]:
+    return {
+        f"devroot-template/{name}": (ROOT / "devroot-template" / name).read_text()
+        for name in ("Makefile", "AGENTS.md", "CLAUDE.md", "policy-council.md")
+    }
+
+
 @pytest.fixture
 def make_devroot(tmp_path, monkeypatch):
-    """Make a DevRoot for `alice`, cloning from local repositories that stand in for GitHub's."""
+    """A DevRoot bootstrapped and configured for `alice`, cloning from local repositories that
+    stand in for GitHub's."""
     devroot = load_devroot()
+    bootstrap = load_script("bootstrap_devroot")
     remotes = tmp_path / "remotes"
     remote(
         remotes,
@@ -61,24 +71,35 @@ def make_devroot(tmp_path, monkeypatch):
         {
             ".policy-council/CORE.md": "# Core\n",
             ".policy-council/alice/ALICE.md": "# Alice\n",
+            **template_files(),
         },
     )
     remote(remotes, "example/alice", {"README.md": "# Alice\n"})
     remote(remotes, "example/alice-private", {"README.md": "# Private\n"})
+    remote(remotes, "example/jefferson", {"PROFILE.md": "# Jefferson\n"})
     redirect_github(remotes, monkeypatch)
+    root = tmp_path / "devroot"
+    root.mkdir()
+    (root / ".env").write_text(
+        "POLICY_FRAMEWORK_URL=https://github.com/example/policy-council\n"
+        "POLICY_AGENT_JEFFERSON_URL=https://github.com/example/jefferson\n"
+    )
+    bootstrap.bootstrap(root, lambda: "claude", dict(os.environ))
 
     def make(*extra: str):
-        root = tmp_path / "devroot"
-        args = ["create", "--agent", "Alice", "--dev-root", str(root)]
+        args = ["configure", "--agent", "Alice", "--tool", "claude"]
         args += ["--public", "https://github.com/example/alice"]
         args += ["--private", "https://github.com/example/alice-private"]
-        args += ["--framework", "https://github.com/example/policy-council"]
         args += ["--app-id", "321", "--installation-id", "654"]
         args += ["--login", "example-alice[bot]", "--user-id", "987", *extra]
-        options = devroot.complete(devroot.parser().parse_args(args), interactive=False)
-        return root, devroot.create(options)
+        environ = dict(os.environ)
+        options, notes = devroot.complete(
+            root, devroot.parser().parse_args(args), environ
+        )
+        return root, notes + devroot.configure(root, options, environ)
 
     make.devroot = devroot
+    make.root = root
     return make
 
 
@@ -87,10 +108,7 @@ def bootstrap(tmp_path, monkeypatch):
     """The bootstrap script, with stand-ins for policy-council (on `main`; on a `work`
     branch; and without a template) and for Jefferson's public repository."""
     module = load_script("bootstrap_devroot")
-    template = {
-        f"devroot-template/{name}": (ROOT / "devroot-template" / name).read_text()
-        for name in ("Makefile", "AGENTS.md", "CLAUDE.md", "policy-council.md")
-    }
+    template = template_files()
     remotes = tmp_path / "remotes"
     framework = {".policy-council/CORE.md": "# Core\n", **template}
     remote(remotes, "dylrei/policy-council", framework)

@@ -14,7 +14,8 @@ FILE = "policy-council.yaml"
 # Names a settings file directly, in place of looking upward from the current directory.
 SETTINGS_VARIABLE = "POLICY_COUNCIL_SETTINGS"
 AFFILIATIONS = ("OWNED", "COMMUNITY", "HIRED", "SUPERVISED")
-SUPPORTED_AFFILIATIONS = ("OWNED",)
+SUPPORTED_AFFILIATIONS = ("OWNED", "COMMUNITY")
+COMMUNITY_SUFFIX = "-community"
 APP_KEYS = ("app_id", "installation_id", "login", "user_id", "private_key_path_env")
 FRAMEWORK = "framework"
 VARIABLE = re.compile(r"[A-Z_][A-Z0-9_]*")
@@ -102,6 +103,12 @@ def validate(data: object) -> dict:
         )
         for key, repository in repositories.items():
             _repository(repository, f"agents.{name}.repositories.{key}", apps)
+            # Community agents are read-only (LA-REQ-0017).
+            if agent["affiliation"] == "COMMUNITY" and repository.get("github_app"):
+                raise SettingsError(
+                    f"agents.{name}.repositories.{key} is a COMMUNITY agent's, so it can't "
+                    f"have a github_app"
+                )
     if data.get("primary_agent") not in agents:
         raise SettingsError("primary_agent must name one of the agents")
     _repository(data.get("framework_repository"), "framework_repository", apps)

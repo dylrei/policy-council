@@ -1,16 +1,18 @@
-"""Set up and start a Learning Agent's DevRoot (LA-DES-0010 to LA-DES-0013).
+"""Configure and start a DevRoot's agents (LA-DES-0014 to LA-DES-0021).
 
-Commands:
-- `create`: make a directory a DevRoot. Writes `AGENTS.md`, `CLAUDE.md`, `policy-council.md`,
-  `policy-council.yaml`, `.env.local.example`, `.gitignore` and a `Makefile` from the templates in
-  `.policy-council/devroot/`, then clones the framework, public and private repositories into
-  `repos/`. Existing files and clones are left alone unless `--force` is given for files. Options
-  that aren't given are asked for when run in a terminal.
-- `launch`: start the DevRoot's Primary Agent, from the DevRoot. Run by its `make agent`.
-- `community`: start the Community Jefferson that sets up a DevRoot, from the DevRoot. Run by its
-  `make setup` (LA-DES-0014).
+Run from the DevRoot, through its framework clone. A DevRoot is first bootstrapped with
+policy-council's `make bootstrap-devroot` (`scripts/bootstrap_devroot.py`). Commands:
 
-Needs PyYAML, so it runs in policy-council's environment.
+- `community`: start the Community Jefferson that sets up the DevRoot. Run by `make setup`.
+- `configured`: show the Primary Agent's settings already given in the environment or the
+  DevRoot's `.env` and `.env.local`, which aren't secret, so the Community Jefferson can confirm
+  them with the person (LA-DES-0022).
+- `configure`: run by the Community Jefferson with the person's answers. Writes
+  `policy-council.yaml`, the Primary Agent in `policy-council.md` and `.env.local.example`, then
+  clones the Primary Agent's repositories into `repos/primary/` with its GitHub App.
+- `launch`: start the Primary Agent. Run by `make agent`.
+
+Needs PyYAML and python-dotenv, so it runs in the framework's environment.
 """
 
 from __future__ import annotations
@@ -22,20 +24,20 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from string import Template
 
 ROOT = Path(__file__).resolve().parent.parent
-TEMPLATES = ROOT / ".policy-council" / "devroot"
-DEFAULT_FRAMEWORK = "https://github.com/dylrei/policy-council"
 PRIMARY = re.compile(r"^Primary Agent:\s*`?([A-Za-z0-9]+)`?\s*$", re.MULTILINE)
+NO_PRIMARY = re.compile(
+    r"^No Primary Agent has been chosen yet\..*?(?:\n\n|\Z)", re.MULTILINE | re.DOTALL
+)
 TOOLS = ("claude", "vibe")
-# Template file, and the name it's written under in the DevRoot.
-FILES = {
-    "AGENTS.md": "AGENTS.md",
-    "CLAUDE.md": "CLAUDE.md",
-    "policy-council.md": "policy-council.md",
-    "Makefile": "Makefile",
-    "gitignore": ".gitignore",
+ENV_FILES = (".env", ".env.local")
+COMMUNITY_AGENT = "jefferson"
+# The Primary Agent's settings that may be given in the environment (LA-DES-0017), and the
+# option each fills in.
+PRIMARY_VARIABLES = {
+    "POLICY_AGENT_PRIMARY_PUBLIC_URL": "public",
+    "POLICY_AGENT_PRIMARY_PRIVATE_URL": "private",
 }
 
 
@@ -59,22 +61,42 @@ def key_variable(app: str) -> str:
     return re.sub(r"[^A-Z0-9]+", "_", app.upper()) + "_GITHUB_APP_KEY"
 
 
-def build_settings(options: argparse.Namespace) -> dict:
+def origin(clone: Path) -> str:
+    result = subprocess.run(
+        ["git", "-C", str(clone), "config", "--get", "remote.origin.url"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"{clone} isn't a clone; was this DevRoot bootstrapped?")
+    return result.stdout.strip()
+
+
+def build_settings(root: Path, options: argparse.Namespace) -> dict:
     """The DevRoot's `policy-council.yaml`, as data; validated before it's written."""
     owner = settings.slug(options.public).split("/")[0]
     app = app_name(owner, options.agent)
+    agents = {
+        options.agent: {
+            "affiliation": "OWNED",
+            "repositories": {
+                "public": {"url": options.public, "github_app": app},
+                "private": {"url": options.private, "github_app": app},
+            },
+        }
+    }
+    community = root / "repos" / "community"
+    for clone in sorted(community.iterdir()) if community.is_dir() else []:
+        # Community agents are read-only, and keyed apart from owned ones (LA-DES-0019).
+        agents[clone.name + settings.COMMUNITY_SUFFIX] = {
+            "affiliation": "COMMUNITY",
+            "repositories": {"public": {"url": origin(clone)}},
+        }
     data = {
-        "agents": {
-            options.agent: {
-                "affiliation": "OWNED",
-                "repositories": {
-                    "public": {"url": options.public, "github_app": app},
-                    "private": {"url": options.private, "github_app": app},
-                },
-            }
-        },
+        "agents": agents,
         "primary_agent": options.agent,
-        "framework_repository": {"url": options.framework},
+        "framework_repository": {"url": origin(root / "repos" / "framework")},
         "github_apps": {
             app: {
                 "app_id": int(options.app_id),
@@ -88,7 +110,7 @@ def build_settings(options: argparse.Namespace) -> dict:
     return settings.validate(data)
 
 
-def env_example(data: dict) -> str:
+def env_example(data: dict, tool: str) -> str:
     """`.env.local.example`: every variable the settings name, and the local defaults."""
     lines = [
         "# Copy to .env.local and fill in. .env.local is never committed (LA-REQ-0007).",
@@ -97,28 +119,37 @@ def env_example(data: dict) -> str:
     for name, app in data["github_apps"].items():
         lines.append(f"# {name}: the GitHub App's private key")
         lines.append(f"{app['private_key_path_env']}=")
-    lines += ["# The tool `make agent` starts: claude or vibe.", "TOOL=claude"]
+    lines += ["# The tool `make agent` starts: claude or vibe.", f"TOOL={tool}"]
     return "\n".join(lines) + "\n"
 
 
-def write(path: Path, text: str, force: bool) -> str:
-    if path.exists() and not force:
-        return f"kept {path.name} (exists)"
-    path.write_text(text, encoding="utf-8")
-    return f"wrote {path.name}"
+def env_files(root: Path) -> dict[str, str]:
+    """The values set in the DevRoot's `.env` and `.env.local`, `.env.local` winning
+    (LA-DES-0016). Read by scripts only, never into a conversation."""
+    from dotenv import dotenv_values
 
-
-def read_env_file(path: Path) -> dict[str, str]:
-    """Plain KEY=value lines from a file like `.env.local`."""
-    if not path.is_file():
-        return {}
-    values = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            key, value = line.split("=", 1)
-            values[key.strip()] = value.strip().strip("'\"")
+    values: dict[str, str] = {}
+    for name in ENV_FILES:
+        path = root / name
+        if path.is_file():
+            values.update({k: v for k, v in dotenv_values(path).items() if v})
     return values
+
+
+def configured(root: Path, environ: dict[str, str]) -> dict[str, str]:
+    """The Primary Agent's settings already given, which aren't secret (LA-DES-0022)."""
+    values = {**env_files(root), **{k: v for k, v in environ.items() if v}}
+    return {name: values[name] for name in PRIMARY_VARIABLES if values.get(name)}
+
+
+def name_primary_agent(text: str, agent: str) -> str:
+    """policy-council.md, naming agent as the Primary Agent (LA-DES-0012)."""
+    line = f"Primary Agent: {agent}\n"
+    if PRIMARY.search(text):
+        return PRIMARY.sub(line.rstrip("\n"), text)
+    if NO_PRIMARY.search(text):
+        return NO_PRIMARY.sub(line + "\n", text, count=1)
+    return text.rstrip("\n") + "\n\n" + line
 
 
 def identity_git_config(framework: Path) -> list[tuple[str, str]]:
@@ -167,50 +198,88 @@ def clone(url: str, target: Path, env: dict[str, str]) -> str:
     return f"cloned {url} into {target}"
 
 
-def create(options: argparse.Namespace) -> list[str]:
-    """Make options.dev_root a DevRoot; returns what was done."""
-    root = Path(options.dev_root).expanduser().resolve()
-    root.mkdir(parents=True, exist_ok=True)
-    data = build_settings(options)
+def configure(
+    root: Path, options: argparse.Namespace, environ: dict[str, str]
+) -> list[str]:
+    """Configure the bootstrapped DevRoot at root for its Primary Agent; returns what was done."""
     import yaml
 
-    values = {
-        "agent": options.agent,
-        "agent_title": options.agent.capitalize(),
-        "framework_url": options.framework,
-    }
+    for name in ("framework", "community"):
+        if not (root / "repos" / name).is_dir():
+            raise RuntimeError(f"no repos/{name}; bootstrap the DevRoot first")
+    data = build_settings(root, options)
     done = []
-    for template, name in FILES.items():
-        text = Template((TEMPLATES / template).read_text(encoding="utf-8"))
-        done.append(write(root / name, text.safe_substitute(values), options.force))
     header = "# Settings for this council's scripts. Never secrets, only their variables' names.\n"
-    text = header + yaml.safe_dump(data, sort_keys=False)
-    done.append(write(root / settings.FILE, text, options.force))
-    done.append(write(root / ".env.local.example", env_example(data), options.force))
+    (root / settings.FILE).write_text(
+        header + yaml.safe_dump(data, sort_keys=False), encoding="utf-8"
+    )
+    done.append(f"wrote {settings.FILE}")
+    md = root / "policy-council.md"
+    md.write_text(
+        name_primary_agent(md.read_text(encoding="utf-8"), options.agent),
+        encoding="utf-8",
+    )
+    done.append(f"named {options.agent} as Primary Agent in policy-council.md")
+    (root / ".env.local.example").write_text(
+        env_example(data, options.tool), encoding="utf-8"
+    )
+    done.append("wrote .env.local.example")
 
-    repos = root / "repos"
-    public_env = {key: value for key, value in os.environ.items()}
-    done.append(clone(options.framework, repos / "framework", public_env))
-    done.append(clone(options.public, repos / "public", public_env))
-    # The private repository needs the agent's app: its key path comes from .env.local.
-    private_env = {
-        **os.environ,
-        **read_env_file(root / ".env.local"),
+    # The Primary Agent's repositories are cloned with its app; the key's path comes from the
+    # DevRoot's env files. Only this script and git see the key and the tokens.
+    env = {
+        **env_files(root),
+        **environ,
         "POLICY_COUNCIL_AGENT": options.agent,
         settings.SETTINGS_VARIABLE: str(root / settings.FILE),
     }
-    private_env = git_config_env(identity_git_config(repos / "framework"), private_env)
+    env = git_config_env(identity_git_config(root / "repos" / "framework"), env)
+    primary = root / "repos" / "primary"
     try:
-        done.append(clone(options.private, repos / "private", private_env))
+        for name in ("public", "private"):
+            done.append(clone(getattr(options, name), primary / name, env))
     except RuntimeError as error:
         variables = ", ".join(
             app["private_key_path_env"] for app in data["github_apps"].values()
         )
         raise RuntimeError(
-            f"{error}\nThe other files and clones are in place. Check that the app is installed on "
-            f"the private repository and that .env.local sets {variables}, then run this again."
+            f"{error}\nThe settings are written. Check that the app is installed on both "
+            f"repositories and that .env.local sets {variables}, then run this again."
         ) from error
     return done
+
+
+def complete(
+    root: Path, options: argparse.Namespace, environ: dict[str, str]
+) -> tuple[argparse.Namespace, list[str]]:
+    """Fill in what the person didn't give, and say where it came from. What the person gives
+    prevails over the environment (LA-DES-0022); the URLs have no defaults (LA-REQ-0016)."""
+    notes = []
+    options.agent = (options.agent or "").lower()
+    for variable, value in configured(root, environ).items():
+        name = PRIMARY_VARIABLES[variable]
+        if not getattr(options, name):
+            setattr(options, name, value)
+            notes.append(f"{name} URL from {variable}: {value}")
+    if options.agent:
+        known = existing_identity(root, options.agent)
+        for name, key in (
+            ("app_id", "GITHUB_APP_ID"),
+            ("installation_id", "GITHUB_APP_INSTALLATION_ID"),
+            ("login", "GITHUB_APP_LOGIN"),
+            ("user_id", "GITHUB_APP_USER_ID"),
+        ):
+            if not getattr(options, name) and known.get(key):
+                setattr(options, name, known[key])
+                notes.append(
+                    f"{name} from the framework's {options.agent}/github-app.env"
+                )
+    missing = [name for name, _ in QUESTIONS if not getattr(options, name)]
+    if missing:
+        raise RuntimeError(
+            "missing " + ", ".join(f"--{name.replace('_', '-')}" for name in missing)
+        )
+    return options, notes
 
 
 # --- launch -------------------------------------------------------------------------------
@@ -235,21 +304,23 @@ def primary_agent(root: Path, data: dict) -> tuple[str, list[str]]:
 
 def profile(root: Path, agent: str) -> Path:
     """The agent's profile: from its public repository once it's there, else from the framework."""
-    public = root / "repos" / "public" / "PROFILE.md"
+    public = root / "repos" / "primary" / "public" / "PROFILE.md"
     if public.is_file():
         return public
     folder = root / "repos" / "framework" / ".policy-council" / agent
     for path in sorted(folder.glob("*.md")) if folder.is_dir() else []:
         if path.stem.lower() == agent:
             return path
-    raise RuntimeError(f"no profile for {agent} in repos/public or repos/framework")
+    raise RuntimeError(
+        f"no profile for {agent} in repos/primary/public or repos/framework"
+    )
 
 
 def launch_environment(
     root: Path, agent: str, data: dict, environ: dict
 ) -> dict[str, str]:
     """The session's environment: the agent's GitHub identity, and the DevRoot's settings."""
-    env = {**environ, **read_env_file(root / ".env.local")}
+    env = {**env_files(root), **environ}
     env["POLICY_COUNCIL_AGENT"] = agent
     env[settings.SETTINGS_VARIABLE] = str(root / settings.FILE)
     apps = [
@@ -352,75 +423,66 @@ def launch(options: argparse.Namespace) -> int:
 # --- command line -------------------------------------------------------------------------
 
 
-def existing_identity(agent: str) -> dict[str, str]:
-    """An agent's app identifiers from policy-council's own `github-app.env`, as defaults."""
-    path = ROOT / ".policy-council" / agent / "github-app.env"
-    return read_env_file(path)
+def existing_identity(root: Path, agent: str) -> dict[str, str]:
+    """An agent's app identifiers from the framework's `github-app.env`, if it has one."""
+    from dotenv import dotenv_values
+
+    path = root / "repos" / "framework" / ".policy-council" / agent / "github-app.env"
+    return {k: v for k, v in dotenv_values(path).items() if v} if path.is_file() else {}
 
 
 QUESTIONS = (
-    ("agent", "Agent's name"),
-    ("public", "Public repository URL"),
-    ("private", "Private repository URL"),
-    ("dev_root", "DevRoot directory (DEV_ROOT)"),
-    ("framework", "Framework repository URL"),
-    ("app_id", "GitHub App ID"),
-    ("installation_id", "GitHub App installation ID"),
-    ("login", "GitHub App's bot login"),
-    ("user_id", "GitHub App's bot user ID"),
+    ("agent", "the Primary Agent's name"),
+    ("public", "the Primary Agent's public repository URL"),
+    ("private", "the Primary Agent's private repository URL"),
+    ("app_id", "its GitHub App's ID"),
+    ("installation_id", "the app's installation ID"),
+    ("login", "the app's bot login"),
+    ("user_id", "the app's bot user ID"),
+    ("tool", "the tool for the Primary Agent's sessions: claude or vibe"),
 )
-
-
-def complete(options: argparse.Namespace, interactive: bool) -> argparse.Namespace:
-    """Fill in defaults, and ask for what's still missing when run in a terminal."""
-    if options.agent:
-        options.agent = options.agent.lower()
-        known = existing_identity(options.agent)
-        options.app_id = options.app_id or known.get("GITHUB_APP_ID")
-        options.installation_id = options.installation_id or known.get(
-            "GITHUB_APP_INSTALLATION_ID"
-        )
-        options.login = options.login or known.get("GITHUB_APP_LOGIN")
-        options.user_id = options.user_id or known.get("GITHUB_APP_USER_ID")
-    options.framework = options.framework or DEFAULT_FRAMEWORK
-    for name, question in QUESTIONS:
-        if not getattr(options, name):
-            if not interactive:
-                raise RuntimeError(f"missing --{name.replace('_', '-')}")
-            setattr(options, name, input(f"{question}: ").strip())
-            if name == "agent":
-                return complete(options, interactive)
-    return options
 
 
 def parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="devroot.py")
     commands = parser.add_subparsers(dest="command", required=True)
-    create_parser = commands.add_parser("create", help="make a directory a DevRoot")
-    for name, question in QUESTIONS:
-        create_parser.add_argument(f"--{name.replace('_', '-')}", help=question)
-    create_parser.add_argument(
-        "--force", action="store_true", help="overwrite existing files"
-    )
-    launch_parser = commands.add_parser("launch", help="start the Primary Agent")
-    launch_parser.add_argument("--tool", choices=TOOLS)
     community_parser = commands.add_parser(
-        "community", help="start the Community Jefferson that sets up a DevRoot"
+        "community", help="start the Community Jefferson that sets up the DevRoot"
     )
     community_parser.add_argument("--tool", choices=TOOLS)
+    commands.add_parser(
+        "configured", help="show the Primary Agent's settings already given"
+    )
+    configure_parser = commands.add_parser(
+        "configure", help="configure the DevRoot for its Primary Agent"
+    )
+    for name, help_text in QUESTIONS:
+        kwargs = {"choices": TOOLS} if name == "tool" else {}
+        configure_parser.add_argument(
+            f"--{name.replace('_', '-')}", help=help_text, **kwargs
+        )
+    launch_parser = commands.add_parser("launch", help="start the Primary Agent")
+    launch_parser.add_argument("--tool", choices=TOOLS)
     return parser
 
 
 def main(argv: list[str]) -> int:
     options = parser().parse_args(argv)
+    root = Path.cwd().resolve()
+    environ = dict(os.environ)
     try:
-        if options.command == "create":
-            options = complete(options, sys.stdin.isatty())
-            for line in create(options):
-                print(f"devroot: {line}")
-            return 0
         if options.command == "community":
             return community(options)
+        if options.command == "configured":
+            values = configured(root, environ)
+            for name in PRIMARY_VARIABLES:
+                print(f"{name}={values.get(name, '')}")
+            return 0
+        if options.command == "configure":
+            options, notes = complete(root, options, environ)
+            for line in notes + configure(root, options, environ):
+                print(f"devroot: {line}")
+            return 0
         return launch(options)
     except (RuntimeError, OSError, subprocess.CalledProcessError) as error:
         print(f"devroot: {error}", file=sys.stderr)

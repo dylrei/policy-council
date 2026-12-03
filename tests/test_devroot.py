@@ -1,27 +1,23 @@
-"""Tests for `scripts/devroot.py`: making and starting a DevRoot (LA-DES-0010 to LA-DES-0013)."""
+"""Tests for `scripts/devroot.py`: configuring a bootstrapped DevRoot and starting its agents
+(LA-DES-0014 to LA-DES-0022)."""
 
 import pytest
 import yaml
 
 
-def test_create_writes_the_devroots_files_and_settings(make_devroot):
-    root, _ = make_devroot()
-    for name in (
-        "AGENTS.md",
-        "CLAUDE.md",
-        "policy-council.md",
-        "Makefile",
-        ".gitignore",
-    ):
-        assert (root / name).is_file(), name
-        assert "${" not in (root / name).read_text(encoding="utf-8"), name
+def test_configure_writes_the_settings_and_names_the_primary_agent(make_devroot):
+    root, done = make_devroot()
     data = yaml.safe_load((root / "policy-council.yaml").read_text(encoding="utf-8"))
     assert data["primary_agent"] == "alice"
     assert data["agents"]["alice"]["affiliation"] == "OWNED"
-    repositories = data["agents"]["alice"]["repositories"]
-    assert repositories["private"] == {
+    assert data["agents"]["alice"]["repositories"]["private"] == {
         "url": "https://github.com/example/alice-private",
         "github_app": "example-alice",
+    }
+    # The Community Jefferson is listed read-only, keyed apart from any owned Jefferson.
+    assert data["agents"]["jefferson-community"] == {
+        "affiliation": "COMMUNITY",
+        "repositories": {"public": {"url": "https://github.com/example/jefferson"}},
     }
     assert data["framework_repository"] == {
         "url": "https://github.com/example/policy-council"
@@ -29,26 +25,60 @@ def test_create_writes_the_devroots_files_and_settings(make_devroot):
     app = data["github_apps"]["example-alice"]
     assert app["private_key_path_env"] == "EXAMPLE_ALICE_GITHUB_APP_KEY"
     assert (app["app_id"], app["installation_id"], app["user_id"]) == (321, 654, 987)
-    assert "uv run --quiet --project $(FRAMEWORK)" in (root / "Makefile").read_text()
-    assert (root / "CLAUDE.md").read_text() == "@AGENTS.md\n"
+    md = (root / "policy-council.md").read_text(encoding="utf-8")
+    assert "Primary Agent: alice\n" in md
+    assert "No Primary Agent has been chosen yet" not in md
+    example = (root / ".env.local.example").read_text(encoding="utf-8")
+    assert "EXAMPLE_ALICE_GITHUB_APP_KEY=\n" in example
+    assert "TOOL=claude\n" in example
+    assert any("repos/primary/private" in line for line in done)
 
 
-def test_create_keeps_what_exists_unless_forced(make_devroot):
+def test_configuring_again_replaces_the_settings_and_keeps_the_clones(make_devroot):
     root, _ = make_devroot()
-    (root / "AGENTS.md").write_text("mine\n", encoding="utf-8")
-    _, done = make_devroot()
-    assert (root / "AGENTS.md").read_text() == "mine\n"
-    assert "kept AGENTS.md (exists)" in done
-    assert any(line.startswith("kept ") and "repos/private" in line for line in done)
-    make_devroot("--force")
-    assert (root / "AGENTS.md").read_text() != "mine\n"
+    root, done = make_devroot("--tool", "vibe")
+    md = (root / "policy-council.md").read_text(encoding="utf-8")
+    assert md.count("Primary Agent: alice") == 1
+    assert "TOOL=vibe" in (root / ".env.local.example").read_text()
+    assert any(
+        line.startswith("kept ") and "repos/primary/public" in line for line in done
+    )
 
 
-def test_missing_answers_are_errors_when_not_interactive(make_devroot):
-    devroot = make_devroot.devroot
-    options = devroot.parser().parse_args(["create", "--agent", "nobody"])
-    with pytest.raises(RuntimeError, match="missing --public"):
-        devroot.complete(options, interactive=False)
+def test_the_person_confirms_settings_already_given(make_devroot, monkeypatch):
+    devroot, root = make_devroot.devroot, make_devroot.root
+    assert devroot.configured(root, {}) == {}
+    (root / ".env.local").write_text(
+        "POLICY_AGENT_PRIMARY_PUBLIC_URL=https://github.com/example/alice\n"
+        "EXAMPLE_ALICE_GITHUB_APP_KEY=/keys/alice.pem\n"
+    )
+    # Only the Primary Agent's settings are shown, never other values from the env files.
+    assert devroot.configured(root, {}) == {
+        "POLICY_AGENT_PRIMARY_PUBLIC_URL": "https://github.com/example/alice"
+    }
+    # A setting the person doesn't give is taken from the environment, and said so...
+    options = devroot.parser().parse_args(
+        ["configure", "--agent", "alice", "--private", "https://github.com/example/p"]
+        + [
+            "--app-id",
+            "1",
+            "--installation-id",
+            "2",
+            "--login",
+            "a[bot]",
+            "--user-id",
+            "3",
+        ]
+        + ["--tool", "claude"]
+    )
+    options, notes = devroot.complete(root, options, {})
+    assert options.public == "https://github.com/example/alice"
+    assert "POLICY_AGENT_PRIMARY_PUBLIC_URL" in notes[0]
+    # ...and one the person gives prevails over it (LA-DES-0022).
+    options.public = "https://github.com/example/other"
+    options, notes = devroot.complete(root, options, {})
+    assert options.public == "https://github.com/example/other"
+    assert notes == []
 
 
 def test_launch_starts_the_primary_agent_with_its_identity(make_devroot, monkeypatch):
@@ -75,11 +105,6 @@ def test_launch_starts_the_primary_agent_with_its_identity(make_devroot, monkeyp
     }
     assert ("credential.https://github.com.useHttpPath", "true") in pairs
     assert ("credential.https://github.com.helper", "") in pairs
-    assert any(
-        key == "credential.https://github.com.helper"
-        and "uv run --quiet --project" in value
-        for key, value in pairs
-    )
     command = devroot.launch_command(root, "alice", "claude", env)
     assert command[:3] == ["claude", "--permission-mode", "acceptEdits"]
     assert command[-1] == "# Core\n\n# Alice\n"
@@ -91,5 +116,12 @@ def test_the_profile_moves_to_the_public_repository_once_it_has_one(make_devroot
     devroot = make_devroot.devroot
     framework_profile = root / "repos/framework/.policy-council/alice/ALICE.md"
     assert devroot.profile(root, "alice") == framework_profile
-    (root / "repos/public/PROFILE.md").write_text("# Alice, in public\n")
-    assert devroot.profile(root, "alice") == root / "repos/public/PROFILE.md"
+    (root / "repos/primary/public/PROFILE.md").write_text("# Alice, in public\n")
+    assert devroot.profile(root, "alice") == root / "repos/primary/public/PROFILE.md"
+
+
+def test_configuring_before_bootstrapping_is_an_error(make_devroot, tmp_path):
+    devroot = make_devroot.devroot
+    options = devroot.parser().parse_args(["configure"])
+    with pytest.raises(RuntimeError, match="bootstrap the DevRoot first"):
+        devroot.configure(tmp_path / "elsewhere", options, {})

@@ -51,7 +51,7 @@ class BootstrapError(RuntimeError):
 def origin_url(directory: Path) -> str:
     """The `origin` URL of the working copy at directory, or "" if there isn't one."""
     result = subprocess.run(
-        ["git", "-C", str(directory), "remote", "get-url", "origin"],
+        ["git", "-C", str(directory), "config", "--get", "remote.origin.url"],
         capture_output=True,
         text=True,
         check=False,
