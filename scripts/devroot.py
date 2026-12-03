@@ -7,6 +7,8 @@ Commands:
   `repos/`. Existing files and clones are left alone unless `--force` is given for files. Options
   that aren't given are asked for when run in a terminal.
 - `launch`: start the DevRoot's Primary Agent, from the DevRoot. Run by its `make agent`.
+- `community`: start the Community Jefferson that sets up a DevRoot, from the DevRoot. Run by its
+  `make setup` (LA-DES-0014).
 
 Needs PyYAML, so it runs in policy-council's environment.
 """
@@ -284,6 +286,49 @@ def launch_command(root: Path, agent: str, tool: str, env: dict[str, str]) -> li
     return command + ["--append-system-prompt", prompt]
 
 
+def community_command(root: Path, tool: str, agent: str = "jefferson") -> list[str]:
+    """The command that starts a Community agent, e.g. the Community Jefferson that sets up a
+    DevRoot (LA-DES-0014): the framework's core and the profile from its public repository."""
+    if tool == "vibe":
+        # Mistral Vibe has no documented option for adding to its system prompt yet.
+        return ["vibe", "--trust", "--agent", "accept-edits"]
+    profile_path = root / "repos" / "community" / agent / "PROFILE.md"
+    if not profile_path.is_file():
+        raise RuntimeError(
+            f"no profile for the community {agent}: repos/community/{agent}/PROFILE.md is missing"
+        )
+    core = root / "repos" / "framework" / ".policy-council" / "CORE.md"
+    prompt = "\n".join(
+        path.read_text(encoding="utf-8") for path in (core, profile_path)
+    )
+    return [
+        "claude",
+        "--permission-mode",
+        "acceptEdits",
+        "--append-system-prompt",
+        prompt,
+    ]
+
+
+def community_environment(
+    environ: dict[str, str], agent: str = "jefferson"
+) -> dict[str, str]:
+    """A Community agent is read-only (LA-DES-0019): it has no GitHub identity, and doesn't use
+    the person's credentials or `gh` login."""
+    env = git_config_env([("credential.https://github.com.helper", "")], environ)
+    env["POLICY_COUNCIL_AGENT"] = agent
+    env["GH_TOKEN"] = "community-agents-are-read-only"
+    return env
+
+
+def community(options: argparse.Namespace) -> int:
+    root = Path.cwd().resolve()
+    tool = options.tool or "claude"
+    command = community_command(root, tool)
+    os.execvpe(command[0], command, community_environment(dict(os.environ)))
+    return 0  # not reached
+
+
 def launch(options: argparse.Namespace) -> int:
     root = Path.cwd().resolve()
     path = root / settings.FILE
@@ -359,6 +404,10 @@ def parser() -> argparse.ArgumentParser:
     )
     launch_parser = commands.add_parser("launch", help="start the Primary Agent")
     launch_parser.add_argument("--tool", choices=TOOLS)
+    community_parser = commands.add_parser(
+        "community", help="start the Community Jefferson that sets up a DevRoot"
+    )
+    community_parser.add_argument("--tool", choices=TOOLS)
     return parser
 
 
@@ -370,6 +419,8 @@ def main(argv: list[str]) -> int:
             for line in create(options):
                 print(f"devroot: {line}")
             return 0
+        if options.command == "community":
+            return community(options)
         return launch(options)
     except (RuntimeError, OSError, subprocess.CalledProcessError) as error:
         print(f"devroot: {error}", file=sys.stderr)

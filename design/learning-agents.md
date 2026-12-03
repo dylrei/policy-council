@@ -233,9 +233,11 @@ starting the Community Jefferson itself.
 
 ### LA-DES-0015. Only an empty directory becomes a DevRoot
 
-A directory can become a DevRoot only if it's empty, apart from any of `.env`, `.env.local` and the
-operating system's metadata files, such as `.DS_Store`. Anything else makes it ineligible, so
-setting up a DevRoot never overwrites or mixes with existing work. Basis: LA-REQ-0014;
+A directory can become a DevRoot only if it already exists and is empty, apart from any of `.env`,
+`.env.local` and the operating system's metadata files, such as `.DS_Store`. Anything else makes it
+ineligible, so setting up a DevRoot never overwrites or mixes with existing work. The bootstrap
+never makes the directory: a path that doesn't exist is an error, which also catches a mistyped
+one. Basis: LA-REQ-0014;
 `design/artifacts/learning-agents/BUILD-PROCESS.md`.
 
 ### LA-DES-0016. The bootstrap's settings come from the DevRoot's `.env` and `.env.local`

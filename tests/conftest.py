@@ -1,4 +1,4 @@
-"""Shared fixtures: a DevRoot made by `scripts/devroot.py` against local stand-in repositories."""
+"""Shared fixtures: DevRoots made against local repositories that stand in for GitHub's."""
 
 import importlib.util
 import subprocess
@@ -9,28 +9,45 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def load_devroot():
-    spec = importlib.util.spec_from_file_location(
-        "devroot", ROOT / "scripts" / "devroot.py"
-    )
+def load_script(name: str):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-def remote(base: Path, slug: str, files: dict[str, str]) -> None:
-    """A bare repository at base/<slug>.git with one commit holding files."""
+def load_devroot():
+    return load_script("devroot")
+
+
+def remote(base: Path, slug: str, files: dict[str, str], branch: str = "main") -> None:
+    """A bare repository at base/<slug>.git with one commit holding files, on branch."""
     work = base / "work" / slug
     work.mkdir(parents=True)
     for name, text in files.items():
         (work / name).parent.mkdir(parents=True, exist_ok=True)
         (work / name).write_text(text, encoding="utf-8")
     env = ("-c", "user.name=Test", "-c", "user.email=test@example.com")
-    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=work, check=True)
+    subprocess.run(["git", "init", "-q", "-b", branch], cwd=work, check=True)
     subprocess.run(["git", "add", "-A"], cwd=work, check=True)
     subprocess.run(["git", *env, "commit", "-q", "-m", "One"], cwd=work, check=True)
     bare = base / f"{slug}.git"
     subprocess.run(["git", "clone", "-q", "--bare", str(work), str(bare)], check=True)
+
+
+def redirect_github(remotes: Path, monkeypatch) -> None:
+    """Fetch every https://github.com/ address from the stand-ins in remotes instead."""
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", f"url.file://{remotes}/.insteadOf")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "https://github.com/")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")
+    monkeypatch.delenv("POLICY_COUNCIL_SETTINGS", raising=False)
+    for name in (
+        "POLICY_FRAMEWORK_URL",
+        "POLICY_FRAMEWORK_BRANCH",
+        "POLICY_AGENT_JEFFERSON_URL",
+    ):
+        monkeypatch.delenv(name, raising=False)
 
 
 @pytest.fixture
@@ -48,12 +65,7 @@ def make_devroot(tmp_path, monkeypatch):
     )
     remote(remotes, "example/alice", {"README.md": "# Alice\n"})
     remote(remotes, "example/alice-private", {"README.md": "# Private\n"})
-    # Every https://github.com/ address is fetched from the stand-ins instead.
-    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
-    monkeypatch.setenv("GIT_CONFIG_KEY_0", f"url.file://{remotes}/.insteadOf")
-    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "https://github.com/")
-    monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")
-    monkeypatch.delenv("POLICY_COUNCIL_SETTINGS", raising=False)
+    redirect_github(remotes, monkeypatch)
 
     def make(*extra: str):
         root = tmp_path / "devroot"
@@ -68,3 +80,23 @@ def make_devroot(tmp_path, monkeypatch):
 
     make.devroot = devroot
     return make
+
+
+@pytest.fixture
+def bootstrap(tmp_path, monkeypatch):
+    """The bootstrap script, with stand-ins for policy-council (on `main`; on a `work`
+    branch; and without a template) and for Jefferson's public repository."""
+    module = load_script("bootstrap_devroot")
+    template = {
+        f"devroot-template/{name}": (ROOT / "devroot-template" / name).read_text()
+        for name in ("Makefile", "AGENTS.md", "CLAUDE.md", "policy-council.md")
+    }
+    remotes = tmp_path / "remotes"
+    framework = {".policy-council/CORE.md": "# Core\n", **template}
+    remote(remotes, "dylrei/policy-council", framework)
+    remote(remotes, "example/bare-framework", {"README.md": "# No template\n"})
+    remote(remotes, "example/branched", framework, branch="work")
+    remote(remotes, "dylrei/jefferson", {"PROFILE.md": "# Jefferson\n"})
+    redirect_github(remotes, monkeypatch)
+    module.remotes = remotes
+    return module

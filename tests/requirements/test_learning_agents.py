@@ -195,30 +195,82 @@ def test_la_req_0010_each_token_covers_one_listed_repository(tmp_path, monkeypat
 
 
 @pytest.mark.requirement("LA-REQ-0013")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
-def test_la_req_0013_the_bootstrap_runs_only_from_a_policy_council_working_copy():
-    raise NotImplementedError(
-        "check that the bootstrap refuses to run from a working copy whose origin URL doesn't "
-        "contain policy-council, and runs from one that does (plan step 2i)"
+def test_la_req_0013_the_bootstrap_runs_only_from_a_policy_council_working_copy(
+    bootstrap, tmp_path
+):
+    def working_copy(name, url):
+        path = tmp_path / name
+        subprocess.run(["git", "init", "-q", str(path)], check=True)
+        if url:
+            subprocess.run(
+                ["git", "-C", str(path), "remote", "add", "origin", url], check=True
+            )
+        return path
+
+    bootstrap.check_working_copy(
+        working_copy("pc", "https://github.com/someone/policy-council.git")
     )
+    for name, url in (("other", "https://github.com/someone/other"), ("none", "")):
+        with pytest.raises(
+            bootstrap.BootstrapError, match="working copy of policy-council"
+        ):
+            bootstrap.check_working_copy(working_copy(name, url))
+    with pytest.raises(bootstrap.BootstrapError):
+        bootstrap.check_working_copy(tmp_path)  # not a working copy at all
 
 
 @pytest.mark.requirement("LA-REQ-0014")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
-def test_la_req_0014_the_bootstrap_refuses_a_directory_that_isnt_empty():
-    raise NotImplementedError(
-        "check that the bootstrap accepts a DEV_ROOT holding only .env, .env.local and "
-        ".DS_Store, and refuses one holding any other file or folder (plan step 2i)"
-    )
+def test_la_req_0014_the_bootstrap_refuses_a_directory_that_isnt_empty(
+    bootstrap, tmp_path
+):
+    dev_root = tmp_path / "devroot"
+    with pytest.raises(bootstrap.BootstrapError, match="doesn't exist"):
+        bootstrap.check_eligible(dev_root)
+    dev_root.mkdir()
+    for name in (".env", ".env.local", ".DS_Store", "._x", "Thumbs.db"):
+        (dev_root / name).write_text("")
+    bootstrap.check_eligible(dev_root)
+    for name, make in (
+        ("notes.txt", "write_text"),
+        ("repos", "mkdir"),
+        (".git", "mkdir"),
+    ):
+        path = dev_root / name
+        getattr(path, make)(*([""] if make == "write_text" else []))
+        with pytest.raises(bootstrap.BootstrapError, match=f"holds: {name}"):
+            bootstrap.check_eligible(dev_root)
+        path.unlink() if path.is_file() else path.rmdir()
+    with pytest.raises(bootstrap.BootstrapError, match="isn't empty"):
+        (dev_root / "x").write_text("")
+        bootstrap.bootstrap(dev_root, lambda: "claude", {})
 
 
 @pytest.mark.requirement("LA-REQ-0015")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
-def test_la_req_0015_the_bootstraps_settings_and_their_precedence():
-    raise NotImplementedError(
-        "check that the environment overrides .env.local, which overrides .env, both read from "
-        "DEV_ROOT only, and that unset settings take LA-DES-0016's defaults (plan step 2i)"
+def test_la_req_0015_the_bootstraps_settings_and_their_precedence(bootstrap, tmp_path):
+    dev_root = tmp_path / "devroot"
+    dev_root.mkdir()
+    assert bootstrap.read_settings(dev_root, {}) == {
+        "POLICY_FRAMEWORK_URL": "https://github.com/dylrei/policy-council",
+        "POLICY_FRAMEWORK_BRANCH": "main",
+        "POLICY_AGENT_JEFFERSON_URL": "https://github.com/dylrei/jefferson",
+    }
+    (dev_root / ".env").write_text(
+        "POLICY_FRAMEWORK_URL=from-env\nPOLICY_FRAMEWORK_BRANCH=from-env\n"
+        "POLICY_AGENT_JEFFERSON_URL=from-env\n"
     )
+    (dev_root / ".env.local").write_text(
+        "POLICY_FRAMEWORK_BRANCH=from-local\nPOLICY_AGENT_JEFFERSON_URL=from-local\n"
+    )
+    # Files elsewhere, e.g. in the working copy the script runs from, are never read.
+    (tmp_path / ".env.local").write_text("POLICY_FRAMEWORK_URL=from-elsewhere\n")
+    values = bootstrap.read_settings(
+        dev_root, {"POLICY_AGENT_JEFFERSON_URL": "from-shell"}
+    )
+    assert values == {
+        "POLICY_FRAMEWORK_URL": "from-env",
+        "POLICY_FRAMEWORK_BRANCH": "from-local",
+        "POLICY_AGENT_JEFFERSON_URL": "from-shell",
+    }
 
 
 @pytest.mark.requirement("LA-REQ-0016")
