@@ -55,7 +55,7 @@ separately. Steps are taken one at a time, each adopted before it starts.
    with 2a to 2d. What 2a to 2d built is reused where it fits. Setting up a DevRoot has two phases:
    a person runs a bootstrap script from a policy-council working copy, and a Community Jefferson
    it starts then configures the DevRoot for its Primary Agent.
-   - **2g. Record the decisions** in "For Learning Agents", with traced tests (xfail until built):
+   - ✓ **2g. Record the decisions** in "For Learning Agents", with traced tests (xfail until built):
      the two phases; which directories are eligible; `.env` and `.env.local` read from `DEV_ROOT`
      only, `.env.local` overriding `.env` and the shell overriding both, and the defaults for
      `POLICY_FRAMEWORK_URL`, `POLICY_FRAMEWORK_BRANCH` and `POLICY_AGENT_JEFFERSON_URL`; the layout
@@ -68,7 +68,7 @@ separately. Steps are taken one at a time, each adopted before it starts.
      without switching to it; the Community Jefferson's transcripts are named for it.
    - ~~**2h. Jefferson's public repository, first contents.**~~ Dropped: `dylrei/jefferson` stays
      empty until the owner fixes it when it blocks the work.
-   - **2i. The template and the bootstrap script:** `devroot-template/` at the framework's root,
+   - ✓ **2i. The template and the bootstrap script:** `devroot-template/` at the framework's root,
      replacing `.policy-council/devroot/`, and `scripts/bootstrap_devroot.py` behind a target in
      `Makefile.local`, run by a person. It checks that `origin`'s URL contains "policy-council",
      asks for `DEV_ROOT` and checks it's eligible, reads the env files with python-dotenv, clones
@@ -77,20 +77,20 @@ separately. Steps are taken one at a time, each adopted before it starts.
      `DEV_ROOT`, with the framework's `CORE.md` and the profile from `repos/community/jefferson`,
      giving further help on request (LA-DES-0014). The DevRoot's
      `Makefile` holds only targets for installing and using agents.
-   - **2j. What the Community Jefferson configures with:** `scripts/devroot.py` reworked from
+   - ✓ **2j. What the Community Jefferson configures with:** `scripts/devroot.py` reworked from
      `create` into what the configuring session runs with the person's answers (the Primary Agent's
      URLs, the GitHub App's identifiers, and the tool for Primary Agent sessions, asked separately).
      It writes `policy-council.yaml`, the Primary Agent in `policy-council.md` and
      `.env.local.example`, and clones into `repos/primary/`. `make agent` follows the new paths and
      the chosen tool. What's replaced and not reused moves to `_to_delete/`.
-   - **2k. The DevRoot Diagnostic:** agree what "works" means, then build `make diagnose` in the
+   - ✓ **2k. The DevRoot Diagnostic:** agree what "works" means, then build `make diagnose` in the
      DevRoot, which reports pass or fail for each check without pushing or printing secrets.
-   - **2l. Jefferson's DevRoot:** the owner runs the bootstrap for `~/Claude/jefferson/`, the
+   - ✓ **2l. Jefferson's DevRoot:** the owner runs the bootstrap for `~/Claude/jefferson/`, the
      Community Jefferson configures it with Jefferson as Primary Agent, and the owner starts the
      Primary Agent with `make agent` and runs the diagnostic, troubleshooting until it passes.
    - **2m. A DevRoot for a new agent on an unused computer** (placeholder).
 
-   *Done (2g to 2l):* the diagnostic passes in `~/Claude/jefferson/`.
+   *Done (2g to 2l):* the diagnostic passes in `~/Claude/jefferson/`. Met 2026-12-03.
 3. **Configuration.** The rest of the YAML work: a schema for `policy-council.yaml` (agents, kind,
    role, Primary Agent, modes, where each agent keeps its experience) and a Python loader with
    tests.
