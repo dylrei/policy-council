@@ -362,31 +362,100 @@ def test_la_req_0018_the_diagnostic_reports_each_check_without_pushing_or_secret
 
 
 @pytest.mark.requirement("LA-REQ-0021")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
-def test_la_req_0021_advise_mode_changes_nothing():
-    raise NotImplementedError(
-        "check that an agent started in Advise mode is told not to edit, commit, push or run "
-        "commands that change anything, and is denied those tools (plan step 3b)"
-    )
+def test_la_req_0021_advise_mode_changes_nothing(make_devroot):
+    advise = make_devroot.devroot.advise
+    advice = (ROOT / ".policy-council" / "ADVISE.md").read_text(encoding="utf-8")
+    for rule in ("edit files, commit, push", "Advise mode", "transcript"):
+        assert rule in advice
+    command = advise.command("prompt", question="Should we?")
+    allowed = command[
+        command.index("--allowedTools") + 1 : command.index("--disallowedTools")
+    ]
+    denied = command[command.index("--disallowedTools") + 1 : command.index("--print")]
+    # It may read, and write only its transcript; it can't commit, push or use gh.
+    assert set(allowed) == {
+        "Read",
+        "Glob",
+        "Grep",
+        "Edit(./.policy-council/minutes/**)",
+    }
+    for rule in (
+        "Bash(git commit *)",
+        "Bash(git push *)",
+        "Bash(git add *)",
+        "Bash(gh *)",
+    ):
+        assert rule in denied
+    assert "acceptEdits" not in command
+    # In a DevRoot, an advising agent has no GitHub identity.
+    env = make_devroot.devroot.community_environment({}, "yesman")
+    assert env["GIT_CONFIG_VALUE_0"] == "" and env["POLICY_COUNCIL_AGENT"] == "yesman"
 
 
 @pytest.mark.requirement("LA-REQ-0022")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
-def test_la_req_0022_make_advise_starts_the_named_agent_or_the_primary_agent():
-    raise NotImplementedError(
-        "check that make advise starts AGENT, or the Primary Agent if none is named, in Advise "
-        "mode, and that with a question it answers once without waiting (plan step 3b)"
+def test_la_req_0022_make_advise_starts_the_named_agent_or_the_primary_agent(
+    make_devroot, monkeypatch
+):
+    root, _ = make_devroot()
+    devroot = make_devroot.devroot
+    seen = []
+
+    def execvpe(program, argv, env):
+        seen.append((argv, env))
+
+    def run(argv, **kwargs):
+        seen.append((argv, kwargs["env"]))
+        output = '{"result": "Yes.", "session_id": "abc-123"}'
+        return subprocess.CompletedProcess(argv, 0, stdout=output, stderr="")
+
+    monkeypatch.setattr(devroot.advise.os, "execvpe", execvpe)
+    monkeypatch.setattr(devroot.advise.subprocess, "run", run)
+    options = devroot.parser().parse_args(["advise"])
+    devroot.advise_command(root, options, dict(os.environ))
+    argv, env = seen[-1]
+    # No agent named: the Primary Agent, interactively.
+    assert env["POLICY_COUNCIL_AGENT"] == "alice"
+    assert "# Alice" in argv[argv.index("--append-system-prompt") + 1]
+    assert "--print" not in argv
+    # With a question: answered once, without waiting, in the same session when asked.
+    options = devroot.parser().parse_args(
+        ["advise", "--agent", "alice", "--question", "Ok?", "--session", "abc-123"]
     )
+    assert devroot.advise_command(root, options, dict(os.environ)) == 0
+    argv, _ = seen[-1]
+    assert argv[-1] == "Ok?" and "--print" in argv
+    assert argv[argv.index("--resume") + 1] == "abc-123"
+    assert "# Advise mode" in argv[argv.index("--append-system-prompt") + 1]
 
 
 @pytest.mark.requirement("LA-REQ-0023")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
-def test_la_req_0023_local_agents_have_a_path_inside_the_council():
-    raise NotImplementedError(
-        "check that a LOCAL agent with a path and no public repository is accepted, with or "
-        "without a private one, and that a path leading outside the council is refused "
-        "(plan step 3b)"
-    )
+def test_la_req_0023_local_agents_have_a_path_inside_the_council(make_devroot):
+    root, _ = make_devroot()
+    settings = make_devroot.devroot.settings
+    data = settings.load(root / "policy-council.yaml")
+    data["agents"]["helper"] = {
+        "affiliation": "LOCAL",
+        "path": "repos/framework/.policy-council",
+    }
+    settings.validate(data, root)
+    data["agents"]["helper"]["repositories"] = {
+        "private": {"url": "https://github.com/example/helper-private"}
+    }
+    settings.validate(data, root)
+    for bad, match in (
+        ({"path": "../elsewhere"}, "inside the council"),
+        ({"path": "/abs/path"}, "inside the council"),
+        ({"path": None}, "needs a path"),
+        (
+            {"repositories": {"public": {"url": "https://github.com/example/helper"}}},
+            "no public repository",
+        ),
+    ):
+        broken = {**data["agents"]["helper"], **bad}
+        with pytest.raises(settings.SettingsError, match=match):
+            settings.validate(
+                {**data, "agents": {**data["agents"], "helper": broken}}, root
+            )
 
 
 @pytest.mark.requirement("LA-REQ-0024")
