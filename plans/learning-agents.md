@@ -25,7 +25,7 @@ separately. Steps are taken one at a time, each adopted before it starts.
      `dylrei/policy-council`); that `policy-council.yaml` names the environment variables that hold
      secrets, never their values, with `.env.local.example` listing them and an uncommitted
      `.env.local` setting them and local defaults, wherever the YAML file is kept; and how
-     `policy-council.md` designates the Primary Agent, without installing from it (step 6). Add
+     `policy-council.md` designates the Primary Agent, without installing from it (step 7). Add
      requirements with traced tests, and update the open question below.
    - **2b. An identity for several repositories:** `scripts/agent_identity.py` gets a token for the
      repository a push goes to, from those listed in `policy-council.yaml`, and reads the key's path
@@ -88,31 +88,58 @@ separately. Steps are taken one at a time, each adopted before it starts.
    - ✓ **2l. Jefferson's DevRoot:** the owner runs the bootstrap for `~/Claude/jefferson/`, the
      Community Jefferson configures it with Jefferson as Primary Agent, and the owner starts the
      Primary Agent with `make agent` and runs the diagnostic, troubleshooting until it passes.
-   - **2m. A DevRoot for a new agent on an unused computer** (placeholder).
+   - **2m. A DevRoot for a new agent on an unused computer** (placeholder). Deferred 2026-12-03,
+     in favour of step 3.
 
    *Done (2g to 2l):* the diagnostic passes in `~/Claude/jefferson/`. Met 2026-12-03.
-3. **Configuration.** The rest of the YAML work: a schema for `policy-council.yaml` (agents, kind,
+3. **Advise mode, with two test agents.** Added 2026-12-03. Define Advise mode, and add two agents
+   whose Advise behaviour is trivial and predictable, so that Advise mode can be specified and
+   tested and later features have simple examples to test against. Both live in policy-council for
+   now, have no GitHub identity, and join an existing council as extra agents.
+   - **YesMan** always answers affirmatively within four interactions, whatever the question.
+   - **MopeyMarvin** never gives a usable answer, only pessimistic feedback.
+
+   An interaction is one message and its reply, started by a person or by another agent.
+   - **3a. Record the decisions:** what an agent does and doesn't do in Advise mode; that an agent
+     started with `make advise` is in Advise mode, and Build is the default otherwise; a `LOCAL`
+     affiliation for agents defined in the council's scope, which need no repositories; and the two
+     agents' behaviour. Change LA-REQ-0001 to allow starting in Advise mode. Add requirements with
+     traced tests.
+   - **3b. Advise mode and `make advise`:** Advise mode's instructions, and a `make advise` target
+     that starts the agent `AGENT` names in Advise mode, with its profile, or the Primary Agent if
+     none is named, both in the DevRoot template's `Makefile` and in policy-council's
+     `Makefile.local`.
+   - **3c. YesMan and MopeyMarvin:** their profiles in policy-council, and their listing in
+     `~/Claude/jefferson/`.
+   - **3d. Try them:** in `~/Claude/jefferson/`, each agent behaves as specified in Advise mode, and
+     like any agent in Build mode. Once there are good candidate runs for each, verify with a small
+     number of paid runs of the model and record what's observed. Paid runs are never part of the
+     automated tests.
+
+   *Done:* both agents behave as specified when started with `make advise` in
+   `~/Claude/jefferson/`.
+4. **Configuration.** The rest of the YAML work: a schema for `policy-council.yaml` (agents, kind,
    role, Primary Agent, modes, where each agent keeps its experience) and a Python loader with
    tests.
    *Done:* the launch target reads agents from the YAML file instead of from fixed paths.
-4. **Modes.** Instructions for Build and Advise, how an agent enters and leaves each, and how that's
-   recorded in the transcript.
+5. **Modes.** The rest of the work on modes, building on step 3: Build mode's instructions, how an
+   agent enters and leaves each mode within a session, and how that's recorded in the transcript.
    *Done:* the agent always states its mode, and changes are recorded.
-5. **Transcripts in two places.** When an agent commits project work, it also commits the
+6. **Transcripts in two places.** When an agent commits project work, it also commits the
    transcript to its private repository, from a local clone, on an `agent/*` branch with a pull
    request.
    *Done:* demonstrated with a real commit to each repository.
-6. **Single-file install (MVP).** A new directory holding only `policy-council.md`, which points to
+7. **Single-file install (MVP).** A new directory holding only `policy-council.md`, which points to
    the methodology's repository and makes Jefferson the Primary Agent, becomes a working council.
    *Done:* tested in a fresh directory.
-7. **Release.** Tag policy-council `0.2.0`, and give Jefferson its own first version.
+8. **Release.** Tag policy-council `0.2.0`, and give Jefferson its own first version.
 
 ## Open
 
 Where fetched repositories are kept, where settings that differ by computer live, and how an
 agent's private repository is laid out are settled together when the work first needs them, likely
-in step 5 or 6 (`FUTURE.md`). Until another process is adopted, transcripts are kept as they are
-now. Steps 2 and 5 go only as far as they can without that question settled.
+in step 6 or 7 (`FUTURE.md`). Until another process is adopted, transcripts are kept as they are
+now. Steps 2 and 6 go only as far as they can without that question settled.
 
 ## Pull requests
 
@@ -128,3 +155,4 @@ can't continue until a change is merged into `main`. The first is #20, from `age
 - [ ] Step 5
 - [ ] Step 6
 - [ ] Step 7
+- [ ] Step 8

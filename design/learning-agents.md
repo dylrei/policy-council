@@ -19,8 +19,8 @@ their own repositories; both are later work.
 Stated in `requirements/learning-agents.md`. The decisions below rely on LA-REQ-0001,
 LA-REQ-0002, LA-REQ-0003, LA-REQ-0004, LA-REQ-0005, LA-REQ-0006, LA-REQ-0007, LA-REQ-0008,
 LA-REQ-0009, LA-REQ-0010, LA-REQ-0011, LA-REQ-0012, LA-REQ-0013, LA-REQ-0014, LA-REQ-0015,
-LA-REQ-0016, LA-REQ-0017, LA-REQ-0018 and LA-REQ-0019. LA-REQ-0008, LA-REQ-0009 and LA-REQ-0014
-are retired.
+LA-REQ-0016, LA-REQ-0017, LA-REQ-0018, LA-REQ-0019, LA-REQ-0020, LA-REQ-0021, LA-REQ-0022,
+LA-REQ-0023 and LA-REQ-0024. LA-REQ-0001, LA-REQ-0008, LA-REQ-0009 and LA-REQ-0014 are retired.
 
 ## Use cases
 
@@ -45,7 +45,8 @@ trusted. In *Advise* mode it draws on the experience it has gained with its oper
 opinions on how they would respond to an issue. The agent is told to enter or leave a mode, so it
 always knows which one it's in. `<advise>` and `<build>` switch modes in the same way as the other
 control markers: only when typed outside backticks (PC-DES-0014), and recorded in the transcript
-with a UTC timestamp. Every session starts in Build mode, since doing the work is the usual case.
+with a UTC timestamp. ~~Every session starts in Build mode, since doing the work is the usual
+case.~~ (superseded by LA-DES-0026)
 Basis: LA-REQ-0001.
 
 ### LA-DES-0003. A Learning Agent has public, private and private-project repositories
@@ -88,7 +89,7 @@ A policy council configures which agents a project uses. They can be any combina
 - **Supervised Agents:** Community Agents that come with SLAs and contracts.
 
 In 0.2.0, Hired and Supervised Agents are placeholders, defined for future work; nothing is built
-for them.
+for them. (Extended by LA-DES-0028, which adds Local Agents.)
 
 ### LA-DES-0006. Markdown files hold intent, and YAML files hold settings
 
@@ -194,7 +195,8 @@ github_apps:
 
 - **Agents** are keyed by name. Each has an `affiliation`, one of `OWNED`, `COMMUNITY`, `HIRED` or
   `SUPERVISED` (LA-DES-0005), ~~of which only `OWNED` is supported for now,~~ (superseded by
-  LA-DES-0019) and its repositories.
+  LA-DES-0019) and its repositories. (Extended by LA-DES-0028: a `LOCAL` agent has a path in place
+  of a public repository.)
 - **Repositories are objects**, with a `url` and, optionally, the `github_app` that gives access to
   them. A repository with no app is read without credentials. Each repository gets a token of its
   own, limited to it, from its app; repositories share a credential by naming the same app. No token
@@ -358,6 +360,67 @@ in LA-DES-0021. Basis: LA-REQ-0018.
 Considered and rejected: reporting every failure as soon as it's found, which greets the person
 with warnings about steps that simply haven't been done yet; and the person running the diagnostic
 by hand.
+
+### LA-DES-0026. What an agent does in Advise mode
+
+In Advise mode, an agent reads, answers questions and gives opinions, drawing on its experience. It
+doesn't edit files, commit, push, or run commands that change anything, but it still keeps its
+transcript. An agent started with `make advise` is in Advise mode; any other session starts in
+Build mode, the default. This replaces "Every session starts in Build mode" in LA-DES-0002.
+Switching modes within a session is later work. Basis: LA-REQ-0020, LA-REQ-0021.
+
+### LA-DES-0027. `make advise` starts an agent in Advise mode
+
+`make advise AGENT=<name>` starts that agent in Advise mode, with its profile, or the council's
+Primary Agent if no agent is named. It works two ways: interactively, for a person; or, given a
+question, e.g. `make advise AGENT=yesman QUESTION="..."`, it answers once, prints the answer and
+exits. Agents may run the second form, which is how one agent consults another. Each consultation
+is a model run, using the person's usage like any session. The target is in the DevRoot template's
+`Makefile` and in policy-council's `Makefile.local`. Basis: LA-REQ-0022.
+
+Considered and rejected: keeping `make advise` for people only, like `make claude`, which would stop
+agents consulting each other.
+
+### LA-DES-0028. `LOCAL` agents are defined inside the council
+
+A fifth affiliation, `LOCAL`, is for an agent defined within a policy council or DevRoot, including
+in any subfolder or working copy inside it. In place of a public repository's URL, it's configured
+with a `path` to the folder that defines it, relative to the directory that holds
+`policy-council.yaml` and never leading outside it. Its profile is that folder's `<NAME>.md`, e.g.
+`YESMAN.md`, or `PROFILE.md`. A `LOCAL` agent may also have a private repository, though neither
+of the first two does. For example, in `~/Claude/jefferson/`:
+
+```yaml
+agents:
+  yesman:
+    affiliation: LOCAL
+    path: repos/framework/.policy-council/yesman
+```
+
+Where a council has no `policy-council.yaml`, as in policy-council itself, an agent's profile is
+found in `.policy-council/<agent>/`, as the launch targets already do. This extends the
+affiliations in LA-DES-0005 and LA-DES-0013. Basis: LA-REQ-0023.
+
+Considered and rejected: `LOCAL` meaning only agents defined in the council's own
+`.policy-council/`, which wouldn't cover agents defined in a framework's working copy inside a
+DevRoot; and leaving such agents unlisted, found by searching the framework.
+
+### LA-DES-0029. YesMan and MopeyMarvin are test agents
+
+YesMan and MopeyMarvin are two `LOCAL` agents, defined in policy-council's
+`.policy-council/yesman/` and `.policy-council/mopeymarvin/`, with trivial, predictable behaviour in
+Advise mode. They're for specifying and testing Advise mode, and as simple examples for testing
+later features. In Advise mode, YesMan answers affirmatively within four interactions, whatever the
+question, and MopeyMarvin never gives a usable answer, only pessimistic feedback. An interaction is
+one message and its reply, started by a person or by another agent. In Build mode they work like
+any agent. They have no GitHub identity and no private repository. Basis: LA-REQ-0024.
+
+### LA-DES-0030. Model behaviour is verified by recorded paid runs
+
+Automated tests check configuration: what an agent is told, and how it's started. What a model
+actually says is checked by a small number of paid runs, once there are good candidates, and the
+observations are recorded. Paid runs are never part of the automated tests, which must stay free
+and repeatable.
 
 ## Open questions
 

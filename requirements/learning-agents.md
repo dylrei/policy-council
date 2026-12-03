@@ -6,7 +6,7 @@ Formal requirements for the design project in `design/learning-agents.md`. Ident
 reused; a requirement that's removed or replaced stays here, marked retired.
 
 ### LA-REQ-0001
-**Status:** Active
+**Status:** Retired. Superseded by LA-REQ-0020.
 
 A council agent MUST always be in either Build or Advise mode, and every session MUST start in
 Build. `<advise>` and `<build>`, typed outside backticks, MUST switch the mode, and each switch MUST
@@ -151,3 +151,41 @@ The DevRoot bootstrap MUST refuse a `DEV_ROOT` that holds anything other than `.
 operating-system metadata files such as `.DS_Store`, and `.idea`.
 
 *Supersedes:* LA-REQ-0014.
+
+### LA-REQ-0020
+**Status:** Active
+
+A council agent MUST always be in either Build or Advise mode, and every session MUST start in
+Build unless it's started in Advise mode, e.g. with `make advise`. `<advise>` and `<build>`, typed
+outside backticks, MUST switch the mode, and each switch MUST be recorded in the transcript with a
+UTC timestamp.
+
+*Rationale:* the operator should always know whether the agent is doing the work or advising on it,
+and the transcript should show which.
+
+*Supersedes:* LA-REQ-0001.
+
+### LA-REQ-0021
+**Status:** Active
+
+In Advise mode, an agent MUST NOT edit files, commit, push, or run commands that change anything,
+except to keep its transcript.
+
+### LA-REQ-0022
+**Status:** Active
+
+`make advise` MUST start the agent that `AGENT` names in Advise mode or, if none is named, the
+council's Primary Agent. Given a question, it MUST answer once without waiting for input.
+
+### LA-REQ-0023
+**Status:** Active
+
+A `LOCAL` agent MUST be configured with a `path` and MUST NOT have a public repository; it MAY have
+a private repository. `policy-council.yaml` MUST be refused if a `LOCAL` agent's path leads outside
+the directory that holds it.
+
+### LA-REQ-0024
+**Status:** Active
+
+YesMan's and MopeyMarvin's profiles MUST state their Advise-mode behaviour as described in
+LA-DES-0029.

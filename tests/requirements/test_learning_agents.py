@@ -14,13 +14,14 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 
 
-@pytest.mark.requirement("LA-REQ-0001")
+@pytest.mark.requirement("LA-REQ-0020")
 @pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
-def test_la_req_0001_sessions_start_in_build_and_record_mode_switches():
+def test_la_req_0020_sessions_start_in_build_unless_advising_and_record_switches():
     raise NotImplementedError(
-        "check that every agent is told it starts in Build, that `<advise>` and `<build>` "
+        "check that every agent is told it starts in Build unless started with make advise, "
+        "that `<advise>` and `<build>` "
         "switch modes only outside backticks, and that each switch is recorded with a UTC "
-        "timestamp (plan step 4)"
+        "timestamp (plan step 5)"
     )
 
 
@@ -38,7 +39,7 @@ def test_la_req_0002_public_repository_holds_no_transcripts():
 def test_la_req_0003_transcripts_go_to_the_project_and_the_private_repository():
     raise NotImplementedError(
         "check that committing project work also commits its transcript to the agent's "
-        "private repository, and agent development only there (plan step 5)"
+        "private repository, and agent development only there (plan step 6)"
     )
 
 
@@ -47,7 +48,7 @@ def test_la_req_0003_transcripts_go_to_the_project_and_the_private_repository():
 def test_la_req_0004_scripts_read_settings_from_policy_council_yaml():
     raise NotImplementedError(
         "check that the launch target and other scripts read council settings from "
-        "`policy-council.yaml` (plan step 3)"
+        "`policy-council.yaml` (plan step 4)"
     )
 
 
@@ -357,3 +358,40 @@ def test_la_req_0018_the_diagnostic_reports_each_check_without_pushing_or_secret
     )
     assert results["tokens"][0] is False and results["git access"][0] is False
     assert all(str(key) not in detail for _, detail in results.values())
+
+
+@pytest.mark.requirement("LA-REQ-0021")
+@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+def test_la_req_0021_advise_mode_changes_nothing():
+    raise NotImplementedError(
+        "check that an agent started in Advise mode is told not to edit, commit, push or run "
+        "commands that change anything, and is denied those tools (plan step 3b)"
+    )
+
+
+@pytest.mark.requirement("LA-REQ-0022")
+@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+def test_la_req_0022_make_advise_starts_the_named_agent_or_the_primary_agent():
+    raise NotImplementedError(
+        "check that make advise starts AGENT, or the Primary Agent if none is named, in Advise "
+        "mode, and that with a question it answers once without waiting (plan step 3b)"
+    )
+
+
+@pytest.mark.requirement("LA-REQ-0023")
+@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+def test_la_req_0023_local_agents_have_a_path_inside_the_council():
+    raise NotImplementedError(
+        "check that a LOCAL agent with a path and no public repository is accepted, with or "
+        "without a private one, and that a path leading outside the council is refused "
+        "(plan step 3b)"
+    )
+
+
+@pytest.mark.requirement("LA-REQ-0024")
+@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+def test_la_req_0024_the_test_agents_profiles_state_their_advise_behaviour():
+    raise NotImplementedError(
+        "check that YesMan's profile says it answers affirmatively within four interactions, "
+        "and MopeyMarvin's that it never gives a usable answer, only pessimism (plan step 3c)"
+    )
