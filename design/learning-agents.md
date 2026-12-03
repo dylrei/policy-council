@@ -19,7 +19,8 @@ their own repositories; both are later work.
 Stated in `requirements/learning-agents.md`. The decisions below rely on LA-REQ-0001,
 LA-REQ-0002, LA-REQ-0003, LA-REQ-0004, LA-REQ-0005, LA-REQ-0006, LA-REQ-0007, LA-REQ-0008,
 LA-REQ-0009, LA-REQ-0010, LA-REQ-0011, LA-REQ-0012, LA-REQ-0013, LA-REQ-0014, LA-REQ-0015,
-LA-REQ-0016, LA-REQ-0017 and LA-REQ-0018. LA-REQ-0008 and LA-REQ-0009 are retired.
+LA-REQ-0016, LA-REQ-0017, LA-REQ-0018 and LA-REQ-0019. LA-REQ-0008, LA-REQ-0009 and LA-REQ-0014
+are retired.
 
 ## Use cases
 
@@ -234,7 +235,8 @@ starting the Community Jefferson itself.
 ### LA-DES-0015. Only an empty directory becomes a DevRoot
 
 A directory can become a DevRoot only if it already exists and is empty, apart from any of `.env`,
-`.env.local` and the operating system's metadata files, such as `.DS_Store`. Anything else makes it
+`.env.local` and the operating system's metadata files, such as `.DS_Store` (extended by
+LA-DES-0024). Anything else makes it
 ineligible, so setting up a DevRoot never overwrites or mixes with existing work. The bootstrap
 never makes the directory: a path that doesn't exist is an error, which also catches a mistyped
 one. Basis: LA-REQ-0014;
@@ -306,8 +308,8 @@ anywhere by default. Basis: `design/artifacts/learning-agents/BUILD-PROCESS.md`.
 The DevRoot Diagnostic decides whether a DevRoot is correctly configured. It reports pass or fail
 for each check, and never pushes or prints a secret. Its checks include that `policy-council.md`
 and `policy-council.yaml` name the same single Primary Agent (LA-REQ-0012), and the rest are agreed
-when it's built. The person runs it from a session with the Primary Agent in the DevRoot, using a
-prompt the Community Jefferson gives them. Basis: LA-REQ-0018;
+when it's built. ~~The person runs it from a session with the Primary Agent in the DevRoot, using a
+prompt the Community Jefferson gives them.~~ (superseded by LA-DES-0025) Basis: LA-REQ-0018;
 `design/artifacts/learning-agents/BUILD-PROCESS.md`.
 
 ### LA-DES-0022. Settings already given are confirmed with the person
@@ -330,6 +332,32 @@ LA-DES-0020.
 
 Considered and rejected: `minutes/jefferson/` at the DevRoot's top level, which contradicted
 `CORE.md` and the profile.
+
+### LA-DES-0024. An IDE's project folder doesn't stop a directory becoming a DevRoot
+
+A directory that would otherwise be eligible under LA-DES-0015 may also hold `.idea`, the project
+folder that JetBrains IDEs such as PyCharm make when a directory is opened in them. Opening the
+directory to prepare its `.env.local` is a natural step before bootstrapping, and the folder holds
+only the IDE's own settings. Other folders and files still make a directory ineligible. Basis:
+LA-REQ-0019.
+
+### LA-DES-0025. The Primary Agent checks its DevRoot quietly at each session start
+
+At the start of each session in a configured DevRoot, the Primary Agent runs the diagnostic in the
+background and says nothing about it unless a check fails; then it tells the person which, in plain
+words, and helps fix them. This catches a DevRoot that breaks later, not only one that's broken at
+setup. The Community Jefferson also uses the diagnostic to learn what's left to do, but reports
+failures only once it has been through the setup steps at least once, when the person asks about
+progress, status or something not working as expected, or when a check that passed before now
+fails. After each run it adds a one-line note to its transcript, e.g. `Diagnostic: 6 of 9 pass
+(layout, settings, ...)`, so that a later session knows what passed. Before handing over, it runs
+the diagnostic itself, and its task is done when the Primary Agent's session starts without
+reporting a failure. This replaces the person running the diagnostic from a Primary Agent session,
+in LA-DES-0021. Basis: LA-REQ-0018.
+
+Considered and rejected: reporting every failure as soon as it's found, which greets the person
+with warnings about steps that simply haven't been done yet; and the person running the diagnostic
+by hand.
 
 ## Open questions
 

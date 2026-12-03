@@ -40,6 +40,11 @@ Its task is done when the DevRoot Diagnostic passes (LA-DES-0021).
 Agents never run either. Agents may run `make diagnose`, which checks that the DevRoot works and
 reports each check as passing or failing (LA-DES-0021).
 
+## Checking the DevRoot
+Once this DevRoot is configured, the Primary Agent runs `make diagnose` at the start of each
+session, in the background. It says nothing about it unless a check fails; then it tells the person
+which checks failed, in plain words, and helps fix them (LA-DES-0025).
+
 ## Working rules for agents
 - Each repository under `repos/` has its own `AGENTS.md`, which applies when working in it.
 - Commit, push and open pull requests only when asked. Push only to `agent/*` branches, and open

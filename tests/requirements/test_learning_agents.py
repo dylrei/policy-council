@@ -221,8 +221,8 @@ def test_la_req_0013_the_bootstrap_runs_only_from_a_policy_council_working_copy(
         bootstrap.check_working_copy(tmp_path)  # not a working copy at all
 
 
-@pytest.mark.requirement("LA-REQ-0014")
-def test_la_req_0014_the_bootstrap_refuses_a_directory_that_isnt_empty(
+@pytest.mark.requirement("LA-REQ-0019")
+def test_la_req_0019_the_bootstrap_refuses_a_directory_that_isnt_empty(
     bootstrap, tmp_path
 ):
     dev_root = tmp_path / "devroot"
@@ -231,6 +231,8 @@ def test_la_req_0014_the_bootstrap_refuses_a_directory_that_isnt_empty(
     dev_root.mkdir()
     for name in (".env", ".env.local", ".DS_Store", "._x", "Thumbs.db"):
         (dev_root / name).write_text("")
+    (dev_root / ".idea").mkdir()
+    (dev_root / ".idea" / "workspace.xml").write_text("")
     bootstrap.check_eligible(dev_root)
     for name, make in (
         ("notes.txt", "write_text"),

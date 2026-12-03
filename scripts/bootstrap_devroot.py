@@ -5,7 +5,7 @@ Run by a person, from a policy-council working copy, with `make bootstrap-devroo
 1. checks that it's run from a working copy whose `origin` URL contains "policy-council"
    (LA-REQ-0013);
 2. asks for `DEV_ROOT`, and checks that it exists and is empty, apart from `.env`, `.env.local` and the
-   operating system's metadata files (LA-REQ-0014);
+   operating system's metadata files and `.idea` (LA-REQ-0019);
 3. reads its settings from the environment and `DEV_ROOT`'s `.env.local` and `.env`, in that order
    of precedence (LA-REQ-0015);
 4. clones the framework at its branch into `repos/framework`, and checks it has a DevRoot template;
@@ -39,6 +39,8 @@ DEFAULTS = {
 ENV_FILES = (".env", ".env.local")
 # The operating system's metadata files, which don't stop a directory being empty.
 METADATA = {".DS_Store", ".localized", "Thumbs.db", "desktop.ini"}
+# Folders an IDE makes when the directory is opened in it (LA-DES-0024).
+IDE_FOLDERS = {".idea"}
 TEMPLATE = "devroot-template"
 REQUIRED = ("Makefile", "AGENTS.md", "policy-council.md")
 TOOLS = {"claude": "Claude Code", "vibe": "Mistral Vibe"}
@@ -69,7 +71,7 @@ def check_working_copy(directory: Path) -> None:
 
 
 def check_eligible(dev_root: Path) -> None:
-    """Refuse a DEV_ROOT holding anything but env files and metadata files (LA-REQ-0014)."""
+    """Refuse a DEV_ROOT holding anything but env, metadata and IDE files (LA-REQ-0019)."""
     if not dev_root.exists():
         raise BootstrapError(
             f"{dev_root} doesn't exist; make it first, then run this again"
@@ -81,12 +83,13 @@ def check_eligible(dev_root: Path) -> None:
         for path in dev_root.iterdir()
         if path.name not in ENV_FILES
         and path.name not in METADATA
+        and path.name not in IDE_FOLDERS
         and not path.name.startswith("._")
     )
     if others:
         raise BootstrapError(
             f"{dev_root} isn't empty, so it can't become a DevRoot. It may hold only .env, "
-            f".env.local and metadata files such as .DS_Store, but it holds: {', '.join(others)}"
+            f".env.local, metadata files such as .DS_Store and .idea, but it holds: {', '.join(others)}"
         )
 
 

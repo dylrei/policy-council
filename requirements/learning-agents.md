@@ -115,7 +115,7 @@ The DevRoot bootstrap MUST refuse to run unless it's run from a git working copy
 URL contains `policy-council`.
 
 ### LA-REQ-0014
-**Status:** Active
+**Status:** Retired. Superseded by LA-REQ-0019.
 
 The DevRoot bootstrap MUST refuse a `DEV_ROOT` that holds anything other than `.env`, `.env.local`
 and operating-system metadata files such as `.DS_Store`.
@@ -143,3 +143,11 @@ repository URLs, and MUST NOT supply defaults for them.
 
 The DevRoot Diagnostic MUST report pass or fail for each of its checks, and MUST NOT push to any
 repository or print the value of any variable that `policy-council.yaml` names.
+
+### LA-REQ-0019
+**Status:** Active
+
+The DevRoot bootstrap MUST refuse a `DEV_ROOT` that holds anything other than `.env`, `.env.local`,
+operating-system metadata files such as `.DS_Store`, and `.idea`.
+
+*Supersedes:* LA-REQ-0014.
