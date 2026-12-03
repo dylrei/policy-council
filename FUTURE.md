@@ -92,6 +92,9 @@ Questions raised while founding the council in `design/policy-council.md`.
   what it says in the terminal, because it writes the entry separately from the reply. The intent
   is a verbatim record with only noise left out. The owner plans to solve this in another session
   and project (noted 2026-12-02).
+- **Design artifacts in the methodology:** PC-DES-0043 keeps design artifacts in
+  `design/artifacts/<project>/`. Move the convention into the `dev-methodology` Skill's "Design
+  projects" section under "For Methodology", with the hook exclusion and an `AGENTS.md` table row.
 
 ## Learning agents ("For Learning Agents")
 
