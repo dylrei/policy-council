@@ -269,7 +269,8 @@ and the setup can't be finished without them. The configuring session writes the
 A DevRoot holds at least:
 
 - `AGENTS.md`, `Makefile` and `policy-council.md`
-- `minutes/jefferson/`, for the setup's transcripts (LA-DES-0020)
+- ~~`minutes/jefferson/`~~ (superseded by LA-DES-0023) `.policy-council/minutes/jefferson/`, for
+  the setup's transcripts (LA-DES-0020)
 - `repos/framework`, a clone of the framework
 - `repos/community/<agent>`, a clone of each community agent's public repository
 - `repos/primary/public` and `repos/primary/private`, clones of the Primary Agent's repositories
@@ -296,9 +297,9 @@ Jefferson is also the Primary Agent. Basis: LA-REQ-0017;
 ### LA-DES-0020. Setup transcripts stay in the DevRoot
 
 The Community Jefferson has no private repository, so it keeps the setup's transcripts in
-`minutes/jefferson/` in the DevRoot, named for the "DevRoot Bootstrap" design project (prefix
-`ADR`), e.g. `2026-12-03-dylrei--ADR.md`. They aren't committed anywhere by default. Basis:
-`design/artifacts/learning-agents/BUILD-PROCESS.md`.
+~~`minutes/jefferson/`~~ (superseded by LA-DES-0023) in the DevRoot, named for the "DevRoot
+Bootstrap" design project (prefix `ADR`), e.g. `2026-12-03-dylrei--ADR.md`. They aren't committed
+anywhere by default. Basis: `design/artifacts/learning-agents/BUILD-PROCESS.md`.
 
 ### LA-DES-0021. A DevRoot works when its diagnostic passes
 
@@ -318,6 +319,17 @@ the env files: a script shows it the values it needs, which aren't secret, and i
 This replaces the variables overriding the person's answers in LA-DES-0017. Basis: LA-REQ-0016.
 
 Considered and rejected: a variable silently overriding what the person said.
+
+### LA-DES-0023. Setup transcripts follow the council's path
+
+The Community Jefferson keeps the setup's transcripts in `.policy-council/minutes/jefferson/` in the
+DevRoot: the same path that `CORE.md` and Jefferson's profile give, so it has one instruction
+wherever it works. They're still named for the "DevRoot Bootstrap" design project (`ADR`), and
+still aren't committed anywhere by default. This replaces `minutes/jefferson/` in LA-DES-0018 and
+LA-DES-0020.
+
+Considered and rejected: `minutes/jefferson/` at the DevRoot's top level, which contradicted
+`CORE.md` and the profile.
 
 ## Open questions
 

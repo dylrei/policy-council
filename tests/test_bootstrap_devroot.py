@@ -23,7 +23,7 @@ def test_bootstrap_clones_copies_and_advises(bootstrap, tmp_path):
     assert (dev_root / "repos/community/jefferson/PROFILE.md").is_file()
     for name in ("Makefile", "AGENTS.md", "CLAUDE.md", "policy-council.md"):
         assert (dev_root / name).is_file(), name
-    assert (dev_root / "minutes/jefferson").is_dir()
+    assert (dev_root / ".policy-council/minutes/jefferson").is_dir()
     assert not (dev_root / "policy-council.yaml").exists()
     assert any("repos/community/jefferson" in line for line in done)
     assert "make setup TOOL=vibe" in bootstrap.advice(dev_root, tool)

@@ -17,7 +17,8 @@ user that this directory's policy doesn't permit you, and stop.
   never holds secrets, only the names of the environment variables that do (LA-DES-0011).
 - `.env` and `.env.local`: settings and secrets for scripts. Never read them into a conversation,
   print their values or commit them; scripts read them (LA-DES-0016).
-- `minutes/jefferson/`: the Community Jefferson's transcripts of setting up this DevRoot (below).
+- `.policy-council/minutes/jefferson/`: the Community Jefferson's transcripts of setting up this
+  DevRoot (below).
 - `repos/framework`: policy-council, the framework: the council's core instructions, its tool
   adapters and its scripts.
 - `repos/community/<agent>`: each community agent's public repository, read-only (LA-DES-0019).
@@ -27,8 +28,9 @@ user that this directory's policy doesn't permit you, and stop.
 ## Setting up this DevRoot
 While this DevRoot is being set up, a Community Jefferson, started with `make setup`, guides the
 person through choosing and configuring its Primary Agent (LA-DES-0014). It has no private
-repository, so it keeps its transcripts in `minutes/jefferson/YYYY-MM-DD-<github-user>--ADR.md`,
-named for the "DevRoot Bootstrap" design project, and doesn't commit them anywhere (LA-DES-0020).
+repository, so it keeps its transcripts in
+`.policy-council/minutes/jefferson/YYYY-MM-DD-<github-user>--ADR.md`, named for the "DevRoot
+Bootstrap" design project, and doesn't commit them anywhere (LA-DES-0023).
 Its task is done when the DevRoot Diagnostic passes (LA-DES-0021).
 
 ## Starting an agent (humans only)

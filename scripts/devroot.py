@@ -442,7 +442,7 @@ LAYOUT = (
     "Makefile",
     "policy-council.md",
     settings.FILE,
-    "minutes/jefferson",
+    ".policy-council/minutes/jefferson",
     "repos/framework",
     "repos/primary/public",
     "repos/primary/private",

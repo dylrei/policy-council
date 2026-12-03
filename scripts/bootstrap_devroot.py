@@ -190,8 +190,10 @@ def prepare(dev_root: Path, ask_tool, environ: dict[str, str]) -> tuple[str, lis
     tool = ask_tool()
     copied = copy_template(template, dev_root)
     done.append(f"copied {', '.join(copied)} from repos/framework/{TEMPLATE}")
-    (dev_root / "minutes" / "jefferson").mkdir(parents=True, exist_ok=True)
-    done.append("made minutes/jefferson/")
+    (dev_root / ".policy-council" / "minutes" / "jefferson").mkdir(
+        parents=True, exist_ok=True
+    )
+    done.append("made .policy-council/minutes/jefferson/")
     return tool, done
 
 
@@ -210,8 +212,8 @@ The Community Jefferson guides you through choosing and configuring the DevRoot'
 - whether the Primary Agent has a GitHub App installed on both repositories, and its identifiers;
 - which tool you'll use for the Primary Agent's sessions.
 
-It keeps its transcripts in minutes/jefferson/, uncommitted (LA-DES-0020), and its task is done
-when the DevRoot Diagnostic passes (LA-DES-0021).
+It keeps its transcripts in .policy-council/minutes/jefferson/, uncommitted (LA-DES-0023), and
+its task is done when the DevRoot Diagnostic passes (LA-DES-0021).
 """
 
 
