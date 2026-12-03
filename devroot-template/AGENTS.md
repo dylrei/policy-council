@@ -35,7 +35,8 @@ Its task is done when the DevRoot Diagnostic passes (LA-DES-0021).
 - `make setup` starts the Community Jefferson that sets up this DevRoot.
 - `make agent` starts the Primary Agent, once the DevRoot is configured.
 
-Agents never run either.
+Agents never run either. Agents may run `make diagnose`, which checks that the DevRoot works and
+reports each check as passing or failing (LA-DES-0021).
 
 ## Working rules for agents
 - Each repository under `repos/` has its own `AGENTS.md`, which applies when working in it.

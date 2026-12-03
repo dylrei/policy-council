@@ -4,7 +4,7 @@
 FRAMEWORK := repos/framework
 RUN := uv run --quiet --project $(FRAMEWORK) python $(FRAMEWORK)/scripts/devroot.py
 
-.PHONY: setup agent
+.PHONY: setup agent diagnose
 
 ## setup (HUMAN ONLY): start the Community Jefferson that sets up this DevRoot, with Claude Code
 ## or TOOL (claude or vibe)
@@ -17,3 +17,8 @@ setup:
 agent:
 	@test -d $(FRAMEWORK) || { echo "agent: no $(FRAMEWORK); run policy-council's make bootstrap-devroot"; exit 1; }
 	$(RUN) launch $(if $(TOOL),--tool $(TOOL))
+
+## diagnose: check that this DevRoot works (LA-DES-0021); agents may run it
+diagnose:
+	@test -d $(FRAMEWORK) || { echo "diagnose: no $(FRAMEWORK); run policy-council's make bootstrap-devroot"; exit 1; }
+	@$(RUN) diagnose

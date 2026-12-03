@@ -11,6 +11,8 @@ policy-council's `make bootstrap-devroot` (`scripts/bootstrap_devroot.py`). Comm
   `policy-council.yaml`, the Primary Agent in `policy-council.md` and `.env.local.example`, then
   clones the Primary Agent's repositories into `repos/primary/` with its GitHub App.
 - `launch`: start the Primary Agent. Run by `make agent`.
+- `diagnose`: check that the DevRoot works (LA-DES-0021). Run by `make diagnose`, which agents may
+  run.
 
 Needs PyYAML and python-dotenv, so it runs in the framework's environment.
 """
@@ -21,6 +23,7 @@ import argparse
 import importlib.util
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -420,6 +423,245 @@ def launch(options: argparse.Namespace) -> int:
     return 0  # not reached
 
 
+# --- diagnose -----------------------------------------------------------------------------
+
+# The checks, in the order they're reported (LA-DES-0021).
+CHECKS = (
+    "layout",
+    "settings",
+    "primary agent",
+    "clones",
+    "key",
+    "tokens",
+    "git access",
+    "profile",
+    "tool",
+)
+LAYOUT = (
+    "AGENTS.md",
+    "Makefile",
+    "policy-council.md",
+    settings.FILE,
+    "minutes/jefferson",
+    "repos/framework",
+    "repos/primary/public",
+    "repos/primary/private",
+)
+
+
+class CheckFailed(RuntimeError):
+    pass
+
+
+def clone_paths(root: Path, data: dict, agent: str) -> dict[Path, str]:
+    """Each clone the DevRoot should hold, and the URL its origin should have."""
+    agent_settings = data["agents"][agent]["repositories"]
+    paths = {
+        root / "repos" / "framework": data["framework_repository"]["url"],
+        root / "repos" / "primary" / "public": agent_settings["public"]["url"],
+        root / "repos" / "primary" / "private": agent_settings["private"]["url"],
+    }
+    for name, other in data["agents"].items():
+        if other["affiliation"] == "COMMUNITY":
+            folder = name.removesuffix(settings.COMMUNITY_SUFFIX)
+            paths[root / "repos" / "community" / folder] = other["repositories"][
+                "public"
+            ]["url"]
+    return paths
+
+
+def diagnose(
+    root: Path, environ: dict[str, str], token, run=subprocess.run
+) -> list[tuple]:
+    """Run every check (LA-REQ-0018); returns (check, passed, detail) for each, in order.
+
+    token(agent, url) gets an installation token for one repository, or raises. Nothing here
+    pushes, and no detail holds a variable's value or a token."""
+    found: dict = {}
+    results = []
+
+    def need(*keys):
+        missing = [key for key in keys if key not in found]
+        if missing:
+            raise CheckFailed(f"needs a passing {missing[0]} check")
+
+    def layout():
+        absent = [name for name in LAYOUT if not (root / name).exists()]
+        community = root / "repos" / "community"
+        if not community.is_dir() or not any(community.iterdir()):
+            absent.append("repos/community/<agent>")
+        if absent:
+            raise CheckFailed("missing " + ", ".join(absent))
+        return "all present"
+
+    def settings_check():
+        found["data"] = settings.load(root / settings.FILE)
+        return "valid"
+
+    def primary():
+        need("data")
+        agent, warnings = primary_agent(root, found["data"])
+        if warnings:
+            raise CheckFailed(warnings[0])
+        found["agent"] = agent
+        return f"{agent}, in both files"
+
+    def clones():
+        need("data", "agent")
+        wrong = []
+        for path, url in clone_paths(root, found["data"], found["agent"]).items():
+            result = run(
+                ["git", "-C", str(path), "config", "--get", "remote.origin.url"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if settings.slug(result.stdout.strip() or "x/x") != settings.slug(url):
+                wrong.append(str(path.relative_to(root)))
+        if wrong:
+            raise CheckFailed(
+                "origin doesn't match the settings in " + ", ".join(wrong)
+            )
+        return "every origin matches the settings"
+
+    def key():
+        need("data", "agent")
+        apps = {
+            repository["github_app"]
+            for repository in found["data"]["agents"][found["agent"]][
+                "repositories"
+            ].values()
+            if repository.get("github_app")
+        }
+        for app in sorted(apps):
+            variable = found["data"]["github_apps"][app]["private_key_path_env"]
+            value = environ.get(variable)
+            if not value:
+                raise CheckFailed(
+                    f"{variable} isn't set in the environment, .env or .env.local"
+                )
+            path = Path(value).expanduser()
+            if not path.is_file():
+                raise CheckFailed(f"the file {variable} names doesn't exist")
+            if path.stat().st_mode & 0o077:
+                raise CheckFailed(
+                    f"the file {variable} names is readable by others; chmod 600 it"
+                )
+        found["key"] = True
+        return "set, and readable only by its owner"
+
+    def tokens():
+        need("data", "agent", "key")
+        repositories = found["data"]["agents"][found["agent"]]["repositories"]
+        failed = []
+        for name, repository in repositories.items():
+            if repository.get("github_app"):
+                try:
+                    token(found["agent"], repository["url"])
+                except Exception as error:  # noqa: BLE001 - reported, not raised
+                    failed.append(f"{name} ({type(error).__name__}: {error})")
+        if failed:
+            raise CheckFailed("no token with write access for " + "; ".join(failed))
+        return "one per repository, with contents and pull requests write access"
+
+    def git_access():
+        need("data", "agent", "key")
+        failed = []
+        for folder in ("public", "private"):
+            result = run(
+                [
+                    "git",
+                    "-C",
+                    str(root / "repos" / "primary" / folder),
+                    "ls-remote",
+                    "--quiet",
+                    "origin",
+                    "HEAD",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+                env={**environ, "GIT_TERMINAL_PROMPT": "0"},
+            )
+            if result.returncode != 0:
+                failed.append(folder)
+        if failed:
+            raise CheckFailed("git can't reach " + ", ".join(failed) + " as the app")
+        return "git authenticates as the app for both repositories"
+
+    def profile_check():
+        need("agent")
+        return str(profile(root, found["agent"]).relative_to(root))
+
+    def tool():
+        name = environ.get("TOOL") or "claude"
+        if name not in TOOLS:
+            raise CheckFailed(f"TOOL must be one of {', '.join(TOOLS)}, not {name}")
+        if not shutil.which(name, path=environ.get("PATH")):
+            raise CheckFailed(f"{name} isn't on the PATH")
+        return name
+
+    for name, check in zip(
+        CHECKS,
+        (
+            layout,
+            settings_check,
+            primary,
+            clones,
+            key,
+            tokens,
+            git_access,
+            profile_check,
+            tool,
+        ),
+    ):
+        try:
+            results.append((name, True, check()))
+        except (CheckFailed, RuntimeError, OSError, KeyError) as error:
+            results.append((name, False, str(error)))
+    return redact(results, found.get("data"), environ)
+
+
+def redact(
+    results: list[tuple], data: dict | None, environ: dict[str, str]
+) -> list[tuple]:
+    """Replace the value of any variable the settings name with the variable's name."""
+    variables = [
+        app["private_key_path_env"]
+        for app in ((data or {}).get("github_apps") or {}).values()
+    ]
+    clean = []
+    for name, passed, detail in results:
+        for variable in variables:
+            if environ.get(variable):
+                detail = detail.replace(environ[variable], f"<{variable}>")
+        clean.append((name, passed, detail))
+    return clean
+
+
+def diagnose_command() -> int:
+    root = Path.cwd().resolve()
+    env = {**env_files(root), **os.environ}
+    try:
+        data = settings.load(root / settings.FILE)
+        agent, _ = primary_agent(root, data)
+        env = launch_environment(root, agent, data, env)
+    except RuntimeError, OSError:
+        pass  # the checks report what's wrong
+    os.environ.update(env)  # agent_identity reads the settings and the key from here
+    identity = load_module("agent_identity")
+
+    def token(agent: str, url: str) -> str:
+        return identity.installation_token(agent, repository=url)
+
+    results = diagnose(root, env, token)
+    for name, passed, detail in results:
+        print(f"{'PASS' if passed else 'FAIL'}  {name}: {detail}")
+    failures = sum(not passed for _, passed, _ in results)
+    print(f"\nDevRoot Diagnostic: {'passed' if not failures else f'{failures} failed'}")
+    return 1 if failures else 0
+
+
 # --- command line -------------------------------------------------------------------------
 
 
@@ -461,6 +703,7 @@ def parser() -> argparse.ArgumentParser:
         configure_parser.add_argument(
             f"--{name.replace('_', '-')}", help=help_text, **kwargs
         )
+    commands.add_parser("diagnose", help="check that the DevRoot works (LA-DES-0021)")
     launch_parser = commands.add_parser("launch", help="start the Primary Agent")
     launch_parser.add_argument("--tool", choices=TOOLS)
     return parser
@@ -478,6 +721,8 @@ def main(argv: list[str]) -> int:
             for name in PRIMARY_VARIABLES:
                 print(f"{name}={values.get(name, '')}")
             return 0
+        if options.command == "diagnose":
+            return diagnose_command()
         if options.command == "configure":
             options, notes = complete(root, options, environ)
             for line in notes + configure(root, options, environ):

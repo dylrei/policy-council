@@ -3,6 +3,7 @@
 import importlib.util
 import io
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -303,9 +304,54 @@ def test_la_req_0017_community_agents_have_no_github_app(make_devroot):
 
 
 @pytest.mark.requirement("LA-REQ-0018")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
-def test_la_req_0018_the_diagnostic_reports_each_check_without_pushing_or_secrets():
-    raise NotImplementedError(
-        "check that the DevRoot Diagnostic reports pass or fail for each check, never pushes, "
-        "and never prints the value of a variable the settings name (plan step 2k)"
+def test_la_req_0018_the_diagnostic_reports_each_check_without_pushing_or_secrets(
+    make_devroot, tmp_path
+):
+    root, _ = make_devroot()
+    devroot = make_devroot.devroot
+    key = tmp_path / "keys" / "alice.pem"
+    key.parent.mkdir()
+    key.write_text("not really a key\n")
+    key.chmod(0o600)
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    (tools / "claude").write_text("#!/bin/sh\n")
+    (tools / "claude").chmod(0o755)
+    environ = {
+        **os.environ,
+        "EXAMPLE_ALICE_GITHUB_APP_KEY": str(key),
+        "PATH": f"{tools}:{os.environ['PATH']}",
+    }
+    commands, tokens = [], []
+
+    def run(command, **kwargs):
+        commands.append(command)
+        return subprocess.run(command, **kwargs)  # noqa: PLW1510
+
+    def token(agent, url):
+        tokens.append((agent, url))
+        return "t0ken"
+
+    results = devroot.diagnose(root, environ, token, run)
+    assert [name for name, _, _ in results] == list(devroot.CHECKS)
+    assert all(passed for _, passed, _ in results), results
+    assert tokens == [
+        ("alice", "https://github.com/example/alice"),
+        ("alice", "https://github.com/example/alice-private"),
+    ]
+    assert not any("push" in command for command in commands)
+    assert not any(str(key) in detail or "t0ken" in detail for _, _, detail in results)
+
+    # Every check is still reported when some fail, and a failure never shows a secret.
+    key.chmod(0o644)
+    results = {
+        name: (passed, detail)
+        for name, passed, detail in devroot.diagnose(root, environ, token, run)
+    }
+    assert list(results) == list(devroot.CHECKS)
+    assert results["key"] == (
+        False,
+        "the file EXAMPLE_ALICE_GITHUB_APP_KEY names is readable by others; chmod 600 it",
     )
+    assert results["tokens"][0] is False and results["git access"][0] is False
+    assert all(str(key) not in detail for _, detail in results.values())
