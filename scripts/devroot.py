@@ -359,11 +359,13 @@ def grant_file(agent: str, env: dict[str, str]) -> Path:
     return Path(base) / "policy-council" / agent / "claude-settings.json"
 
 
-def sandboxed(root: Path, agent: str, env: dict[str, str]) -> bool:
+def sandboxed(root: Path, agent: str | None, env: dict[str, str]) -> bool:
     """Whether the agent's Claude Code sessions run in the sandbox: as the grant file says, else the
-    DevRoot's local settings, else its shared settings (Claude Code's own order)."""
+    DevRoot's local settings, else its shared settings (Claude Code's own order). A Community agent
+    (agent None) has no grant file."""
+    paths = [grant_file(agent, env)] if agent else []
     for path in (
-        grant_file(agent, env),
+        *paths,
         root / ".claude" / "settings.local.json",
         root / ".claude" / "settings.json",
     ):
@@ -379,10 +381,14 @@ def sandboxed(root: Path, agent: str, env: dict[str, str]) -> bool:
 def sandbox_environment(root: Path, env: dict[str, str]) -> dict[str, str]:
     """Keep what the agent's tools need inside the DevRoot, so the sandbox needs few exceptions
     (ADR-DES-0007): uv's and pre-commit's caches, an empty global git configuration, and `gh`'s
-    configuration, with the system's certificate authorities. A value already set is kept."""
+    configuration, with the system's certificate authorities; and an empty template for new git
+    repositories, so a clone copies no sample hooks into `.git/hooks`, which the sandbox protects
+    (ADR-DES-0015). A value already set is kept."""
     cache = root / ".cache"
     (cache / "gh").mkdir(parents=True, exist_ok=True)
+    (cache / "git-template").mkdir(parents=True, exist_ok=True)
     values = {
+        "GIT_TEMPLATE_DIR": str(cache / "git-template"),
         "UV_CACHE_DIR": str(cache / "uv"),
         "PRE_COMMIT_HOME": str(cache / "pre-commit"),
         "GIT_CONFIG_GLOBAL": os.devnull,
@@ -403,10 +409,19 @@ def launch_command(root: Path, agent: str, tool: str, env: dict[str, str]) -> li
         for path in (framework / ".policy-council" / "CORE.md", profile(root, agent))
     )
     command = ["claude", "--permission-mode", "acceptEdits"]
+    # The Primary Agent never edits the DevRoot's settings; the Community Jefferson does
+    # (ADR-DES-0014). `//` makes the rule's path absolute.
+    command += ["--disallowedTools", *primary_agent_denials(root)]
     grant = grant_file(agent, env)
     if grant.is_file():
         command += ["--setting-sources", "project,local", "--settings", str(grant)]
     return command + ["--append-system-prompt", prompt]
+
+
+def primary_agent_denials(root: Path) -> list[str]:
+    """Claude Code rules denying the Primary Agent's file tools the DevRoot's settings file."""
+    path = "/" + str((root / settings.FILE).resolve())
+    return [f"{tool}({path})" for tool in ("Edit", "Write", "NotebookEdit")]
 
 
 def community_command(root: Path, tool: str, agent: str = "jefferson") -> list[str]:
@@ -440,6 +455,7 @@ def community_environment(
     the person's credentials or `gh` login."""
     env = git_config_env([("credential.https://github.com.helper", "")], environ)
     env["POLICY_COUNCIL_AGENT"] = agent
+    env["POLICY_COUNCIL_ROLE"] = "community"
     env["GH_TOKEN"] = "community-agents-are-read-only"
     return env
 
@@ -448,7 +464,10 @@ def community(options: argparse.Namespace) -> int:
     root = Path.cwd().resolve()
     tool = options.tool or "claude"
     command = community_command(root, tool)
-    os.execvpe(command[0], command, community_environment(dict(os.environ)))
+    env = community_environment(dict(os.environ))
+    if tool == "claude" and sandboxed(root, None, env):
+        env = sandbox_environment(root, env)
+    os.execvpe(command[0], command, env)
     return 0  # not reached
 
 
@@ -512,6 +531,10 @@ def clone_paths(root: Path, data: dict, agent: str) -> dict[Path, str]:
         root / "repos" / "primary" / "public": agent_settings["public"]["url"],
         root / "repos" / "primary" / "private": agent_settings["private"]["url"],
     }
+    # Repositories added beside public and private, each in repos/<name> (ADR-DES-0016).
+    for name, repository in agent_settings.items():
+        if name not in settings.PRIMARY_FOLDERS:
+            paths[root / "repos" / name] = repository["url"]
     for name, other in data["agents"].items():
         if other["affiliation"] == "COMMUNITY":
             folder = name.removesuffix(settings.COMMUNITY_SUFFIX)
@@ -618,12 +641,21 @@ def diagnose(
     def git_access():
         need("data", "agent", "key")
         failed = []
-        for folder in ("public", "private"):
+        folders = {
+            name: root / "repos" / "primary" / name
+            if name in settings.PRIMARY_FOLDERS
+            else root / "repos" / name
+            for name, repository in found["data"]["agents"][found["agent"]][
+                "repositories"
+            ].items()
+            if repository.get("github_app")
+        }
+        for folder, path in folders.items():
             result = run(
                 [
                     "git",
                     "-C",
-                    str(root / "repos" / "primary" / folder),
+                    str(path),
                     "ls-remote",
                     "--quiet",
                     "origin",
@@ -638,7 +670,7 @@ def diagnose(
                 failed.append(folder)
         if failed:
             raise CheckFailed("git can't reach " + ", ".join(failed) + " as the app")
-        return "git authenticates as the app for both repositories"
+        return "git authenticates as the app for every repository"
 
     def profile_check():
         need("agent")

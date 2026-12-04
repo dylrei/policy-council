@@ -101,7 +101,10 @@ Ask the person, rather than looking:
     `allowRead: ["."]`, and `sandbox.network.allowedDomains` for GitHub and PyPI.
   - In the grant file, when there is one: `sandbox.allowUnsandboxedCommands: false`, and every
     exception to `denyRead`, as `sandbox.filesystem.allowRead`. Settings passed with `--settings`
-    make Claude Code ignore the DevRoot's `allowRead` entries under a path they deny.
+    make Claude Code ignore the DevRoot's `allowRead` entries under a path they deny. Also
+    `sandbox.filesystem.denyWrite: ["<DevRoot>/policy-council.yaml"]`: the Primary Agent never
+    edits the DevRoot's settings, and only it loads the grant file, so the Community Jefferson
+    still can (ADR-DES-0014).
   - The exceptions: the folder holding the app's private key, which should hold nothing else (not
     the grant file), and `claude` itself, `~/.local/bin/claude` and `~/.local/share/claude/`, for
     `make diagnose`'s `tool` check. `uv` should be installed outside the home folder, e.g. with

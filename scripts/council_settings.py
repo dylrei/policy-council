@@ -18,6 +18,11 @@ SUPPORTED_AFFILIATIONS = ("OWNED", "COMMUNITY")
 COMMUNITY_SUFFIX = "-community"
 APP_KEYS = ("app_id", "installation_id", "login", "user_id", "private_key_path_env")
 FRAMEWORK = "framework"
+# The Primary Agent's own repositories, in repos/primary/; any other it has is in repos/<name>
+# (ADR-DES-0016), so its name must be a folder name the DevRoot doesn't already use.
+PRIMARY_FOLDERS = ("public", "private")
+RESERVED_FOLDERS = ("framework", "primary", "community")
+FOLDER = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 VARIABLE = re.compile(r"[A-Z_][A-Z0-9_]*")
 # A GitHub account name: letters, digits and single hyphens, at most 39 characters.
 ACCOUNT = re.compile(r"[A-Za-z0-9](?:-?[A-Za-z0-9]){0,38}")
@@ -105,6 +110,12 @@ def validate(data: object) -> dict:
         )
         for key, repository in repositories.items():
             _repository(repository, f"agents.{name}.repositories.{key}", apps)
+            if key not in PRIMARY_FOLDERS and (
+                not FOLDER.fullmatch(str(key)) or key in RESERVED_FOLDERS
+            ):
+                raise SettingsError(
+                    f"agents.{name}.repositories.{key} can't be a folder in repos/"
+                )
             # Community agents are read-only (LA-REQ-0017).
             if agent["affiliation"] == "COMMUNITY" and repository.get("github_app"):
                 raise SettingsError(

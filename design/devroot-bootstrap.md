@@ -13,8 +13,8 @@ Doesn't cover how a Community Jefferson's own skills are packaged (Jefferson's o
 ## Requirements
 
 Stated in `requirements/devroot-bootstrap.md`. The decisions below rely on ADR-REQ-0001,
-ADR-REQ-0002, ADR-REQ-0003, ADR-REQ-0004, ADR-REQ-0005, ADR-REQ-0006, ADR-REQ-0007, ADR-REQ-0008 and
-ADR-REQ-0009.
+ADR-REQ-0002, ADR-REQ-0003, ADR-REQ-0004, ADR-REQ-0005, ADR-REQ-0006, ADR-REQ-0007, ADR-REQ-0008,
+ADR-REQ-0009, ADR-REQ-0010 and ADR-REQ-0011.
 
 ## Use cases
 
@@ -166,10 +166,59 @@ design file's open question about marking them. Basis: ADR-REQ-0007.
 Considered and rejected: recommending only what a free account can do, which would leave paid
 accounts less protected than they could be.
 
+### ADR-DES-0013. `make jefferson` starts the Community Jefferson at any time
+
+Beside `make setup`, a DevRoot's `make jefferson` starts the Community Jefferson whenever the person
+needs it, for what it manages, such as adding a repository with its `add-repo` skill. It starts the
+same way: read-only, with the framework's core and its public profile, and with
+`POLICY_COUNCIL_ROLE=community` set so its commands can tell it from a Primary Agent. Its sandbox,
+when the DevRoot's settings turn one on, gets the same environment as the Primary Agent's
+(ADR-DES-0007). The DevRoot's `AGENTS.md` lists what it manages and tells the Primary Agent to ask
+the person to run `make jefferson` in a new terminal when asked for one of those things. Basis:
+ADR-REQ-0010.
+
+Considered and rejected: the Primary Agent doing it when it's Jefferson, which ties provisioning to
+a DevRoot where Jefferson happens to be the Primary Agent.
+
+### ADR-DES-0014. The Primary Agent never edits `policy-council.yaml`
+
+On principle, whichever agent it is, the Primary Agent doesn't edit the DevRoot's settings. `make
+agent` starts Claude Code with `--disallowedTools` rules denying its file tools the file, by
+absolute path. Its shell is bounded by the sandbox: the `devroot-permissions` skill adds the file to
+the grant file's `sandbox.filesystem.denyWrite`, which only the Primary Agent loads, since the
+DevRoot's shared settings also apply to the Community Jefferson. Mistral Vibe doesn't load an agent
+yet; its rules follow when it does. Basis: ADR-REQ-0010.
+
+Considered and rejected: denying the file in the DevRoot's shared settings, which would deny the
+Community Jefferson too; making the file read-only on disk, which an agent can undo; detecting
+changes afterwards, which doesn't prevent them; keeping the file outside the DevRoot, which the
+Community Jefferson couldn't edit either.
+
+### ADR-DES-0015. A new clone uses an empty git template
+
+When the sandbox is on, `make agent` and `make jefferson` set `GIT_TEMPLATE_DIR` to the DevRoot's
+`.cache/git-template`, an empty folder. Git copies its template, sample hooks included, into each
+new repository, and the sandbox denies writes to `.git/hooks`, so `git clone` failed. With an empty
+template there's nothing to copy, and the protection of existing hooks stays as it is. Basis:
+ADR-REQ-0011.
+
+Considered and rejected: an exception in the sandbox for `.git/hooks` under `repos/`, which would
+also let the agent change existing repositories' hooks; `git clone --template=` each time, which
+every clone would have to remember.
+
+### ADR-DES-0016. Added repositories live in `repos/<name>`, and the diagnostic checks them
+
+A repository recorded for the Primary Agent beside `public` and `private` is cloned into
+`repos/<name>`, where `<name>` is its key in `policy-council.yaml`. The diagnostic's clones and git
+access checks cover each one, as its tokens check already did, and the settings refuse a name that
+isn't a plain folder name or is `framework`, `primary` or `community`. Basis: ADR-REQ-0011.
+
+Considered and rejected: a `path` key for each repository, which the name already gives.
+
 ## Open questions
 
-- Should the agent be denied edits to its own settings files (`.claude/`, `.vibe/`,
-  `policy-council.yaml`)? The sandbox already stops its shell commands writing
-  `.claude/settings*.json`, but not its file tools.
+- Should the agent be denied edits to its own settings files (`.claude/`, `.vibe/`)?
+  `policy-council.yaml` is settled by ADR-DES-0014. The sandbox already stops its shell commands
+  writing `.claude/settings*.json`, but not its file tools.
 - Could the agent's tokens be made outside its sandbox, so the sandbox no longer needs to reach the
   app's key (ADR-DES-0006)?

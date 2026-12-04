@@ -4,6 +4,7 @@ The `devroot-permissions` skill is instructions for an agent, so these tests che
 gives each instruction the requirements call for.
 """
 
+import os
 import re
 from pathlib import Path
 
@@ -141,3 +142,79 @@ def test_adr_req_0009_documents_tradeoffs_of_granting_and_not_granting():
         body = part[1].split("\n## ", 1)[0]
         assert "**What you gain:**" in body, heading
         assert "**What it costs:**" in body, heading
+
+
+@pytest.mark.requirement("ADR-REQ-0010")
+def test_adr_req_0010_community_jefferson_on_demand_and_primary_denied_settings(
+    make_devroot,
+):
+    makefile = (ROOT / "devroot-template" / "Makefile").read_text("utf-8")
+    recipe = makefile.split("\njefferson:\n", 1)[1].split("\n\n", 1)[0]
+    assert "$(RUN) community" in recipe
+    agents = " ".join((ROOT / "devroot-template" / "AGENTS.md").read_text().split())
+    assert "`make jefferson` starts the Community Jefferson at any time" in agents
+    assert "it alone edits `policy-council.yaml`" in agents
+    assert "The Primary Agent never edits that file" in agents
+    assert "run `make jefferson`" in agents
+    root, _ = make_devroot()
+    devroot = make_devroot.devroot
+    env = devroot.community_environment({})
+    assert env["POLICY_COUNCIL_ROLE"] == "community"
+    command = devroot.launch_command(root, "alice", "claude", {"XDG_CONFIG_HOME": "/x"})
+    denied = command[command.index("--disallowedTools") + 1 :][:3]
+    path = "/" + str((root / "policy-council.yaml").resolve())
+    assert denied == [f"Edit({path})", f"Write({path})", f"NotebookEdit({path})"]
+    assert path.startswith("//")
+    # The Community Jefferson's command has no such rule.
+    assert "--disallowedTools" not in devroot.community_command(root, "claude")
+
+
+@pytest.mark.requirement("ADR-REQ-0011")
+def test_adr_req_0011_added_repositories_are_checked_and_clone_in_a_sandbox(
+    make_devroot, tmp_path
+):
+    import subprocess
+
+    import yaml
+
+    root, _ = make_devroot()
+    devroot = make_devroot.devroot
+    path = root / "policy-council.yaml"
+    data = yaml.safe_load(path.read_text())
+    repositories = data["agents"]["alice"]["repositories"]
+    repositories["tools"] = {"url": "https://github.com/example/tools"}
+    devroot.settings.validate(data)
+    paths = devroot.clone_paths(root, data, "alice")
+    assert paths[root / "repos" / "tools"] == "https://github.com/example/tools"
+    assert paths[root / "repos" / "primary" / "public"]
+    for name in ("framework", "primary", "community", "../up", ".hidden"):
+        bad = yaml.safe_load(path.read_text())
+        bad["agents"]["alice"]["repositories"][name] = {"url": "https://github.com/e/x"}
+        with pytest.raises(devroot.settings.SettingsError, match="folder in repos/"):
+            devroot.settings.validate(bad)
+    # The diagnostic reports an added repository that isn't cloned yet.
+    path.write_text(yaml.safe_dump(data, sort_keys=False))
+    results = {
+        name: (passed, detail)
+        for name, passed, detail in devroot.diagnose(
+            root, {}, lambda agent, url: "t", subprocess.run
+        )
+    }
+    assert results["clones"][0] is False and "repos/tools" in results["clones"][1]
+    # A Community agent has no grant file; a new repository gets no sample hooks.
+    env = {"XDG_CONFIG_HOME": str(root / "config")}
+    grant = devroot.grant_file("jefferson", env)
+    grant.parent.mkdir(parents=True)
+    grant.write_text('{"sandbox": {"enabled": true}}')
+    assert devroot.sandboxed(root, "jefferson", env)
+    assert not devroot.sandboxed(root, None, env)
+    sandbox_env = devroot.sandbox_environment(root, {})
+    template = Path(sandbox_env["GIT_TEMPLATE_DIR"])
+    assert template == root / ".cache" / "git-template" and not any(template.iterdir())
+    subprocess.run(
+        ["git", "init", "-q", str(tmp_path / "new")],
+        env={**os.environ, "GIT_TEMPLATE_DIR": str(template)},
+        check=True,
+    )
+    hooks = tmp_path / "new" / ".git" / "hooks"
+    assert not hooks.exists() or not any(hooks.iterdir())
