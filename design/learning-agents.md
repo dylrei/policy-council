@@ -16,9 +16,107 @@ their own repositories; both are later work.
 
 ## Requirements
 
+Stated in `requirements/learning-agents.md`. The decisions below rely on LA-REQ-0001,
+LA-REQ-0002, LA-REQ-0003, LA-REQ-0004 and LA-REQ-0005.
+
 ## Use cases
 
 ## Decisions
+
+### LA-DES-0001. Every council agent is a Learning Agent
+
+Every council agent is a Learning Agent: it builds experience by working with its operators, and
+keeps that experience in repositories of its own. The *owner* is whoever holds the agent's private
+experience. The *operator* is whoever is using the agent at the moment, such as a client of a Hired
+Agent. They're often the same person, but not always, and keeping the two apart lets an agent work
+for people other than the one whose experience it carries. In 0.2.0 only Jefferson gets repositories
+of its own; the other agents follow later.
+
+Considered and rejected: treating the operator as always the owner.
+
+### LA-DES-0002. Learning Agents work in Build or Advise mode
+
+A Learning Agent works in one of two modes. In *Build* mode it helps the operator with the work and
+keeps a full transcript of it, which builds a record that can be reasoned about and, in time,
+trusted. In *Advise* mode it draws on the experience it has gained with its operators, and offers
+opinions on how they would respond to an issue. The agent is told to enter or leave a mode, so it
+always knows which one it's in. `<advise>` and `<build>` switch modes in the same way as the other
+control markers: only when typed outside backticks (PC-DES-0014), and recorded in the transcript
+with a UTC timestamp. Every session starts in Build mode, since doing the work is the usual case.
+Basis: LA-REQ-0001.
+
+### LA-DES-0003. A Learning Agent has public, private and private-project repositories
+
+A Learning Agent keeps what it is and what it has learned in repositories of its own. For Jefferson:
+
+- **Public** (`dylrei/jefferson`): the agent's "source code". It holds the agent's profile, values
+  and perspective, any Skills particular to it, and over time a synthesis of what it has learned,
+  but no transcripts. Anyone may clone and use it.
+- **Private** (`dylrei/jefferson-private`): the transcripts of the agent's work on all of its
+  owner's projects.
+- **Private-project** (`dylrei/jefferson-<client>`, optional): used in place of the private
+  repository for one client's or project's work, to keep that experience apart from the rest.
+
+An agent whose public repository anyone can clone is a *Community Agent*. Basis: LA-REQ-0002.
+
+### LA-DES-0004. Transcripts go to the project and to the agent's private repository
+
+Transcripts of an agent's own development go only to its private repository. Transcripts of an
+agent's work on a project go both to the project, which keeps the record of its own work, and to the
+agent's private or private-project repository, which keeps the agent's experience. The agent commits
+to its private repository from a local clone, on an `agent/*` branch, and opens a pull request, so
+the owner still approves what goes in.
+
+This is how transcripts should be kept once it's built. Moving existing transcripts to where they
+belong is separate work, with its own one-off choices, and until a new process is adopted,
+transcripts are kept as they are now. Basis: LA-REQ-0003.
+
+Considered and rejected: sending project transcripts only to the agent's private repository.
+
+### LA-DES-0005. A council can include four kinds of agent
+
+A policy council configures which agents a project uses. They can be any combination of:
+
+- **Owned Agents:** the council's admin has access to the agent's original private experience.
+- **Community Agents:** agents from a third party, which you clone and then train in your own
+  domain, building experience that you own.
+- **Hired Agents:** Community Agents that offer decisions based on their methodology and, possibly,
+  their owner's expertise.
+- **Supervised Agents:** Community Agents that come with SLAs and contracts.
+
+In 0.2.0, Hired and Supervised Agents are placeholders, defined for future work; nothing is built
+for them.
+
+### LA-DES-0006. Markdown files hold intent, and YAML files hold settings
+
+A council has two files. `policy-council.md` holds the instructions for agents, since Markdown is
+good for saying what's intended. `policy-council.yaml` holds the settings that scripts read: the
+council's agents, their kinds and roles, the Primary Agent, modes, and where each agent keeps its
+experience. YAML suits values that Python reads. Neither name has a leading dot. Basis: LA-REQ-0004.
+
+Considered and rejected: a single file for both; and names with a leading dot.
+
+### LA-DES-0007. A council can be set up at any directory level
+
+A policy council is self-contained, and can be set up at any level: a repository, a directory
+within one, or a directory that holds several repositories along with work that isn't code.
+
+Considered and rejected: limiting a council to a whole repository.
+
+### LA-DES-0008. policy-council and each agent are versioned separately
+
+Version 0.2.0 is policy-council's version. Each agent has its own version, which comes from its own
+repository, so that it's released on its own schedule. Jefferson's first version is given in 0.2.0.
+This replaces the part of PC-DES-0038 under which all agents share the repository's version.
+Basis: LA-REQ-0005.
+
+Considered and rejected: giving policy-council and its agents one version.
+
+### LA-DES-0009. This repository becomes a Jefferson project
+
+Work on policy-council continues as one of Jefferson's projects, not as the place where Jefferson
+is defined, except where the work builds its experience. Jefferson's definition moves to its own
+repositories (LA-DES-0003).
 
 ## Open questions
 

@@ -470,10 +470,10 @@ search but aren't one line; and leaving pull request descriptions alone.
 
 An agent's version is the highest tag with a semantic version name, such as `v1.2.0` or `1.2.0`,
 among the tags that its working copy's current commit includes. Pre-releases don't count. If there's
-none, it's `unversioned`. All agents share it, because the core and the profiles are released
-together. Using only tags the current commit includes means that a branch made before a release
-doesn't claim that release. A GitHub release always has a tag, so tags cover both, and the version
-can be found without contacting GitHub. Basis: PC-REQ-0011.
+none, it's `unversioned`. ~~All agents share it, because the core and the profiles are released
+together.~~ (superseded by LA-DES-0008) Using only tags the current commit includes means
+that a branch made before a release doesn't claim that release. A GitHub release always has a
+tag, so tags cover both, and the version can be found without contacting GitHub. Basis: PC-REQ-0011.
 
 Considered and rejected: the latest tag overall; and counting pre-releases.
 

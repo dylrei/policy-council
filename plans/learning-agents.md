@@ -43,9 +43,14 @@ agent's private repository is laid out are settled together when the work first 
 in step 5 or 6 (`FUTURE.md`). Until another process is adopted, transcripts are kept as they are
 now. Steps 2 and 5 go only as far as they can without that question settled.
 
+## Pull requests
+
+Pull requests are stacked, each branching from the one before, until 0.2.0 is complete or the work
+can't continue until a change is merged into `main`. The first is #20, from `agent/primary-agent`.
+
 ## Progress
 
-- [ ] Step 1
+- [x] Step 1
 - [ ] Step 2
 - [ ] Step 3
 - [ ] Step 4

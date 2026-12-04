@@ -1,6 +1,8 @@
 """Tests for `scripts/agent_attribution.py` (PC-DES-0037, PC-DES-0038)."""
 
 import importlib.util
+import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -52,3 +54,59 @@ def test_a_correct_line_passes_whatever_the_agents_case():
 )
 def test_a_missing_malformed_or_wrong_line_is_refused(trailers):
     assert attribution.problem(trailers, "alice", "1.2.0")
+
+
+def test_commits_are_attributed_with_the_repositorys_version(tmp_path):
+    # Was PC-REQ-0011's test. LA-REQ-0005 replaces that requirement: an agent's
+    # version will come from its own repository. Until that's built, this checks
+    # the current behavior.
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith("GIT_") and key != "POLICY_COUNCIL_AGENT"
+    }
+    for role in ("AUTHOR", "COMMITTER"):
+        env |= {f"GIT_{role}_NAME": "Test", f"GIT_{role}_EMAIL": "test@example.com"}
+    env |= {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+
+    def git(*args: str) -> None:
+        subprocess.run(["git", *args], cwd=tmp_path, env=env, check=True)
+
+    def accepted(attribution: str, agent: str | None = "alice") -> bool:
+        message = tmp_path / "message"
+        message.write_text(f"Subject\n\nBody.\n\n{attribution}\n", encoding="utf-8")
+        script = ROOT / "scripts" / "agent_attribution.py"
+        result = subprocess.run(
+            ["python3", str(script), "check-message", str(message)],
+            cwd=tmp_path,
+            env=env | ({"POLICY_COUNCIL_AGENT": agent} if agent else {}),
+            capture_output=True,
+            check=False,
+        )
+        return result.returncode == 0
+
+    git("init", "-q", "-b", "main")
+    git("commit", "-q", "--allow-empty", "-m", "One")
+    assert accepted("Agent-Attribution: Alice/unversioned; Some Model/5.5")
+    git("tag", "v1.2.0")
+    git("tag", "v1.3.0-rc.1")
+    git("checkout", "-q", "-b", "later")
+    git("commit", "-q", "--allow-empty", "-m", "Two")
+    git("tag", "2.0.0")
+    git("checkout", "-q", "main")
+    # Only a release that the current commit includes counts.
+    assert accepted("Agent-Attribution: Alice/1.2.0; Some Model/5.5")
+    for version in ("1.3.0-rc.1", "2.0.0", "unversioned"):
+        assert not accepted(f"Agent-Attribution: Alice/{version}; Some Model/5.5")
+    assert not accepted("Agent-Attribution: Bob/1.2.0; Some Model/5.5")
+    assert not accepted("Co-Authored-By: Some Model <model@example.com>")
+    # People's commits are unaffected.
+    assert accepted("", agent=None)
+    # The hook runs on commit messages, and every agent is told the rule.
+    hooks = (ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+    assert "default_install_hook_types: [ pre-commit, commit-msg ]" in hooks
+    assert "entry: python scripts/agent_attribution.py check-message" in hooks
+    core = (ROOT / ".policy-council" / "CORE.md").read_text(encoding="utf-8")
+    instructions = core.split("\n## Standing instructions\n")[1].split("\n## ")[0]
+    assert "`Agent-Attribution: <Agent>/<version>; <Model>/<version>`" in instructions
+    assert 'agent="<Agent>/<version>" model="<Model>/<version>"' in instructions
