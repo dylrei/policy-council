@@ -531,6 +531,26 @@ PC-REQ-0012.
 Considered and rejected: letting every agent with its own identity merge; letting the Primary Agent
 merge other agents' and people's pull requests; and the owner merging everything, as before.
 
+### PC-DES-0043. Design artifacts are kept beside the design files they inform
+
+Material a person writes to inform a design project's decisions, such as sketches, process
+outlines and notes, is kept in `design/artifacts/<project>/`, where `<project>` is the design
+file's name without `.md`, e.g. `design/artifacts/learning-agents/` for `design/learning-agents.md`.
+Design files stay flat in `design/`, and `make design-check` reads only those, so an artifact is
+never taken for one. The design file remains the record of what was agreed, and the requirements
+file the binding rules: once a decision is recorded, it prevails over an artifact that says
+otherwise. An artifact belongs to its author. Agents read it and refer to it, change it only when
+asked, and keep it as written once it has informed decisions, as a record of that input. A decision
+that draws on an artifact names it in its basis. Artifacts are exempt from the Markdown line-length
+hook, so a person's draft isn't rewritten to pass it.
+
+This is recorded here for now. It belongs in the `dev-methodology` Skill's "Design projects"
+section, which changes only under "For Methodology" (`FUTURE.md`).
+
+Considered and rejected: a folder per project such as `design/learning-agents/`, which looks like a
+second place for the design file; and a top-level `design-artifacts/`, which separates artifacts
+from the design files they inform.
+
 ## Open questions
 
 - How the inherited methodology changes for consensus-building projects.

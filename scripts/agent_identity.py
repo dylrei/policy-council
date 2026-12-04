@@ -1,11 +1,19 @@
 """Act on GitHub as a council agent, through the agent's own GitHub App (PC-DES-0034, PC-DES-0035).
 
-The agent is named by `POLICY_COUNCIL_AGENT`, which the launch targets set. The app's identifiers,
-which aren't secret, are in `.policy-council/<agent>/github-app.env`. Its private key stays outside
-the repository, in `~/.config/policy-council/<agent>/github-app.pem` (or under `XDG_CONFIG_HOME`).
-The key signs a request for an installation token, which lasts an hour and is limited to this
-repository's contents and pull requests. A new token is made each time one is needed, and is passed
-only to `git` or `gh`.
+The agent is named by `POLICY_COUNCIL_AGENT`, which the launch targets set. The app's identifiers
+aren't secret. Its private key stays outside the repository. The key signs a request for an
+installation token, which lasts an hour and is limited to one repository's contents and pull
+requests. A new token is made each time one is needed, and is passed only to `git` or `gh`.
+
+Where the settings come from:
+- In a council with a `policy-council.yaml` (a DevRoot, LA-DES-0013), found upward from the current
+  directory or named by `POLICY_COUNCIL_SETTINGS`: each of the agent's repositories names its GitHub
+  App, the app names the environment variable that holds its key's path, and a token is given only
+  for a repository listed there. The repository is the one git asks about, or the current clone's
+  `origin`.
+- Otherwise, as in policy-council itself until it has that file: the app's identifiers are in
+  `.policy-council/<agent>/github-app.env`, which names the one repository, and the key is in
+  `~/.config/policy-council/<agent>/github-app.pem` (or under `XDG_CONFIG_HOME`).
 
 Commands:
 - `check`: check that the agent's identifiers and key are in place (run by the launch targets).
@@ -16,7 +24,8 @@ Commands:
   merge without a bypass (PC-DES-0042). The merge commit ends with the agent's attribution line,
   naming the model given (PC-DES-0037).
 
-Uses only the standard library and `openssl`, so it runs outside the project environment.
+Without a `policy-council.yaml`, it uses only the standard library and `openssl`, so it runs
+outside the project environment. With one, it needs PyYAML (`uv run --project <framework>`).
 """
 
 from __future__ import annotations
@@ -52,8 +61,70 @@ def agent_name() -> str:
     return name
 
 
-def config(agent: str, root: Path = ROOT) -> dict[str, str]:
-    """The app's identifiers, from the agent's `github-app.env`."""
+def settings_module():
+    """`scripts/council_settings.py`, loaded from beside this script."""
+    spec = importlib.util.spec_from_file_location(
+        "council_settings", ROOT / "scripts" / "council_settings.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def council_settings():
+    """The settings module and the council's settings, or None without a `policy-council.yaml`."""
+    module = settings_module()
+    path = module.find()
+    return (module, module.load(path)) if path else None
+
+
+def origin_url() -> str:
+    """The current clone's `origin`."""
+    result = subprocess.run(
+        ["git", "remote", "get-url", "origin"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        raise RuntimeError("no repository given, and this isn't a clone with an origin")
+    return result.stdout.strip()
+
+
+def settings_config(
+    agent: str, module, data: dict, repository: str | None
+) -> dict[str, str]:
+    """The identifiers for one of the agent's repositories, from `policy-council.yaml`."""
+    settings = module.repository(data, agent, repository or origin_url())
+    name = module.slug(settings["url"])
+    if not settings.get("github_app"):
+        raise RuntimeError(
+            f"{name} has no github_app, so it's used without credentials"
+        )
+    app = data["github_apps"][settings["github_app"]]
+    variable = app["private_key_path_env"]
+    key = os.environ.get(variable, "")
+    if not key:
+        raise RuntimeError(
+            f"set {variable} to the path of {settings['github_app']}'s private key (.env.local)"
+        )
+    return {
+        "GITHUB_APP_ID": str(app["app_id"]),
+        "GITHUB_APP_INSTALLATION_ID": str(app["installation_id"]),
+        "GITHUB_APP_LOGIN": str(app["login"]),
+        "GITHUB_APP_USER_ID": str(app["user_id"]),
+        "GITHUB_REPOSITORY": name,
+        "KEY_PATH": key,
+    }
+
+
+def config(
+    agent: str, root: Path = ROOT, repository: str | None = None
+) -> dict[str, str]:
+    """The app's identifiers, from `policy-council.yaml` if there is one, else `github-app.env`."""
+    found = council_settings()
+    if found:
+        return settings_config(agent, *found, repository)
     path = root / ".policy-council" / agent / "github-app.env"
     if not path.is_file():
         raise RuntimeError(f"no {path.relative_to(root)}")
@@ -72,9 +143,9 @@ def key_path(agent: str) -> Path:
     return Path(base) / "policy-council" / agent / "github-app.pem"
 
 
-def check_key(agent: str) -> Path:
+def check_key(agent: str, path: str | None = None) -> Path:
     """The private key's path, if only its owner can read it."""
-    path = key_path(agent)
+    path = Path(path).expanduser() if path else key_path(agent)
     if not path.is_file():
         raise RuntimeError(f"no private key at {path}")
     if path.stat().st_mode & 0o077:
@@ -108,10 +179,13 @@ def tls_context() -> ssl.SSLContext:
     return context
 
 
-def installation_token(agent: str, root: Path = ROOT) -> str:
-    """A new installation token, limited to this repository and PERMISSIONS."""
-    values = config(agent, root)
-    jwt = app_jwt(values["GITHUB_APP_ID"], check_key(agent), int(time.time()))
+def installation_token(
+    agent: str, root: Path = ROOT, repository: str | None = None
+) -> str:
+    """A new installation token, limited to one repository and PERMISSIONS."""
+    values = config(agent, root, repository)
+    key = check_key(agent, values.get("KEY_PATH"))
+    jwt = app_jwt(values["GITHUB_APP_ID"], key, int(time.time()))
     body = {
         "repositories": [values["GITHUB_REPOSITORY"].split("/")[1]],
         "permissions": PERMISSIONS,
@@ -137,11 +211,21 @@ def credential(operation: str, request: str) -> str:
         return ""
     if fields.get("protocol") != "https" or fields.get("host") != "github.com":
         return ""
-    return f"username=x-access-token\npassword={installation_token(agent_name())}\n"
+    agent, path = agent_name(), fields.get("path")
+    # Git gives the repository's path when `credential.useHttpPath` is set, as a DevRoot does.
+    token = (
+        installation_token(agent, repository=path)
+        if path
+        else installation_token(agent)
+    )
+    return f"username=x-access-token\npassword={token}\n"
 
 
 def primary_agent(root: Path = ROOT) -> str:
-    """The repository's Primary Agent, from `policy-council.env`, or an empty string."""
+    """The Primary Agent, from `policy-council.yaml` or `policy-council.env`, or an empty string."""
+    found = council_settings()
+    if found:
+        return str(found[1]["primary_agent"]).lower()
     path = root / "policy-council.env"
     lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
     values = [
@@ -239,12 +323,25 @@ def run_gh(args: list[str]) -> int:
     return subprocess.run(["gh", *args], env=env, check=False).returncode
 
 
+def check(agent: str) -> None:
+    """Check that the agent's identifiers and keys are in place, for each repository it pushes to."""
+    found = council_settings()
+    if not found:
+        config(agent)
+        check_key(agent)
+        return
+    module, data = found
+    for settings in module.repositories(data, agent).values():
+        if settings.get("github_app"):
+            values = settings_config(agent, module, data, settings["url"])
+            check_key(agent, values["KEY_PATH"])
+
+
 def main(argv: list[str]) -> int:
     try:
         if argv == ["check"]:
             agent = agent_name()
-            config(agent)
-            check_key(agent)
+            check(agent)
             print(f"agent-identity: {agent} acts on GitHub as its own app")
             return 0
         if len(argv) == 2 and argv[0] == "credential":

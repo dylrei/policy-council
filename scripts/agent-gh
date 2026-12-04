@@ -1,3 +1,8 @@
 #!/bin/sh
-# Run the GitHub CLI as the council agent this session was launched as (PC-DES-0035).
-exec python3 "$(dirname "$0")/agent_identity.py" gh "$@"
+# Run the GitHub CLI as the council agent this session was launched as (PC-DES-0035). In a DevRoot,
+# whose settings are in policy-council.yaml, it runs in policy-council's environment, for PyYAML.
+framework="$(cd "$(dirname "$0")/.." && pwd)"
+if [ -n "$POLICY_COUNCIL_SETTINGS" ]; then
+	exec uv run --quiet --project "$framework" python "$framework/scripts/agent_identity.py" gh "$@"
+fi
+exec python3 "$framework/scripts/agent_identity.py" gh "$@"

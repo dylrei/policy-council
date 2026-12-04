@@ -269,3 +269,117 @@ def test_only_an_agent_the_owner_grants_skips_personal_settings(project):
     assert expected in claude_command(project, "Alice")
     # Bob has a file but no GitHub identity, so a push would be the owner's: not granted.
     assert "--setting-sources" not in claude_command(project, "bob")
+
+
+SETTINGS = """
+agents:
+  alice:
+    affiliation: OWNED
+    repositories:
+      public:
+        url: https://github.com/example/alice
+        github_app: example-alice
+      private:
+        url: https://github.com/example/alice-private
+        github_app: example-alice
+primary_agent: alice
+framework_repository:
+  url: https://github.com/example/policy-council
+github_apps:
+  example-alice:
+    app_id: 321
+    installation_id: 654
+    login: example-alice[bot]
+    user_id: 987
+    private_key_path_env: EXAMPLE_ALICE_GITHUB_APP_KEY
+"""
+
+
+@pytest.fixture
+def devroot(tmp_path, monkeypatch):
+    """A DevRoot with a `policy-council.yaml` for `alice`, a key it names, and a clone."""
+    root = tmp_path / "devroot"
+    clone = root / "repos" / "public"
+    clone.mkdir(parents=True)
+    (root / "policy-council.yaml").write_text(SETTINGS, encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=clone, check=True)
+    origin = ["git", "remote", "add", "origin", "https://github.com/example/alice.git"]
+    subprocess.run(origin, cwd=clone, check=True)
+    key = tmp_path / "keys" / "alice.pem"
+    key.parent.mkdir()
+    subprocess.run(["openssl", "genrsa", "-out", str(key), "2048"], check=True)
+    key.chmod(0o600)
+    monkeypatch.delenv("POLICY_COUNCIL_SETTINGS", raising=False)
+    monkeypatch.setenv("EXAMPLE_ALICE_GITHUB_APP_KEY", str(key))
+    monkeypatch.setenv("POLICY_COUNCIL_AGENT", "alice")
+    monkeypatch.chdir(clone)
+    return root
+
+
+def capture_token_requests(monkeypatch) -> list[dict]:
+    seen = []
+
+    def urlopen(request, timeout, context):
+        seen.append({"url": request.full_url, "body": json.loads(request.data)})
+        return io.BytesIO(b'{"token": "t0ken"}')
+
+    monkeypatch.setattr(identity.urllib.request, "urlopen", urlopen)
+    return seen
+
+
+def test_in_a_devroot_each_repository_gets_its_own_token(devroot, monkeypatch):
+    seen = capture_token_requests(monkeypatch)
+    github = "protocol=https\nhost=github.com\npath=example/alice-private.git\n"
+    answer = "username=x-access-token\npassword=t0ken\n"
+    assert identity.credential("get", github) == answer
+    # Without a path, the token is for the current clone's origin.
+    assert identity.credential("get", "protocol=https\nhost=github.com\n") == answer
+    assert [request["body"]["repositories"] for request in seen] == [
+        ["alice-private"],
+        ["alice"],
+    ]
+    assert all(r["url"].endswith("/app/installations/654/access_tokens") for r in seen)
+
+
+def test_in_a_devroot_unlisted_repositories_get_no_token(devroot, monkeypatch):
+    seen = capture_token_requests(monkeypatch)
+    for repository, message in (
+        ("example/other", "isn't one of alice's repositories"),
+        ("example/policy-council", "has no github_app"),
+    ):
+        with pytest.raises(RuntimeError, match=message):
+            identity.installation_token("alice", repository=repository)
+    assert seen == []
+
+
+def test_in_a_devroot_the_key_comes_from_the_variable_the_settings_name(
+    devroot, monkeypatch
+):
+    assert identity.main(["check"]) == 0
+    monkeypatch.delenv("EXAMPLE_ALICE_GITHUB_APP_KEY")
+    with pytest.raises(RuntimeError, match="set EXAMPLE_ALICE_GITHUB_APP_KEY"):
+        identity.check("alice")
+    assert identity.main(["check"]) == 1
+
+
+def test_in_a_devroot_the_primary_agent_and_gh_repository_come_from_settings(
+    devroot, monkeypatch
+):
+    assert identity.primary_agent() == "alice"
+    monkeypatch.setattr(identity, "installation_token", lambda agent: "t0ken")
+    runs = []
+
+    def run(command, env, check):
+        runs.append((command, env["GH_REPO"]))
+        return subprocess.CompletedProcess(command, 0)
+
+    real_run = identity.subprocess.run
+
+    def dispatch(command, **options):
+        if command[0] == "git":
+            return real_run(command, **options)
+        return run(command, options["env"], options["check"])
+
+    monkeypatch.setattr(identity.subprocess, "run", dispatch)
+    assert identity.main(["gh", "pr", "list"]) == 0
+    assert runs == [(["gh", "pr", "list"], "example/alice")]

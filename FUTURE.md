@@ -92,19 +92,27 @@ Questions raised while founding the council in `design/policy-council.md`.
   what it says in the terminal, because it writes the entry separately from the reply. The intent
   is a verbatim record with only noise left out. The owner plans to solve this in another session
   and project (noted 2026-12-02).
+- **Design artifacts in the methodology:** PC-DES-0043 keeps design artifacts in
+  `design/artifacts/<project>/`. Move the convention into the `dev-methodology` Skill's "Design
+  projects" section under "For Methodology", with the hook exclusion and an `AGENTS.md` table row.
 
 ## Learning agents ("For Learning Agents")
 
 Questions raised while planning version 0.2.0 in `design/learning-agents.md`.
 
-- **Fetched repositories:** a council set up by `policy-council.md` fetches the repositories it
-  configures (the methodology's and its agents'). Settle together, when the work needs them: where
-  and how those copies are kept (in the council's directory or in one place on the computer); where
-  settings that differ by computer live, such as the path to an agent's private repository; and how
-  an agent's private repository is laid out, e.g. grouped by project rather than by repository,
-  since a council can cover a directory of several repositories. Meanwhile, from step 2, Jefferson's
-  repositories are cloned to `~/PycharmProjects/jefferson` and
-  `~/PycharmProjects/jefferson-private`.
+- **Affiliation and attribution:** how an agent's affiliation (`OWNED`, `COMMUNITY`, `HIRED`,
+  `SUPERVISED`) should affect its attribution, e.g. a Community Jefferson's commits and transcripts
+  (noted 2026-12-03).
+- **Private repository and project clones:** how an agent's private repository is laid out, e.g.
+  grouped by project rather than by repository, since a council can cover a directory of several
+  repositories; and where a project's clones go within a DevRoot (LA-DES-0010). Settle when the
+  work needs them.
+- **Tool settings in a DevRoot:** a DevRoot has no `.claude/settings.json` or `.vibe/config.toml`
+  of its own, so a session there gets the person's own settings, or the agent's grant file, plus
+  each repository's settings when working in it. Setting up a DevRoot (`devroot-template/`, or
+  the configuring step) should eventually write DevRoot-level settings, general and for each tool,
+  kept equivalent across tools. Tabled until
+  work happens in a DevRoot, where the settings can be evaluated and verified (owner, 2026-12-02).
 - **Framework files:** what happens to `CORE.md`, the adapters and other framework files once agents
   have their own repositories. Left for a later tranche of work.
 - **Claude Code updates:** Claude Code is pinned to 2.1.331 on the owner's computer, with automatic
