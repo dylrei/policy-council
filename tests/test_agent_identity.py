@@ -118,11 +118,13 @@ def test_gh_runs_as_the_agent_and_never_merges(monkeypatch, capsys):
     # `gh api` runs as the agent too, except requests that merge (ADR-DES-0005).
     assert identity.main(["gh", "api", "repos/{owner}/{repo}/pulls/3/comments"]) == 0
     assert len(runs) == 2
+    merge_query = "query=mutation { mergePullRequest(input: {}) { x } }"
+    auto_merge_query = "query=mutation { enablePullRequestAutoMerge(input: {}) { x } }"
     merging = (
         ["api", "-X", "PUT", "repos/example/council/pulls/3/merge"],
         ["api", "repos/example/council/pulls/3/%6Derge", "-X", "PUT"],
-        ["api", "graphql", "-f", "query=mutation { mergePullRequest(input: {}) { x } }"],
-        ["api", "graphql", "-f", "query=mutation { enablePullRequestAutoMerge(input: {}) { x } }"],
+        ["api", "graphql", "-f", merge_query],
+        ["api", "graphql", "-f", auto_merge_query],
         ["api", "graphql", "-F", "query=@mutation.graphql"],
         ["api", "graphql", "--input", "query.json"],
     )

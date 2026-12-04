@@ -142,12 +142,14 @@ need the sandbox to reach the clipboard, and so let the agent read it too.
 ### ADR-DES-0011. The skill makes a minimal test setup, and the person adds the workflow
 
 When the Primary Agent's public repository has no tests, the agent opens a pull request with a
-`make test-gha` target that runs the framework's design and Markdown checks, copied into the
-repository, and pytest with tests traced to the repository's active requirements. The person adds
-the `test` workflow file: GitHub refuses workflow files from an app without the "Workflows"
-permission, and the skill recommends against granting it, since the agent could then change the
-workflow behind a required check on its own work. This answers whether the framework or the skill
-provides the test setup. Basis: ADR-REQ-0007.
+`make test-gha` target that runs the framework's design check, its pre-commit hooks (ruff, the
+Markdown line length and the attribution line) and pytest, with tests traced to the repository's
+active requirements. The framework's `.pre-commit-config.yaml`, the scripts the checks run and the
+framework's packages are copied into the repository, so it's checked as the framework is. The
+person adds the `test` workflow file: GitHub refuses workflow files from an app without the
+"Workflows" permission, and the skill recommends against granting it, since the agent could then
+change the workflow behind a required check on its own work. This answers whether the framework or
+the skill provides the test setup. Basis: ADR-REQ-0007.
 
 Considered and rejected: a minimal test setup in the framework, which each agent's repository would
 still need to copy and adapt; granting the app "Workflows".

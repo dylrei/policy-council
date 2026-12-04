@@ -165,10 +165,14 @@ If the Primary Agent's public repository has no tests configured, offer to add t
 working (ADR-DES-0011). It runs `make test-gha`, so the repository needs that target and something
 for it to run:
 
-- **The agent opens a pull request** with a `Makefile` whose `test-gha` runs the framework's checks,
-  `scripts/design_check.py` and `scripts/md_line_length.py`, copied unchanged, and, once the
-  repository has active requirements, pytest with `uv` (`pyproject.toml`, `uv.lock`) and tests
-  traced to them.
+- **The agent opens a pull request** with a `Makefile` whose `check` and `test-gha` run, as the
+  framework's do, the design check, the pre-commit hooks and pytest; the framework's
+  `.pre-commit-config.yaml` and the scripts it and the design check need,
+  `scripts/design_check.py`, `scripts/md_line_length.py` and `scripts/agent_attribution.py`, copied
+  unchanged; `pyproject.toml` with the framework's packages (`python-dotenv`, `pyyaml`, and
+  `pre-commit`, `pytest` and `pytest-cov` for development) and its `uv.lock`; and, once the
+  repository has active requirements, tests traced to them. Python code must pass ruff, which the
+  agent can't run in a sandbox: keep code lines within 88 characters.
 - **The person adds the workflow file.** GitHub refuses workflow files from an app without the
   "Workflows" permission. Recommend not granting it: with it, the agent could change the workflow
   behind the `test` check, a guardrail on its own work. Give the file's contents in the pull
