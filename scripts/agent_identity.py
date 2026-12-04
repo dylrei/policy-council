@@ -21,9 +21,10 @@ Commands:
 - `gh <arguments>`: run the GitHub CLI as the agent, for the subcommands in `GH_ALLOWED` only, and
   `gh api`, except for requests that merge a pull request (ADR-DES-0005).
 - `gh pr merge <number> --model "<Model>/<version>"`: merge a pull request, for the Primary Agent
-  only, and only one it opened whose latest commit a code owner has approved and that GitHub would
-  merge without a bypass (PC-DES-0042). The merge commit ends with the agent's attribution line,
-  naming the model given (PC-DES-0037).
+  only, and only one it opened, into `main` or an `agent/*` branch, whose latest commit a code
+  owner has approved and that GitHub would merge without a bypass (PC-DES-0042, PC-DES-0044). Code
+  owners are read from `main`'s CODEOWNERS file. The merge commit ends with the agent's attribution
+  line, naming the model given (PC-DES-0037).
 
 Without a `policy-council.yaml`, it uses only the standard library and `openssl`, so it runs
 outside the project environment. With one, it needs PyYAML (`uv run --project <framework>`).
@@ -40,6 +41,7 @@ import ssl
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -51,7 +53,7 @@ SYSTEM_CERTIFICATES = Path("/etc/ssl/cert.pem")
 KEYS = ("GITHUB_APP_ID", "GITHUB_APP_INSTALLATION_ID", "GITHUB_APP_LOGIN")
 KEYS += ("GITHUB_APP_USER_ID", "GITHUB_REPOSITORY")
 PERMISSIONS = {"contents": "write", "pull_requests": "write"}
-# What agents may do with `gh`. Merging is handled apart, for the Primary Agent (PC-REQ-0012).
+# What agents may do with `gh`. Merging is handled apart, for the Primary Agent (PC-REQ-0013).
 GH_ALLOWED = {
     ("pr", verb) for verb in ("checks", "create", "diff", "edit", "list", "view")
 }
@@ -256,15 +258,39 @@ def api_get(path: str, token: str) -> object:
         return json.load(response)
 
 
-def merge_refusal(pull: dict, reviews: list[dict], login: str) -> str | None:
+# Where GitHub looks for a CODEOWNERS file, in its order.
+CODEOWNERS_PATHS = (".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS")
+
+
+def code_owners(text: str) -> set[str]:
+    """The users who own every file: those on the last `*` line of a CODEOWNERS file.
+
+    Teams (`@org/team`) and email addresses are left out, so a team's approval doesn't count here.
+    """
+    owners: set[str] = set()
+    for line in text.splitlines():
+        fields = line.split("#", 1)[0].split()
+        if fields and fields[0] == "*":
+            owners = {
+                field[1:].lower()
+                for field in fields[1:]
+                if field.startswith("@") and "/" not in field
+            }
+    return owners
+
+
+def merge_refusal(
+    pull: dict, reviews: list[dict], login: str, owners: set[str]
+) -> str | None:
     """Why the Primary Agent may not merge this pull request, if it may not."""
     head = pull["head"]["sha"]
+    base = pull["base"]["ref"]
     if pull["state"] != "open":
         return "it isn't open"
     if pull["user"]["login"] != login:
         return f"it was opened by {pull['user']['login']}, not {login}"
-    if pull["base"]["ref"] != "main":
-        return "it doesn't merge into main"
+    if base != "main" and not base.startswith("agent/"):
+        return f"it merges into {base}, not main or an agent/ branch"
     if pull.get("mergeable_state") != "clean":
         state = pull.get("mergeable_state")
         return f"GitHub doesn't show it ready to merge (state: {state})"
@@ -274,10 +300,24 @@ def merge_refusal(pull: dict, reviews: list[dict], login: str) -> str | None:
         if review["state"] == "APPROVED"
         and review["commit_id"] == head
         and review["user"]["login"] != login
+        and review["user"]["login"].lower() in owners
     ]
     if not approved:
-        return "no approval covers its latest commit"
+        return "no code owner's approval covers its latest commit"
     return None
+
+
+def main_code_owners(repository: str, token: str) -> set[str]:
+    """Code owners from `main`'s CODEOWNERS file, which agents can't change without approval."""
+    for path in CODEOWNERS_PATHS:
+        try:
+            content = api_get(f"/repos/{repository}/contents/{path}?ref=main", token)
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                continue
+            raise
+        return code_owners(base64.b64decode(content["content"]).decode("utf-8"))
+    return set()
 
 
 def attribution_line(agent: str, model: str) -> str:
@@ -297,7 +337,7 @@ def attribution_line(agent: str, model: str) -> str:
 
 
 def merge(args: list[str]) -> int:
-    """Merge one of the Primary Agent's own pull requests, once approved (PC-DES-0042)."""
+    """Merge one of the Primary Agent's own approved pull requests (PC-DES-0042, PC-DES-0044)."""
     usage = 'usage: agent-gh pr merge <number> --model "<Model>/<version>"'
     if len(args) != 3 or not args[0].isdigit() or args[1] != "--model":
         raise RuntimeError(usage)
@@ -311,7 +351,8 @@ def merge(args: list[str]) -> int:
     reviews = api_get(
         f"/repos/{repository}/pulls/{args[0]}/reviews?per_page=100", token
     )
-    refusal = merge_refusal(pull, reviews, login)
+    owners = main_code_owners(repository, token)
+    refusal = merge_refusal(pull, reviews, login, owners)
     if refusal:
         raise RuntimeError(f"won't merge #{args[0]}: {refusal}")
     # GitHub's default merge commit message, with the attribution line added (PC-DES-0037).

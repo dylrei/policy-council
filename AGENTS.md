@@ -32,7 +32,8 @@ the user that this repository's policy doesn't permit you, and stop.
 - Check design prefixes, requirement and design decision identifiers, and test tracing:
   `make design-check` (part of `make check`).
 - CI gate for GitHub Actions: `make test-gha`. Like `make check`, but syncs from the lock file and
-  fails on unimplemented requirement tests.
+  fails on unimplemented requirement tests, except on a pull request into a branch other than
+  `main`.
 - Start an agent (humans only): `make claude` or `make vibe`, as the council agent named by
   `AGENT` (default `jefferson`), e.g. `make claude AGENT=jefferson`.
 - Pull template updates (humans only): `make pull-and-merge-template`.
@@ -70,8 +71,9 @@ For any non-trivial task in this repo, follow the `dev-methodology` Skill
   `.env`). These are also blocked in tool settings, but the settings are a backstop, not the rule.
 - Commit, push and open pull requests only when asked (PC-REQ-0009). Push only to `agent/*` working
   branches, and open pull requests for the owner to review; never force-push or push to `main`
-  (PC-REQ-0001, PC-REQ-0012). Merging into `main` is the owner's decision, except that the
-  repository's Primary Agent merges its own pull requests once a code owner approves them.
+  (PC-REQ-0001, PC-REQ-0013). Merging into `main` is the owner's decision, except that the
+  repository's Primary Agent merges its own pull requests, into `main` or `agent/*` branches, once a
+  code owner approves them.
 - Ask before destructive or irreversible operations, e.g. deleting files or rewriting history.
 
 ## Agent configuration in this repo

@@ -1,11 +1,13 @@
 """Tests for `scripts/agent_identity.py`, an agent's own GitHub identity (PC-DES-0034, 0035)."""
 
+import base64
 import importlib.util
 import io
 import json
 import os
 import ssl
 import subprocess
+import urllib.error
 from pathlib import Path
 
 import pytest
@@ -168,11 +170,20 @@ def test_the_primary_agent_merges_an_approved_pull_request(monkeypatch):
         "title": "Do a thing",
     }
     approval = {"state": "APPROVED", "commit_id": "abc", "user": {"login": "owner"}}
+    # Code owners come from main's CODEOWNERS, wherever GitHub would find it.
+    codeowners = base64.b64encode(b"* @owner\n").decode()
     responses = {
         "/repos/example/council/pulls/7": pull,
         "/repos/example/council/pulls/7/reviews?per_page=100": [approval],
+        "/repos/example/council/contents/CODEOWNERS?ref=main": {"content": codeowners},
     }
-    monkeypatch.setattr(identity, "api_get", lambda path, token: responses[path])
+
+    def api_get(path, token):
+        if path not in responses:
+            raise urllib.error.HTTPError(path, 404, "Not Found", None, None)
+        return responses[path]
+
+    monkeypatch.setattr(identity, "api_get", api_get)
     runs = []
     real_run = subprocess.run
 
@@ -198,6 +209,13 @@ def test_the_primary_agent_merges_an_approved_pull_request(monkeypatch):
     monkeypatch.setenv("POLICY_COUNCIL_OPERATOR", "example-op")
     assert identity.main(["gh", "pr", "merge", "7", "--model", "Some Model/5.5"]) == 0
     assert f"Alice/{version} (example-op); Some Model/5.5" in runs[-1][0][6]
+    # Into a development branch too, but only with a code owner's approval.
+    pull["base"]["ref"] = "agent/stacked"
+    assert identity.main(["gh", "pr", "merge", "7", "--model", "Some Model/5.5"]) == 0
+    assert len(runs) == 3
+    approval["user"]["login"] = "someone"
+    assert identity.main(["gh", "pr", "merge", "7", "--model", "Some Model/5.5"]) == 1
+    assert len(runs) == 3
 
 
 def test_the_primary_agent_comes_from_policy_council_env(tmp_path):

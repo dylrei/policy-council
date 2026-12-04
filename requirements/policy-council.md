@@ -106,7 +106,7 @@ record the agent's and the model's versions.
 *Rationale:* which agent and model did the work is part of the record.
 
 ### PC-REQ-0012
-**Status:** Active
+**Status:** Retired. Superseded by PC-REQ-0013.
 
 Agents MAY open and view pull requests in this repository. They MUST NOT merge pull requests,
 except that the repository's Primary Agent MAY merge, through its own GitHub identity, a pull
@@ -116,3 +116,17 @@ agent MAY bypass a rule to merge.
 *Rationale:* the owner keeps the final say through the code owner's approval, which GitHub enforces,
 while the Primary Agent carries its own work through to `main`.
 *Supersedes:* PC-REQ-0002
+
+### PC-REQ-0013
+**Status:** Active
+
+Agents MAY open and view pull requests in this repository. They MUST NOT merge pull requests,
+except that the repository's Primary Agent MAY merge, through its own GitHub identity, a pull
+request it opened, into `main` or an `agent/*` branch, whose latest commit a code owner has approved
+and whose required checks pass. Code owners MUST be those named on `main`. No agent MAY bypass a
+rule to merge.
+
+*Rationale:* the owner keeps the final say through the code owner's approval, which GitHub enforces
+on `main` and the agent checks on development branches, while the Primary Agent carries its own
+work through, stacked pull requests included.
+*Supersedes:* PC-REQ-0012
