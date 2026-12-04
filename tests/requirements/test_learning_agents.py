@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.mark.requirement("LA-REQ-0020")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+@pytest.mark.skip(reason="paused: Learning Agents work is on hold")
 def test_la_req_0020_sessions_start_in_build_unless_advising_and_record_switches():
     raise NotImplementedError(
         "check that every agent is told it starts in Build unless started with make advise, "
@@ -26,7 +26,7 @@ def test_la_req_0020_sessions_start_in_build_unless_advising_and_record_switches
 
 
 @pytest.mark.requirement("LA-REQ-0002")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+@pytest.mark.skip(reason="paused: Learning Agents work is on hold")
 def test_la_req_0002_public_repository_holds_no_transcripts():
     raise NotImplementedError(
         "check that an agent's public repository has no transcript files, once it exists "
@@ -35,7 +35,7 @@ def test_la_req_0002_public_repository_holds_no_transcripts():
 
 
 @pytest.mark.requirement("LA-REQ-0003")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+@pytest.mark.skip(reason="paused: Learning Agents work is on hold")
 def test_la_req_0003_transcripts_go_to_the_project_and_the_private_repository():
     raise NotImplementedError(
         "check that committing project work also commits its transcript to the agent's "
@@ -44,7 +44,7 @@ def test_la_req_0003_transcripts_go_to_the_project_and_the_private_repository():
 
 
 @pytest.mark.requirement("LA-REQ-0004")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+@pytest.mark.skip(reason="paused: Learning Agents work is on hold")
 def test_la_req_0004_scripts_read_settings_from_policy_council_yaml():
     raise NotImplementedError(
         "check that the launch target and other scripts read council settings from "
@@ -53,7 +53,7 @@ def test_la_req_0004_scripts_read_settings_from_policy_council_yaml():
 
 
 @pytest.mark.requirement("LA-REQ-0025")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+@pytest.mark.skip(reason="paused: Learning Agents work is on hold")
 def test_la_req_0025_an_agents_version_comes_from_its_own_repository():
     raise NotImplementedError(
         "check that the attribution check takes the agent's version from the agent's own "
