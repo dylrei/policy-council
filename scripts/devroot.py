@@ -102,28 +102,6 @@ def local_agents(root: Path) -> dict:
     }
 
 
-def added_repositories(root: Path, agent: str) -> tuple[dict, dict]:
-    """The repositories the Community Jefferson added for this Primary Agent beside public and
-    private, and the apps they use, which configuring keeps (ADR-DES-0016)."""
-    import yaml
-
-    path = root / settings.FILE
-    if not path.is_file():
-        return {}, {}
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    if not isinstance(data, dict) or str(data.get("primary_agent", "")) != agent:
-        return {}, {}
-    found = ((data.get("agents") or {}).get(agent) or {}).get("repositories") or {}
-    added = {
-        name: repository
-        for name, repository in found.items()
-        if name not in settings.PRIMARY_FOLDERS and isinstance(repository, dict)
-    }
-    apps = data.get("github_apps") or {}
-    used = {r.get("github_app") for r in added.values()} & set(apps)
-    return added, {name: apps[name] for name in used}
-
-
 def build_settings(root: Path, options: argparse.Namespace) -> dict:
     """The DevRoot's `policy-council.yaml`, as data; validated before it's written."""
     owner = settings.slug(options.public).split("/")[0]
@@ -145,8 +123,6 @@ def build_settings(root: Path, options: argparse.Namespace) -> dict:
             "repositories": {"public": {"url": origin(clone)}},
         }
     agents.update(local_agents(root))
-    added, added_apps = added_repositories(root, options.agent)
-    agents[options.agent]["repositories"].update(added)
     data = {
         "agents": agents,
         "primary_agent": options.agent,
@@ -162,8 +138,6 @@ def build_settings(root: Path, options: argparse.Namespace) -> dict:
             }
         },
     }
-    for name, details in added_apps.items():
-        data["github_apps"].setdefault(name, details)
     return settings.validate(data)
 
 
@@ -496,7 +470,10 @@ def community_command(root: Path, tool: str, agent: str = "jefferson") -> list[s
 
 
 def community_environment(
-    environ: dict[str, str], agent: str = "jefferson", role: str = "community"
+    environ: dict[str, str],
+    agent: str = "jefferson",
+    role: str = "community",
+    task: str = "manage",
 ) -> dict[str, str]:
     """A Community agent is read-only (LA-DES-0019): it has no GitHub identity, and doesn't use
     the person's credentials or `gh` login."""
@@ -505,6 +482,10 @@ def community_environment(
     # What the session is for: `community` for the Community Jefferson that manages the DevRoot
     # (ADR-DES-0013), `advise` for an agent in Advise mode, which changes nothing.
     env["POLICY_COUNCIL_ROLE"] = role
+    if role == "community":
+        # `setup` for `make setup`, which has nothing left to do once the diagnostic passes;
+        # `manage` for `make jefferson`, for everything else it manages (ADR-DES-0013).
+        env["POLICY_COUNCIL_TASK"] = task
     env["GH_TOKEN"] = "community-agents-are-read-only"
     return env
 
@@ -513,7 +494,7 @@ def community(options: argparse.Namespace) -> int:
     root = Path.cwd().resolve()
     tool = options.tool or "claude"
     command = community_command(root, tool)
-    env = community_environment(dict(os.environ))
+    env = community_environment(dict(os.environ), task=options.task)
     if tool == "claude" and sandboxed(root, None, env):
         env = sandbox_environment(root, env)
     os.execvpe(command[0], command, env)
@@ -550,6 +531,9 @@ def advise_profile(root: Path, data: dict, agent: str) -> Path:
     `make agent` finds it."""
     settings.agent(data, agent)
     agent_settings = data["agents"][agent]
+    # Advise mode draws on an agent's work; the Community Jefferson provisions, and doesn't advise.
+    if agent_settings["affiliation"] == "COMMUNITY":
+        raise RuntimeError(f"{agent} is a Community agent, which doesn't advise")
     if agent_settings["affiliation"] == "LOCAL":
         found = advise.profile_in(root / agent_settings["path"], agent)
         if found is None:
@@ -858,6 +842,12 @@ def parser() -> argparse.ArgumentParser:
         "community", help="start the Community Jefferson that sets up the DevRoot"
     )
     community_parser.add_argument("--tool", choices=TOOLS)
+    community_parser.add_argument(
+        "--task",
+        choices=("setup", "manage"),
+        default="manage",
+        help="setup for make setup, manage for make jefferson",
+    )
     commands.add_parser(
         "configured", help="show the Primary Agent's settings already given"
     )

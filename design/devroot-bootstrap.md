@@ -172,7 +172,11 @@ Beside `make setup`, a DevRoot's `make jefferson` starts the Community Jefferson
 needs it, for what it manages, such as adding a repository with its `add-repo` skill. It starts the
 same way: read-only, with the framework's core and its public profile, and with
 `POLICY_COUNCIL_ROLE=community` set so its commands can tell it from a Primary Agent, and from an
-agent in Advise mode (LA-DES-0027), which gets `advise`. Its sandbox,
+agent in Advise mode (LA-DES-0027), which gets `advise`. Advise mode is for agents that do work,
+whose advice comes from that work; the Community Jefferson provisions and configures, so it doesn't
+advise. `POLICY_COUNCIL_TASK` tells the two targets apart: `setup` for `make setup`, which, when
+the diagnostic already passes, has nothing left to do, so Jefferson says the DevRoot is set up and
+that its other capabilities are under `make jefferson`; `manage` for `make jefferson`. Its sandbox,
 when the DevRoot's settings turn one on, gets the same environment as the Primary Agent's
 (ADR-DES-0007). The DevRoot's `AGENTS.md` lists what it manages and tells the Primary Agent to ask
 the person to run `make jefferson` in a new terminal when asked for one of those things. Basis:
@@ -212,8 +216,8 @@ every clone would have to remember.
 A repository recorded for the Primary Agent beside `public` and `private` is cloned into
 `repos/<name>`, where `<name>` is its key in `policy-council.yaml`. The diagnostic's clones and git
 access checks cover each one, as its tokens check already did, and the settings refuse a name that
-isn't a plain folder name or is `framework`, `primary` or `community`. Configuring the DevRoot again
-keeps them, and the apps they use, as it keeps LOCAL agents (LA-DES-0028). Basis: ADR-REQ-0011.
+isn't a plain folder name or is `framework`, `primary` or `community`. Configuring a DevRoot again
+isn't supported: once its diagnostic passes, setup is done. Basis: ADR-REQ-0011.
 
 Considered and rejected: a `path` key for each repository, which the name already gives.
 

@@ -163,6 +163,18 @@ def test_adr_req_0010_community_jefferson_on_demand_and_primary_denied_settings(
     # An agent in Advise mode isn't the Community Jefferson, even when it's Jefferson.
     advising = devroot.community_environment({}, "jefferson", role="advise")
     assert advising["POLICY_COUNCIL_ROLE"] == "advise"
+    assert "POLICY_COUNCIL_TASK" not in advising
+    assert env["POLICY_COUNCIL_TASK"] == "manage"
+    setup_env = devroot.community_environment({}, task="setup")
+    assert setup_env["POLICY_COUNCIL_TASK"] == "setup"
+    assert (
+        "community --task setup" in makefile.split("\nsetup:\n", 1)[1].split("\n\n")[0]
+    )
+    assert "community --task manage" in recipe
+    # The Community Jefferson doesn't advise.
+    data = devroot.settings.load(root / "policy-council.yaml")
+    with pytest.raises(RuntimeError, match="Community agent"):
+        devroot.advise_profile(root, data, "jefferson-community")
     command = devroot.launch_command(root, "alice", "claude", {"XDG_CONFIG_HOME": "/x"})
     denied = command[command.index("--disallowedTools") + 1 :][:3]
     path = "/" + str((root / "policy-council.yaml").resolve())
@@ -204,10 +216,6 @@ def test_adr_req_0011_added_repositories_are_checked_and_clone_in_a_sandbox(
         )
     }
     assert results["clones"][0] is False and "repos/tools" in results["clones"][1]
-    # Configuring again keeps it, and the app it uses.
-    make_devroot()
-    kept = yaml.safe_load(path.read_text())["agents"]["alice"]["repositories"]
-    assert kept["tools"] == {"url": "https://github.com/example/tools"}
     # A Community agent has no grant file; a new repository gets no sample hooks.
     env = {"XDG_CONFIG_HOME": str(root / "config")}
     grant = devroot.grant_file("jefferson", env)

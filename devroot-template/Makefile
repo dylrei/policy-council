@@ -10,13 +10,13 @@ RUN := uv run --quiet --project $(FRAMEWORK) python $(FRAMEWORK)/scripts/devroot
 ## or TOOL (claude or vibe)
 setup:
 	@test -d $(FRAMEWORK) || { echo "setup: no $(FRAMEWORK); run policy-council's make bootstrap-devroot"; exit 1; }
-	$(RUN) community $(if $(TOOL),--tool $(TOOL))
+	$(RUN) community --task setup $(if $(TOOL),--tool $(TOOL))
 
 ## jefferson (HUMAN ONLY): start the Community Jefferson at any time, for what it manages, such as
 ## adding a repository (ADR-DES-0013), with Claude Code or TOOL (claude or vibe)
 jefferson:
 	@test -d $(FRAMEWORK) || { echo "jefferson: no $(FRAMEWORK); run policy-council's make bootstrap-devroot"; exit 1; }
-	$(RUN) community $(if $(TOOL),--tool $(TOOL))
+	$(RUN) community --task manage $(if $(TOOL),--tool $(TOOL))
 
 ## agent (HUMAN ONLY): start the Primary Agent, with Claude Code or TOOL (claude or vibe, also
 ## settable in .env.local)
