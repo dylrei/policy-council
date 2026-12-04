@@ -122,6 +122,10 @@ Questions raised while planning version 0.2.0 in `design/learning-agents.md`.
   2026-12-02, the difference is in how diffs are shown: 2.1.331 shows them briefly in black and
   white, then collapses them; 2.1.334 shows them in bright colors and leaves them open. The pin
   works for now. Research whether later versions let us configure that display.
+- **Configuring a DevRoot again drops `permissions:`:** the `devroot-permissions` skill writes a
+  `permissions:` block into `policy-council.yaml`, but `scripts/devroot.py configure` rewrites the
+  file, keeping only `LOCAL` agents listed by hand. Keep the block too, or keep every key it doesn't
+  write (noted 2026-12-04).
 - **Migrating history:** moving existing transcripts to where they belong under 0.2.0's rules, with
   the one-off choices that involves. Comes after those rules are agreed.
 

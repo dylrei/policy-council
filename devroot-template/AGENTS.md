@@ -47,6 +47,11 @@ The Community Jefferson provisions this DevRoot and its repositories: it alone e
 it's Jefferson (ADR-DES-0014). When the person asks the Primary Agent for something the Community
 Jefferson manages, it asks them to open a new terminal and run `make jefferson` in the DevRoot.
 
+## Consulting an agent
+`make advise AGENT=<name>` starts an agent in Advise mode, or the Primary Agent if no agent is
+named (LA-DES-0027). Agents may run it with a question, `make advise AGENT=<name> QUESTION="..."`:
+it answers once and prints `session: <id>`, which `SESSION=<id>` passes back for a follow-up.
+
 ## Checking the DevRoot
 Once this DevRoot is configured, the Primary Agent runs `make diagnose` at the start of each
 session, in the background. It says nothing about it unless a check fails; then it tells the person

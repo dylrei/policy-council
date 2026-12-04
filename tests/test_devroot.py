@@ -47,6 +47,19 @@ def test_configuring_again_replaces_the_settings_and_keeps_the_clones(make_devro
     )
 
 
+def test_configuring_again_keeps_local_agents_listed_by_hand(make_devroot):
+    root, _ = make_devroot()
+    path = root / "policy-council.yaml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    yesman = {"affiliation": "LOCAL", "path": "repos/framework/.policy-council/yesman"}
+    data["agents"]["yesman"] = yesman
+    path.write_text(yaml.safe_dump(data), encoding="utf-8")
+    make_devroot("--tool", "vibe")
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert data["agents"]["yesman"] == yesman
+    assert data["primary_agent"] == "alice"
+
+
 def test_the_person_confirms_settings_already_given(make_devroot, monkeypatch):
     devroot, root = make_devroot.devroot, make_devroot.root
     assert devroot.configured(root, {}) == {}
