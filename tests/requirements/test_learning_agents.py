@@ -459,9 +459,28 @@ def test_la_req_0023_local_agents_have_a_path_inside_the_council(make_devroot):
 
 
 @pytest.mark.requirement("LA-REQ-0024")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
 def test_la_req_0024_the_test_agents_profiles_state_their_advise_behaviour():
-    raise NotImplementedError(
-        "check that YesMan's profile says it answers affirmatively within four interactions, "
-        "and MopeyMarvin's that it never gives a usable answer, only pessimism (plan step 3c)"
+    spec = importlib.util.spec_from_file_location(
+        "advise", ROOT / "scripts" / "advise.py"
     )
+    advise = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(advise)
+    council = ROOT / ".policy-council"
+    expected = {
+        "yesman": (
+            "answer affirmatively within four interactions",
+            'starts with "yes"',
+        ),
+        "mopeymarvin": ("never give a usable answer, only pessimistic feedback",),
+    }
+    for agent, phrases in expected.items():
+        # Found where make advise looks for them, and loaded into the Advise-mode prompt.
+        profile = advise.profile_in(council / agent, agent)
+        assert profile is not None, agent
+        prompt = advise.system_prompt(
+            council / "CORE.md", profile, council / "ADVISE.md"
+        )
+        section = prompt.split("## In Advise mode", 1)[1].split("\n## ", 1)[0]
+        text = " ".join(section.lower().split())
+        for phrase in phrases:
+            assert phrase in text, (agent, phrase)

@@ -85,6 +85,23 @@ def origin(clone: Path) -> str:
     return result.stdout.strip()
 
 
+def local_agents(root: Path) -> dict:
+    """The LOCAL agents already listed in the DevRoot's settings, which configuring keeps, as
+    they're listed by hand (LA-DES-0028)."""
+    import yaml
+
+    path = root / settings.FILE
+    if not path.is_file():
+        return {}
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    agents = data.get("agents") if isinstance(data, dict) else None
+    return {
+        name: agent
+        for name, agent in (agents or {}).items()
+        if isinstance(agent, dict) and agent.get("affiliation") == "LOCAL"
+    }
+
+
 def build_settings(root: Path, options: argparse.Namespace) -> dict:
     """The DevRoot's `policy-council.yaml`, as data; validated before it's written."""
     owner = settings.slug(options.public).split("/")[0]
@@ -105,6 +122,7 @@ def build_settings(root: Path, options: argparse.Namespace) -> dict:
             "affiliation": "COMMUNITY",
             "repositories": {"public": {"url": origin(clone)}},
         }
+    agents.update(local_agents(root))
     data = {
         "agents": agents,
         "primary_agent": options.agent,
