@@ -140,8 +140,17 @@ def broken(change) -> dict:
         ),
         (lambda d: d.pop("framework_repository"), "framework_repository"),
         (lambda d: d["framework_repository"].update(url="ftp://x"), "not a GitHub"),
+        (lambda d: d.update(operator="not an account"), "operator"),
+        (lambda d: d.update(operator="-leading"), "operator"),
     ],
 )
 def test_incomplete_or_inconsistent_settings_are_refused(change, message):
     with pytest.raises(settings.SettingsError, match=message):
         settings.validate(broken(change))
+
+
+def test_the_operator_is_a_github_account():
+    # The GitHub account operating the council's agents, for attribution (LA-DES-0031).
+    data = copy.deepcopy(example())
+    data["operator"] = "example-op"
+    assert settings.validate(data)["operator"] == "example-op"

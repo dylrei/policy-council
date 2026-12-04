@@ -60,7 +60,8 @@ def test_the_person_confirms_settings_already_given(make_devroot, monkeypatch):
     }
     # A setting the person doesn't give is taken from the environment, and said so...
     options = devroot.parser().parse_args(
-        ["configure", "--agent", "alice", "--private", "https://github.com/example/p"]
+        ["configure", "--operator", "example-op", "--agent", "alice"]
+        + ["--private", "https://github.com/example/p"]
         + [
             "--app-id",
             "1",
@@ -101,6 +102,9 @@ def test_launch_starts_the_primary_agent_with_its_identity(make_devroot, monkeyp
         env["GIT_COMMITTER_EMAIL"] == "987+example-alice[bot]@users.noreply.github.com"
     )
     assert env["GH_TOKEN"] == "use-scripts/agent-gh"
+    # The operator given at setup is named in the agent's attribution lines (LA-DES-0031).
+    assert data["operator"] == "example-op"
+    assert env["POLICY_COUNCIL_OPERATOR"] == "example-op"
     pairs = {
         (env[f"GIT_CONFIG_KEY_{n}"], env[f"GIT_CONFIG_VALUE_{n}"])
         for n in range(int(env["GIT_CONFIG_COUNT"]))

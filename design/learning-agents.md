@@ -20,7 +20,8 @@ Stated in `requirements/learning-agents.md`. The decisions below rely on LA-REQ-
 LA-REQ-0002, LA-REQ-0003, LA-REQ-0004, LA-REQ-0005, LA-REQ-0006, LA-REQ-0007, LA-REQ-0008,
 LA-REQ-0009, LA-REQ-0010, LA-REQ-0011, LA-REQ-0012, LA-REQ-0013, LA-REQ-0014, LA-REQ-0015,
 LA-REQ-0016, LA-REQ-0017, LA-REQ-0018, LA-REQ-0019, LA-REQ-0020, LA-REQ-0021, LA-REQ-0022,
-LA-REQ-0023 and LA-REQ-0024. LA-REQ-0001, LA-REQ-0008, LA-REQ-0009 and LA-REQ-0014 are retired.
+LA-REQ-0023, LA-REQ-0024 and LA-REQ-0025. LA-REQ-0001, LA-REQ-0005, LA-REQ-0008, LA-REQ-0009 and
+LA-REQ-0014 are retired.
 
 ## Use cases
 
@@ -112,7 +113,7 @@ Considered and rejected: limiting a council to a whole repository.
 Version 0.2.0 is policy-council's version. Each agent has its own version, which comes from its own
 repository, so that it's released on its own schedule. Jefferson's first version is given in 0.2.0.
 This replaces the part of PC-DES-0038 under which all agents share the repository's version.
-Basis: LA-REQ-0005.
+Basis: LA-REQ-0025.
 
 Considered and rejected: giving policy-council and its agents one version.
 
@@ -421,6 +422,21 @@ Automated tests check configuration: what an agent is told, and how it's started
 actually says is checked by a small number of paid runs, once there are good candidates, and the
 observations are recorded. Paid runs are never part of the automated tests, which must stay free
 and repeatable.
+
+### LA-DES-0031. The attribution line names the agent's operator
+
+An agent's attribution line names the GitHub account of the person operating it, after the agent's
+version: `Agent-Attribution: <Agent>/<version> (<operator>); <Model>/<version>`, e.g.
+`Agent-Attribution: Jefferson/0.1.1 (dylrei); Claude Opus/5.5`. An agent may be used by different
+operators, each with their own history, so who operated it is part of the record (LA-DES-0001). The
+account is the GitHub handle the Community Jefferson asks for when it sets up a DevRoot, kept as
+`operator` in `policy-council.yaml`. `make agent` passes it to the session as
+`POLICY_COUNCIL_OPERATOR`; the commit hook then refuses a line that doesn't name it, and
+`scripts/agent-gh` names it in merge commits. Outside a DevRoot there's no operator, and the line
+keeps the form of PC-DES-0037. This extends PC-DES-0037. Basis: LA-REQ-0025.
+
+Considered and rejected: the owner of the agent's public repository, which needs no new setting but
+is wrong when someone operates an agent whose repositories another account owns.
 
 ## Open questions
 

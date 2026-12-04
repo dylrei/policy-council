@@ -1,4 +1,4 @@
-"""Tests for `scripts/agent_attribution.py` (PC-DES-0037, PC-DES-0038)."""
+"""Tests for `scripts/agent_attribution.py` (PC-DES-0037, PC-DES-0038, LA-DES-0031)."""
 
 import importlib.util
 import os
@@ -37,6 +37,31 @@ def test_a_correct_line_passes_whatever_the_agents_case():
     assert attribution.problem(["Refs: #1", GOOD], "Alice", "1.2.0") is None
 
 
+@pytest.mark.requirement("LA-REQ-0025")
+def test_the_line_names_the_operator_when_there_is_one():
+    named = "Agent-Attribution: Alice/1.2.0 (example-op); Some Model/5.5"
+    assert attribution.line("alice", "1.2.0", "Some Model/5.5", "example-op") == named
+    assert attribution.line("alice", "1.2.0", "Some Model/5.5") == GOOD
+    assert attribution.problem([named], "alice", "1.2.0", "example-op") is None
+    assert attribution.problem([named], "alice", "1.2.0", "Example-Op") is None
+    # With an operator, the line must name it; without one, it mustn't name any.
+    assert "must name the operator" in attribution.problem(
+        [GOOD], "alice", "1.2.0", "example-op"
+    )
+    assert "must name the operator" in attribution.problem(
+        [named], "alice", "1.2.0", "someone"
+    )
+    assert "has none" in attribution.problem([named], "alice", "1.2.0")
+    for malformed in (
+        "Agent-Attribution: Alice/1.2.0 (); Some Model/5.5",
+        "Agent-Attribution: Alice/1.2.0 (an op); Some Model/5.5",
+        "Agent-Attribution: Alice/1.2.0(example-op); Some Model/5.5",
+    ):
+        assert "malformed" in attribution.problem(
+            [malformed], "alice", "1.2.0", "example-op"
+        )
+
+
 @pytest.mark.parametrize(
     "trailers",
     [
@@ -57,13 +82,14 @@ def test_a_missing_malformed_or_wrong_line_is_refused(trailers):
 
 
 def test_commits_are_attributed_with_the_repositorys_version(tmp_path):
-    # Was PC-REQ-0011's test. LA-REQ-0005 replaces that requirement: an agent's
+    # Was PC-REQ-0011's test. LA-REQ-0025 replaces that requirement: an agent's
     # version will come from its own repository. Until that's built, this checks
     # the current behavior.
     env = {
         key: value
         for key, value in os.environ.items()
-        if not key.startswith("GIT_") and key != "POLICY_COUNCIL_AGENT"
+        if not key.startswith("GIT_")
+        and key not in ("POLICY_COUNCIL_AGENT", "POLICY_COUNCIL_OPERATOR")
     }
     for role in ("AUTHOR", "COMMITTER"):
         env |= {f"GIT_{role}_NAME": "Test", f"GIT_{role}_EMAIL": "test@example.com"}
@@ -108,5 +134,6 @@ def test_commits_are_attributed_with_the_repositorys_version(tmp_path):
     assert "entry: python scripts/agent_attribution.py check-message" in hooks
     core = (ROOT / ".policy-council" / "CORE.md").read_text(encoding="utf-8")
     instructions = core.split("\n## Standing instructions\n")[1].split("\n## ")[0]
-    assert "`Agent-Attribution: <Agent>/<version>; <Model>/<version>`" in instructions
+    form = "`Agent-Attribution: <Agent>/<version> (<operator>); <Model>/<version>`"
+    assert form in instructions
     assert 'agent="<Agent>/<version>" model="<Model>/<version>"' in instructions

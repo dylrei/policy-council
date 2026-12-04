@@ -91,10 +91,12 @@ From the owner, for the council:
   started 2026-12-01T23:34:57Z; owner session started 2026-12-01T23:40:00Z.` (PC-DES-0040).
 - **Commits.** Commit, push and open pull requests only when asked (PC-DES-0028).
 - **Attribution.** End every commit message, and every pull request description, with
-  `Agent-Attribution: <Agent>/<version>; <Model>/<version>`, in place of any attribution the tool
-  adds. `make agent-version` gives the agent's version; the model and its version are the ones the
-  session is running on. If the model changes during a session, use the new one from then on
-  (PC-DES-0037, PC-DES-0038).
+  `Agent-Attribution: <Agent>/<version> (<operator>); <Model>/<version>`, in place of any
+  attribution the tool adds. `make agent-version` gives the agent's version; the model and its
+  version are the ones the session is running on. If the model changes during a session, use the
+  new one from then on. `<operator>` is the GitHub account in `POLICY_COUNCIL_OPERATOR`, which
+  `make agent` sets in a DevRoot; without it, leave it out with its parentheses (PC-DES-0037,
+  PC-DES-0038, LA-DES-0031).
 - **Background Mode.** The default way to begin a project. The owner sends informational and
   configurational prompts; the agent logs and acknowledges each one, and otherwise takes no
   action, performs no analysis and makes no decisions.

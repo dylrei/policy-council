@@ -87,7 +87,8 @@ def make_devroot(tmp_path, monkeypatch):
     bootstrap.bootstrap(root, lambda: "claude", dict(os.environ))
 
     def make(*extra: str):
-        args = ["configure", "--agent", "Alice", "--tool", "claude"]
+        args = ["configure", "--operator", "example-op", "--agent", "Alice"]
+        args += ["--tool", "claude"]
         args += ["--public", "https://github.com/example/alice"]
         args += ["--private", "https://github.com/example/alice-private"]
         args += ["--app-id", "321", "--installation-id", "654"]

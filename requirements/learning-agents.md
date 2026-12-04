@@ -39,7 +39,7 @@ Settings that scripts read MUST be kept in `policy-council.yaml`, and instructio
 be kept in Markdown.
 
 ### LA-REQ-0005
-**Status:** Active
+**Status:** Retired. Superseded by LA-REQ-0025.
 
 Every commit a council agent makes, and every pull request description it writes, MUST end with
 `Agent-Attribution: <Agent>/<version>; <Model>/<version>`, in place of any attribution its tool
@@ -189,3 +189,19 @@ the directory that holds it.
 
 YesMan's and MopeyMarvin's profiles MUST state their Advise-mode behaviour as described in
 LA-DES-0029.
+
+### LA-REQ-0025
+**Status:** Active
+
+Every commit a council agent makes, and every pull request description it writes, MUST end with
+`Agent-Attribution: <Agent>/<version> (<operator>); <Model>/<version>`, in place of any attribution
+its tool adds. `<operator>` MUST be the GitHub account of the person operating the agent, given
+when the agent runs in a DevRoot, and MUST be left out, with its parentheses, otherwise. The agent's
+version MUST come from the agent's own repository, not from policy-council's or the project's: the
+highest semantic version tag there, not counting pre-releases, or `unversioned`. A new session's
+marker in the transcript MUST record the agent's and the model's versions.
+
+*Rationale:* which agent and model did the work is part of the record, and so is who operated it,
+since an agent's operators may differ, each with their own history; an agent is released on its own
+schedule, apart from policy-council.
+*Supersedes:* LA-REQ-0005

@@ -147,6 +147,7 @@ def test_gh_runs_as_the_agent_and_never_merges(monkeypatch, capsys):
 
 def test_the_primary_agent_merges_an_approved_pull_request(monkeypatch):
     monkeypatch.setenv("POLICY_COUNCIL_AGENT", "alice")
+    monkeypatch.delenv("POLICY_COUNCIL_OPERATOR", raising=False)
     monkeypatch.setattr(identity, "primary_agent", lambda: "alice")
     monkeypatch.setattr(identity, "installation_token", lambda agent: "t0ken")
     login = "example-alice[bot]"
@@ -192,6 +193,11 @@ def test_the_primary_agent_merges_an_approved_pull_request(monkeypatch):
     pull["head"]["sha"] = "def"
     assert identity.main(["gh", "pr", "merge", "7", "--model", "Some Model/5.5"]) == 1
     assert len(runs) == 1
+    # In a DevRoot, the merge commit's line names the operator too (LA-DES-0031).
+    pull["head"]["sha"] = "abc"
+    monkeypatch.setenv("POLICY_COUNCIL_OPERATOR", "example-op")
+    assert identity.main(["gh", "pr", "merge", "7", "--model", "Some Model/5.5"]) == 0
+    assert f"Alice/{version} (example-op); Some Model/5.5" in runs[-1][0][6]
 
 
 def test_the_primary_agent_comes_from_policy_council_env(tmp_path):

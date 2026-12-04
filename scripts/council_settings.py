@@ -19,6 +19,8 @@ COMMUNITY_SUFFIX = "-community"
 APP_KEYS = ("app_id", "installation_id", "login", "user_id", "private_key_path_env")
 FRAMEWORK = "framework"
 VARIABLE = re.compile(r"[A-Z_][A-Z0-9_]*")
+# A GitHub account name: letters, digits and single hyphens, at most 39 characters.
+ACCOUNT = re.compile(r"[A-Za-z0-9](?:-?[A-Za-z0-9]){0,38}")
 GITHUB = re.compile(
     r"(?:https://github\.com/)?([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?/?"
 )
@@ -111,6 +113,9 @@ def validate(data: object) -> dict:
                 )
     if data.get("primary_agent") not in agents:
         raise SettingsError("primary_agent must name one of the agents")
+    # The GitHub account operating the council's agents, for their attribution lines (LA-DES-0031).
+    if "operator" in data and not ACCOUNT.fullmatch(str(data["operator"])):
+        raise SettingsError("operator must be a GitHub account name")
     _repository(data.get("framework_repository"), "framework_repository", apps)
     return data
 
