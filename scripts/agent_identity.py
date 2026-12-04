@@ -59,7 +59,8 @@ GH_ALLOWED = {
 # endpoint, and GraphQL's mutations that merge or turn on auto-merge. The app's own permissions
 # and the repository's rules still bound everything else `gh api` can do.
 API_MERGE = re.compile(
-    r"pulls/\d+/merge|mergePullRequest|enablePullRequestAutoMerge|mergeBranch", re.IGNORECASE
+    r"pulls/\d+/merge|mergePullRequest|enablePullRequestAutoMerge|mergeBranch",
+    re.IGNORECASE,
 )
 
 
@@ -335,7 +336,9 @@ def run_gh(args: list[str]) -> int:
     if args[:1] == ["api"]:
         api_refusal(args[1:])
     elif tuple(args[:2]) not in GH_ALLOWED:
-        allowed = ", ".join(sorted(" ".join(command) for command in GH_ALLOWED | {("api",)}))
+        allowed = ", ".join(
+            sorted(" ".join(command) for command in GH_ALLOWED | {("api",)})
+        )
         raise RuntimeError(f"agents may run only: {allowed}")
     agent = agent_name()
     repository = config(agent)["GITHUB_REPOSITORY"]
