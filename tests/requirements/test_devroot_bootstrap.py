@@ -176,9 +176,10 @@ def test_adr_req_0010_community_jefferson_on_demand_and_primary_denied_settings(
     with pytest.raises(RuntimeError, match="Community agent"):
         devroot.advise_profile(root, data, "jefferson-community")
     command = devroot.launch_command(root, "alice", "claude", {"XDG_CONFIG_HOME": "/x"})
-    denied = command[command.index("--disallowedTools") + 1 :][:3]
+    denied = command[command.index("--disallowedTools") + 1]
     path = "/" + str((root / "policy-council.yaml").resolve())
-    assert denied == [f"Edit({path})", f"Write({path})", f"NotebookEdit({path})"]
+    assert denied == f"Edit({path})"
+    assert command[command.index("--disallowedTools") + 2].startswith("--")
     assert path.startswith("//")
     # The Community Jefferson's command has no such rule.
     assert "--disallowedTools" not in devroot.community_command(root, "claude")

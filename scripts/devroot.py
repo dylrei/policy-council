@@ -439,9 +439,9 @@ def launch_command(root: Path, agent: str, tool: str, env: dict[str, str]) -> li
 
 
 def primary_agent_denials(root: Path) -> list[str]:
-    """Claude Code rules denying the Primary Agent's file tools the DevRoot's settings file."""
-    path = "/" + str((root / settings.FILE).resolve())
-    return [f"{tool}({path})" for tool in ("Edit", "Write", "NotebookEdit")]
+    """Claude Code's rule denying the Primary Agent's file tools the DevRoot's settings file: an
+    `Edit` rule covers every tool that edits files, and `Write` or `NotebookEdit` rules never match."""
+    return ["Edit(/" + str((root / settings.FILE).resolve()) + ")"]
 
 
 def community_grant_name(agent: str = "jefferson") -> str:

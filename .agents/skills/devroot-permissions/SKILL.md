@@ -100,8 +100,8 @@ Ask the person, rather than looking:
     by absolute path, and Claude Code's own files (`claude`, `~/.local/bin/claude`,
     `~/.local/share/claude/`), but never the folder holding the app's key;
   - `sandbox.filesystem.denyWrite` for `<DevRoot>/repos`, and `permissions.deny` for
-    `Edit(//<DevRoot>/repos/**)`, `Write(//<DevRoot>/repos/**)` and
-    `NotebookEdit(//<DevRoot>/repos/**)`, since the sandbox binds only shell commands; no
+    `Edit(//<DevRoot>/repos/**)`, since the sandbox binds only shell commands (an `Edit` rule
+    covers every tool that edits files; `Write` and `NotebookEdit` rules never match); no
     `denyWrite` for `policy-council.yaml`, which it edits;
   - `sandbox.excludedCommands` and a `permissions.allow` `Bash(...)` rule for its one clone
     command, `/usr/bin/python3 -I repos/community/jefferson/skills/add-repo/clone_repo.py *`,
