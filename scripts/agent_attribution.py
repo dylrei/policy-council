@@ -9,8 +9,11 @@ The agent is named by `POLICY_COUNCIL_AGENT`, which the launch targets set. The 
 account of the person operating it, is named by `POLICY_COUNCIL_OPERATOR`, which `make agent` sets
 from a DevRoot's `policy-council.yaml`; without one, the line leaves it out, with its parentheses.
 Its version is the
-highest semantic version tag that the current commit includes, without a leading `v` and not
-counting pre-releases, or `unversioned`. Nothing here can tell which model ran, so the model is
+highest semantic version tag that the agent's repository's current commit includes, without a
+leading `v` and not counting pre-releases, or `unversioned`. An OWNED or COMMUNITY agent's
+repository is its public repository's clone, named by `POLICY_COUNCIL_AGENT_REPO`, which the
+DevRoot's launch targets set; an agent defined in the repository it works in, such as a LOCAL agent,
+has no such variable, so its version comes from that repository (LA-DES-0032). Nothing here can tell which model ran, so the model is
 checked only for its form.
 
 Commands:
@@ -30,6 +33,8 @@ import sys
 
 TRAILER = "Agent-Attribution"
 OPERATOR_VARIABLE = "POLICY_COUNCIL_OPERATOR"
+# The clone of the agent's own public repository, for an OWNED or COMMUNITY agent (LA-DES-0032).
+REPOSITORY_VARIABLE = "POLICY_COUNCIL_AGENT_REPO"
 VALUE = re.compile(
     r"(?P<agent>[^\s/;()]+)/(?P<version>[^\s/;()]+)"
     r"(?: \((?P<operator>[A-Za-z0-9-]+)\))?; [^\s/;][^/;]*/[^\s/;]+"
@@ -49,12 +54,16 @@ def highest_release(tags: list[str]) -> str:
     return max(releases)[1] if releases else "unversioned"
 
 
-def agent_version() -> str:
-    """The version from the tags that the current commit includes."""
-    head = ["git", "rev-parse", "--verify", "--quiet", "HEAD"]
+def agent_version(environ: dict[str, str] | None = None) -> str:
+    """The version from the tags that the agent's repository's current commit includes: the clone
+    POLICY_COUNCIL_AGENT_REPO names, or else the repository this runs in (LA-DES-0032)."""
+    environ = os.environ if environ is None else environ
+    repository = environ.get(REPOSITORY_VARIABLE, "")
+    git = ["git", "-C", repository] if repository else ["git"]
+    head = [*git, "rev-parse", "--verify", "--quiet", "HEAD"]
     if subprocess.run(head, capture_output=True, check=False).returncode != 0:
-        return "unversioned"  # no commits yet
-    tags = ["git", "tag", "--merged", "HEAD"]
+        return "unversioned"  # no commits yet, or no such clone
+    tags = [*git, "tag", "--merged", "HEAD"]
     result = subprocess.run(tags, capture_output=True, text=True, check=True)
     return highest_release(result.stdout.split())
 

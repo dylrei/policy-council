@@ -53,12 +53,55 @@ def test_la_req_0004_scripts_read_settings_from_policy_council_yaml():
 
 
 @pytest.mark.requirement("LA-REQ-0025")
-@pytest.mark.skip(reason="paused: Learning Agents work is on hold")
-def test_la_req_0025_an_agents_version_comes_from_its_own_repository():
-    raise NotImplementedError(
-        "check that the attribution check takes the agent's version from the agent's own "
-        "repository, not from policy-council's or the project's (plan steps 2 and 7)"
+def test_la_req_0025_an_agents_version_comes_from_its_own_repository(
+    tmp_path, make_devroot, monkeypatch
+):
+    spec = importlib.util.spec_from_file_location(
+        "agent_attribution", ROOT / "scripts" / "agent_attribution.py"
     )
+    attribution = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(attribution)
+
+    def repository(path: Path, tag: str | None) -> Path:
+        path.mkdir()
+        quiet = {"cwd": path, "capture_output": True}
+        subprocess.run(["git", "init", "-q"], check=True, **quiet)
+        subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q"]
+            + ["--allow-empty", "-m", "x"],
+            check=True,
+            **quiet,
+        )
+        if tag:
+            subprocess.run(["git", "tag", tag], check=True, **quiet)
+        return path
+
+    agent = repository(tmp_path / "agent", "v2.3.4")
+    project = repository(tmp_path / "project", "9.9.9")
+    monkeypatch.chdir(project)
+    # An OWNED or COMMUNITY agent: its own repository's tags, wherever it works (LA-DES-0032).
+    env = {attribution.REPOSITORY_VARIABLE: str(agent)}
+    assert attribution.agent_version(env) == "2.3.4"
+    # An agent defined in the repository it works in, such as a LOCAL agent: that repository's.
+    assert attribution.agent_version({}) == "9.9.9"
+    assert attribution.agent_version({attribution.REPOSITORY_VARIABLE: "/no/such"}) == (
+        "unversioned"
+    )
+    # The DevRoot's launch targets name the clone for the Primary Agent and the Community
+    # Jefferson.
+    root, _ = make_devroot()
+    devroot = make_devroot.devroot
+    data = devroot.settings.load(root / "policy-council.yaml")
+    launched = devroot.launch_environment(root, "alice", data, {})
+    assert launched[attribution.REPOSITORY_VARIABLE] == str(
+        root / "repos/primary/public"
+    )
+    community = devroot.community_environment({}, root=root)
+    assert community[attribution.REPOSITORY_VARIABLE] == str(
+        root / "repos/community/jefferson"
+    )
+    advising = devroot.community_environment({}, role="advise", root=root)
+    assert attribution.REPOSITORY_VARIABLE not in advising
 
 
 @pytest.mark.requirement("LA-REQ-0006")

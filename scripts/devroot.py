@@ -357,6 +357,9 @@ def launch_environment(
     if data.get("operator"):
         # Named in the agent's attribution lines (LA-DES-0031).
         env[OPERATOR_VARIABLE] = str(data["operator"])
+    if data["agents"][agent].get("affiliation") == "OWNED":
+        # Its version comes from its public repository's tags (LA-DES-0032).
+        env["POLICY_COUNCIL_AGENT_REPO"] = str(root / "repos" / "primary" / "public")
     apps = [
         repository["github_app"]
         for repository in settings.repositories(data, agent).values()
@@ -484,6 +487,7 @@ def community_environment(
     agent: str = "jefferson",
     role: str = "community",
     task: str = "manage",
+    root: Path | None = None,
 ) -> dict[str, str]:
     """A Community agent is read-only (LA-DES-0019): it has no GitHub identity, and doesn't use
     the person's credentials or `gh` login."""
@@ -497,13 +501,16 @@ def community_environment(
         # `manage` for `make jefferson`, for everything else it manages (ADR-DES-0013).
         env["POLICY_COUNCIL_TASK"] = task
     env["GH_TOKEN"] = "community-agents-are-read-only"
+    if root is not None and role == "community":
+        # Its version comes from its public repository's tags (LA-DES-0032).
+        env["POLICY_COUNCIL_AGENT_REPO"] = str(root / "repos" / "community" / agent)
     return env
 
 
 def community(options: argparse.Namespace) -> int:
     root = Path.cwd().resolve()
     tool = options.tool or "claude"
-    env = community_environment(dict(os.environ), task=options.task)
+    env = community_environment(dict(os.environ), task=options.task, root=root)
     command = community_command(root, tool, env=env)
     if tool == "claude" and sandboxed(root, community_grant_name(), env):
         env = sandbox_environment(root, env)
