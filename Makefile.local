@@ -109,3 +109,13 @@ VIBE_ARGS =
 ## tool unless given, e.g. make bootstrap-devroot DEV_ROOT=~/Claude/jefferson
 bootstrap-devroot:
 	uv run python scripts/bootstrap_devroot.py $(if $(DEV_ROOT),--dev-root $(DEV_ROOT))
+
+.PHONY: advise
+
+## advise: start an agent in Advise mode (LA-DES-0027): AGENT, or the Primary Agent. With
+## QUESTION="...", it answers once and exits, so agents may run it; SESSION=<id> continues a
+## conversation from an earlier answer
+advise:
+	@uv run --quiet python scripts/advise.py --primary "$(call setting,PRIMARY_AGENT,jefferson)" \
+		$(if $(filter command line environment,$(origin AGENT)),--agent "$(AGENT)") \
+		$(if $(QUESTION),--question "$(QUESTION)") $(if $(SESSION),--session "$(SESSION)")

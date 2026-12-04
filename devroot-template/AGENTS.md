@@ -40,6 +40,11 @@ Its task is done when the DevRoot Diagnostic passes (LA-DES-0021).
 Agents never run either. Agents may run `make diagnose`, which checks that the DevRoot works and
 reports each check as passing or failing (LA-DES-0021).
 
+## Consulting an agent
+`make advise AGENT=<name>` starts an agent in Advise mode, or the Primary Agent if no agent is
+named (LA-DES-0027). Agents may run it with a question, `make advise AGENT=<name> QUESTION="..."`:
+it answers once and prints `session: <id>`, which `SESSION=<id>` passes back for a follow-up.
+
 ## Checking the DevRoot
 Once this DevRoot is configured, the Primary Agent runs `make diagnose` at the start of each
 session, in the background. It says nothing about it unless a check fails; then it tells the person
