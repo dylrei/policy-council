@@ -52,9 +52,9 @@ def test_la_req_0004_scripts_read_settings_from_policy_council_yaml():
     )
 
 
-@pytest.mark.requirement("LA-REQ-0005")
+@pytest.mark.requirement("LA-REQ-0025")
 @pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
-def test_la_req_0005_an_agents_version_comes_from_its_own_repository():
+def test_la_req_0025_an_agents_version_comes_from_its_own_repository():
     raise NotImplementedError(
         "check that the attribution check takes the agent's version from the agent's own "
         "repository, not from policy-council's or the project's (plan steps 2 and 7)"
@@ -283,6 +283,7 @@ def test_la_req_0016_configuring_needs_the_primary_agents_urls(make_devroot):
     devroot, root = make_devroot.devroot, make_devroot.root
     given = ["--app-id", "1", "--installation-id", "2", "--login", "a[bot]"]
     given += ["--user-id", "3", "--tool", "claude", "--agent", "alice"]
+    given += ["--operator", "example-op"]
     for urls, missing in (
         ([], "--public, --private"),
         (["--public", "https://github.com/example/alice"], "--private"),

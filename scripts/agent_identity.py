@@ -287,7 +287,8 @@ def attribution_line(agent: str, model: str) -> str:
     )
     attribution = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(attribution)
-    line = f"{attribution.TRAILER}: {agent.capitalize()}/{attribution.agent_version()}; {model}"
+    operator = os.environ.get(attribution.OPERATOR_VARIABLE, "")
+    line = attribution.line(agent, attribution.agent_version(), model, operator)
     if not attribution.VALUE.fullmatch(line.split(": ", 1)[1]):
         raise RuntimeError(
             f'give the model as --model "<Model>/<version>", not {model!r}'

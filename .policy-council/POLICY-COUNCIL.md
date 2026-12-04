@@ -66,7 +66,9 @@ file it continues and when the open sessions started.
 agents advise when an instruction appears to contradict one, and don't enforce them as rules.
 
 **Attribution.** Agents' commits and pull request descriptions end with
-`Agent-Attribution: <Agent>/<version>; <Model>/<version>`. A commit hook checks it on commits.
+`Agent-Attribution: <Agent>/<version> (<operator>); <Model>/<version>`, where `<operator>` is the
+GitHub account operating the agent in a DevRoot, and is left out elsewhere. A commit hook checks it
+on commits.
 
 **Settings.** Shared settings live in `policy-council.env` at the repository root; anyone can
 override one for themselves in their own `.env`.

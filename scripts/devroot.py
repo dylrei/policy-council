@@ -37,6 +37,8 @@ NO_PRIMARY = re.compile(
     r"^No Primary Agent has been chosen yet\..*?(?:\n\n|\Z)", re.MULTILINE | re.DOTALL
 )
 TOOLS = ("claude", "vibe")
+# The GitHub account operating the agent, for its attribution lines (LA-DES-0031).
+OPERATOR_VARIABLE = "POLICY_COUNCIL_OPERATOR"
 ENV_FILES = (".env", ".env.local")
 COMMUNITY_AGENT = "jefferson"
 # The Primary Agent's settings that may be given in the environment (LA-DES-0017), and the
@@ -106,6 +108,7 @@ def build_settings(root: Path, options: argparse.Namespace) -> dict:
     data = {
         "agents": agents,
         "primary_agent": options.agent,
+        "operator": options.operator,
         "framework_repository": {"url": origin(root / "repos" / "framework")},
         "github_apps": {
             app: {
@@ -333,6 +336,9 @@ def launch_environment(
     env = {**env_files(root), **environ}
     env["POLICY_COUNCIL_AGENT"] = agent
     env[settings.SETTINGS_VARIABLE] = str(root / settings.FILE)
+    if data.get("operator"):
+        # Named in the agent's attribution lines (LA-DES-0031).
+        env[OPERATOR_VARIABLE] = str(data["operator"])
     apps = [
         repository["github_app"]
         for repository in settings.repositories(data, agent).values()
@@ -755,6 +761,7 @@ def existing_identity(root: Path, agent: str) -> dict[str, str]:
 
 
 QUESTIONS = (
+    ("operator", "the GitHub account of the person operating the Primary Agent"),
     ("agent", "the Primary Agent's name"),
     ("public", "the Primary Agent's public repository URL"),
     ("private", "the Primary Agent's private repository URL"),
