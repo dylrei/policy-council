@@ -25,13 +25,13 @@ def test_configure_writes_the_settings_and_names_the_primary_agent(make_devroot)
         "url": "https://github.com/example/policy-council"
     }
     app = data["github_apps"]["example-alice"]
-    assert app["private_key_path_env"] == "EXAMPLE_ALICE_GITHUB_APP_KEY"
+    assert app["private_key_path_env"] == "OWNER_GITHUB_APP_KEY"
     assert (app["app_id"], app["installation_id"], app["user_id"]) == (321, 654, 987)
     md = (root / "policy-council.md").read_text(encoding="utf-8")
     assert "Primary Agent: alice\n" in md
     assert "No Primary Agent has been chosen yet" not in md
     example = (root / ".env.local.example").read_text(encoding="utf-8")
-    assert "EXAMPLE_ALICE_GITHUB_APP_KEY=\n" in example
+    assert "OWNER_GITHUB_APP_KEY=\n" in example
     assert "TOOL=claude\n" in example
     assert any("repos/primary/private" in line for line in done)
 
@@ -65,7 +65,7 @@ def test_the_person_confirms_settings_already_given(make_devroot, monkeypatch):
     assert devroot.configured(root, {}) == {}
     (root / ".env.local").write_text(
         "POLICY_AGENT_PRIMARY_PUBLIC_URL=https://github.com/example/alice\n"
-        "EXAMPLE_ALICE_GITHUB_APP_KEY=/keys/alice.pem\n"
+        "OWNER_GITHUB_APP_KEY=/keys/alice.pem\n"
     )
     # Only the Primary Agent's settings are shown, never other values from the env files.
     assert devroot.configured(root, {}) == {
@@ -101,14 +101,14 @@ def test_launch_starts_the_primary_agent_with_its_identity(make_devroot, monkeyp
     root, _ = make_devroot()
     devroot = make_devroot.devroot
     (root / ".env.local").write_text(
-        "EXAMPLE_ALICE_GITHUB_APP_KEY=/keys/alice.pem\nTOOL=vibe\n"
+        "OWNER_GITHUB_APP_KEY=/keys/alice.pem\nTOOL=vibe\n"
     )
     data = devroot.settings.load(root / "policy-council.yaml")
     monkeypatch.setenv("XDG_CONFIG_HOME", str(root / "no-config"))
     env = devroot.launch_environment(root, "alice", data, {"GIT_CONFIG_COUNT": "0"})
     assert env["POLICY_COUNCIL_AGENT"] == "alice"
     assert env["POLICY_COUNCIL_SETTINGS"] == str(root / "policy-council.yaml")
-    assert env["EXAMPLE_ALICE_GITHUB_APP_KEY"] == "/keys/alice.pem"
+    assert env["OWNER_GITHUB_APP_KEY"] == "/keys/alice.pem"
     assert env["TOOL"] == "vibe"
     assert env["GIT_AUTHOR_NAME"] == "example-alice[bot]"
     assert (

@@ -68,9 +68,13 @@ def app_name(owner: str, agent: str) -> str:
     return f"{owner}-{agent}".lower()
 
 
+KEY_VARIABLE = "OWNER_GITHUB_APP_KEY"
+
+
 def key_variable(app: str) -> str:
-    """The variable that holds an app's key path, e.g. DYLREI_JEFFERSON_GITHUB_APP_KEY."""
-    return re.sub(r"[^A-Z0-9]+", "_", app.upper()) + "_GITHUB_APP_KEY"
+    """The variable that holds an app's key path: the same in every DevRoot, so
+    `.env.local.example` can be a template rather than written per DevRoot."""
+    return KEY_VARIABLE
 
 
 def origin(clone: Path) -> str:

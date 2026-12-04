@@ -366,7 +366,7 @@ def test_la_req_0018_the_diagnostic_reports_each_check_without_pushing_or_secret
     (tools / "claude").chmod(0o755)
     environ = {
         **os.environ,
-        "EXAMPLE_ALICE_GITHUB_APP_KEY": str(key),
+        "OWNER_GITHUB_APP_KEY": str(key),
         "PATH": f"{tools}:{os.environ['PATH']}",
     }
     commands, tokens = [], []
@@ -398,7 +398,7 @@ def test_la_req_0018_the_diagnostic_reports_each_check_without_pushing_or_secret
     assert list(results) == list(devroot.CHECKS)
     assert results["key"] == (
         False,
-        "the file EXAMPLE_ALICE_GITHUB_APP_KEY names is readable by others; chmod 600 it",
+        "the file OWNER_GITHUB_APP_KEY names is readable by others; chmod 600 it",
     )
     assert results["tokens"][0] is False and results["git access"][0] is False
     assert all(str(key) not in detail for _, detail in results.values())
