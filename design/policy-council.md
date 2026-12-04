@@ -565,6 +565,18 @@ can. A team's approval doesn't count there. It merges into no other branch. Basi
 Considered and rejected: any approval, not only a code owner's, on development branches; reading
 CODEOWNERS from the branch being merged into.
 
+### PC-DES-0045. A stacked pull request merges through GitHub's asynchronous merge
+
+GitHub refuses `gh pr merge` for a pull request it counts as part of a stack, asking for its
+asynchronous REST merge instead. When it does, `scripts/agent-gh pr merge` sends that request
+itself, after the same checks as before (PC-DES-0042, PC-DES-0044): a merge commit with GitHub's
+default title, the same message and attribution line, the head commit that was approved, a direct
+merge, and no bypass. It waits up to two minutes for the merge to finish and reports the result. `gh
+api` still refuses merge requests, so merging stays in `agent-gh`. Basis: PC-REQ-0013.
+
+Considered and rejected: allowing the asynchronous endpoint through `gh api`, which would skip the
+checks; leaving such merges to the owner.
+
 ## Open questions
 
 - How the inherited methodology changes for consensus-building projects.

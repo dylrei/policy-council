@@ -24,7 +24,9 @@ Commands:
   only, and only one it opened, into `main` or an `agent/*` branch, whose latest commit a code
   owner has approved and that GitHub would merge without a bypass (PC-DES-0042, PC-DES-0044). Code
   owners are read from `main`'s CODEOWNERS file. The merge commit ends with the agent's attribution
-  line, naming the model given (PC-DES-0037).
+  line, naming the model given (PC-DES-0037). When GitHub counts the pull request as part of a
+  stack and refuses `gh pr merge`, it merges through GitHub's asynchronous REST merge instead, with
+  the same message and head commit (PC-DES-0045).
 
 Without a `policy-council.yaml`, it uses only the standard library and `openssl`, so it runs
 outside the project environment. With one, it needs PyYAML (`uv run --project <framework>`).
@@ -258,6 +260,54 @@ def api_get(path: str, token: str) -> object:
         return json.load(response)
 
 
+def api_send(method: str, path: str, token: str, body: dict) -> tuple[int, object]:
+    """A JSON request to GitHub's API, and its status and response."""
+    request = urllib.request.Request(
+        f"{API}{path}",
+        data=json.dumps(body).encode("utf-8"),
+        method=method,
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json",
+        },
+    )
+    with urllib.request.urlopen(request, timeout=30, context=tls_context()) as response:
+        return response.status, json.load(response)
+
+
+# GitHub refuses `gh pr merge` for a pull request it counts as part of a stack, and asks for its
+# asynchronous REST merge instead (PC-DES-0045).
+STACKED = "must be merged using the asynchronous merge REST API"
+MERGE_WAIT = 120  # seconds to wait for an asynchronous merge to finish
+
+
+def merge_async(repository: str, pull: dict, title: str, body: str, token: str) -> int:
+    """Merge through GitHub's asynchronous REST merge, with the same commit message and head."""
+    number, head = pull["number"], pull["head"]["sha"]
+    request = {
+        "commit_title": title,
+        "commit_message": body,
+        "sha": head,
+        "merge_method": "merge",
+        "merge_action": "direct_merge",
+        "bypass_rules": False,
+    }
+    path = f"/repos/{repository}/pulls/{number}/merge-async"
+    _, result = api_send("PUT", path, token, request)
+    deadline = time.monotonic() + MERGE_WAIT
+    while result.get("status") == "pending" and time.monotonic() < deadline:
+        time.sleep(2)
+        result = api_get(f"{path}/{result['details']['uuid']}", token)
+    state = result.get("status")
+    if state == "merged":
+        print(f"merged #{number} as {result['details'].get('sha', '')}")
+        return 0
+    message = (result.get("details") or {}).get("message", "")
+    print(f"agent-identity: #{number} not merged ({state}): {message}", file=sys.stderr)
+    return 1
+
+
 # Where GitHub looks for a CODEOWNERS file, in its order.
 CODEOWNERS_PATHS = (".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS")
 
@@ -360,7 +410,19 @@ def merge(args: list[str]) -> int:
     command = ["gh", "pr", "merge", args[0], "--merge", "--body", body]
     command += ["--match-head-commit", pull["head"]["sha"]]
     env = {**os.environ, "GH_TOKEN": token, "GH_REPO": repository}
-    return subprocess.run(command, env=env, check=False).returncode
+    result = subprocess.run(
+        command, env=env, check=False, capture_output=True, text=True
+    )
+    sys.stdout.write(result.stdout or "")
+    if result.returncode != 0 and STACKED in (result.stderr or ""):
+        # The same conditions already hold; only the way GitHub takes the merge differs.
+        source = (
+            f"{pull['head']['repo']['full_name'].split('/')[0]}/{pull['head']['ref']}"
+        )
+        title = f"Merge pull request #{pull['number']} from {source}"
+        return merge_async(repository, pull, title, body, token)
+    sys.stderr.write(result.stderr or "")
+    return result.returncode
 
 
 def api_refusal(args: list[str]) -> None:
