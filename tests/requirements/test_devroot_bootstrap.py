@@ -216,13 +216,24 @@ def test_adr_req_0011_added_repositories_are_checked_and_clone_in_a_sandbox(
         )
     }
     assert results["clones"][0] is False and "repos/tools" in results["clones"][1]
-    # A Community agent has no grant file; a new repository gets no sample hooks.
+    # The Community Jefferson has its own grant file, apart from the Primary Agent's
+    # (ADR-DES-0017); a new repository gets no sample hooks.
     env = {"XDG_CONFIG_HOME": str(root / "config")}
-    grant = devroot.grant_file("jefferson", env)
+    primary_grant = devroot.grant_file("alice", env)
+    primary_grant.parent.mkdir(parents=True)
+    primary_grant.write_text('{"sandbox": {"enabled": true}}')
+    assert devroot.sandboxed(root, "alice", env)
+    name = devroot.community_grant_name()
+    assert name == "jefferson-community"
+    assert not devroot.sandboxed(root, name, env)
+    assert "--settings" not in devroot.community_command(root, "claude", env=env)
+    grant = devroot.grant_file(name, env)
     grant.parent.mkdir(parents=True)
     grant.write_text('{"sandbox": {"enabled": true}}')
-    assert devroot.sandboxed(root, "jefferson", env)
-    assert not devroot.sandboxed(root, None, env)
+    assert devroot.sandboxed(root, name, env)
+    command = devroot.community_command(root, "claude", env=env)
+    assert command[command.index("--settings") + 1] == str(grant)
+    assert str(primary_grant) not in command
     sandbox_env = devroot.sandbox_environment(root, {})
     template = Path(sandbox_env["GIT_TEMPLATE_DIR"])
     assert template == root / ".cache" / "git-template" and not any(template.iterdir())

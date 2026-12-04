@@ -221,6 +221,22 @@ isn't supported: once its diagnostic passes, setup is done. Basis: ADR-REQ-0011.
 
 Considered and rejected: a `path` key for each repository, which the name already gives.
 
+### ADR-DES-0017. The Community Jefferson has its own grant file
+
+The Community Jefferson's Claude Code sessions load their own grant file,
+`~/.config/policy-council/jefferson-community/claude-settings.json`, named for its key in the
+settings, which `make jefferson` and `make setup` pass with `--settings` when it exists, as `make
+agent` passes the Primary Agent's. The two need opposite things: the Primary Agent reads the app's
+key and is denied `policy-council.yaml` (ADR-DES-0014); the Community Jefferson has no GitHub
+identity, so it never reads the key, and it edits `policy-council.yaml`. Without a grant file it has
+only the DevRoot's shared settings, which in a sandbox deny it even the DevRoot, so with a sandbox
+the file is required. Neither agent can read its grant file; Claude Code reads it at the start. The
+DevRoot's own `allowRead` names it by absolute path, since `"."` doesn't. Basis: ADR-REQ-0010.
+
+Considered and rejected: sharing the Primary Agent's grant file, which would give the Community
+Jefferson the key and deny it the settings; widening the DevRoot's shared settings, which every
+agent there loads.
+
 ## Open questions
 
 - Should the agent be denied edits to its own settings files (`.claude/`, `.vibe/`)?

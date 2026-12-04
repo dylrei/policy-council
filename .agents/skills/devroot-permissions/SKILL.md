@@ -90,6 +90,14 @@ Ask the person, rather than looking:
   exists, `make agent` starts Claude Code without the person's own `~/.claude/settings.json`, so
   that file's denials don't apply. Anything the person wants kept from it goes in the grant file or
   the DevRoot's settings. See `.policy-council/adapters/claude-code.md`.
+- **The Community Jefferson's grant file,**
+  `~/.config/policy-council/jefferson-community/claude-settings.json`, which `make jefferson` and
+  `make setup` pass, apart from the Primary Agent's (ADR-DES-0017). With a sandbox it's required:
+  without it, the Community Jefferson has only the DevRoot's settings, which don't let its shell
+  work. The person makes it, with `sandbox.allowUnsandboxedCommands: false` and
+  `sandbox.filesystem.allowRead` for the DevRoot and Claude Code's own files (`claude`,
+  `~/.local/bin/claude`, `~/.local/share/claude/`), but never the folder holding the app's key,
+  and no `denyWrite` for `policy-council.yaml`, which it edits.
 - **Does your own `~/.claude/settings.json` deny `git push`?** A deny there overrides every
   project's allow rules, so it stops the Primary Agent from pushing to `agent/*` branches unless
   there's a grant file.
@@ -97,8 +105,9 @@ Ask the person, rather than looking:
   possible (ADR-DES-0007). VERIFY the setting names against Claude Code's current documentation, and
   say that Mistral Vibe has no documented equivalent yet. What has worked:
   - In the DevRoot's `.claude/settings.json`: `sandbox.enabled: true`,
-    `sandbox.failIfUnavailable: true`, `sandbox.filesystem.denyRead: ["~/"]` with
-    `allowRead: ["."]`, and `sandbox.network.allowedDomains` for GitHub and PyPI.
+    `sandbox.failIfUnavailable: true`, `sandbox.filesystem.denyRead: ["~/"]` with `allowRead`
+    naming the DevRoot by its absolute path (`"."` doesn't name it), and
+    `sandbox.network.allowedDomains` for GitHub and PyPI.
   - In the grant file, when there is one: `sandbox.allowUnsandboxedCommands: false`, and every
     exception to `denyRead`, as `sandbox.filesystem.allowRead`. Settings passed with `--settings`
     make Claude Code ignore the DevRoot's `allowRead` entries under a path they deny. Also

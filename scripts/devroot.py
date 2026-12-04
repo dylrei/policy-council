@@ -380,13 +380,12 @@ def grant_file(agent: str, env: dict[str, str]) -> Path:
     return Path(base) / "policy-council" / agent / "claude-settings.json"
 
 
-def sandboxed(root: Path, agent: str | None, env: dict[str, str]) -> bool:
+def sandboxed(root: Path, agent: str, env: dict[str, str]) -> bool:
     """Whether the agent's Claude Code sessions run in the sandbox: as the grant file says, else the
-    DevRoot's local settings, else its shared settings (Claude Code's own order). A Community agent
-    (agent None) has no grant file."""
-    paths = [grant_file(agent, env)] if agent else []
+    DevRoot's local settings, else its shared settings (Claude Code's own order). A Community
+    agent's grant file is under its settings key, e.g. `jefferson-community` (ADR-DES-0017)."""
     for path in (
-        *paths,
+        grant_file(agent, env),
         root / ".claude" / "settings.local.json",
         root / ".claude" / "settings.json",
     ):
@@ -445,7 +444,18 @@ def primary_agent_denials(root: Path) -> list[str]:
     return [f"{tool}({path})" for tool in ("Edit", "Write", "NotebookEdit")]
 
 
-def community_command(root: Path, tool: str, agent: str = "jefferson") -> list[str]:
+def community_grant_name(agent: str = "jefferson") -> str:
+    """The name a Community agent's grant file is kept under: its key in the settings
+    (ADR-DES-0017)."""
+    return agent + settings.COMMUNITY_SUFFIX
+
+
+def community_command(
+    root: Path,
+    tool: str,
+    agent: str = "jefferson",
+    env: dict[str, str] | None = None,
+) -> list[str]:
     """The command that starts a Community agent, e.g. the Community Jefferson that sets up a
     DevRoot (LA-DES-0014): the framework's core and the profile from its public repository."""
     if tool == "vibe":
@@ -460,13 +470,13 @@ def community_command(root: Path, tool: str, agent: str = "jefferson") -> list[s
     prompt = "\n".join(
         path.read_text(encoding="utf-8") for path in (core, profile_path)
     )
-    return [
-        "claude",
-        "--permission-mode",
-        "acceptEdits",
-        "--append-system-prompt",
-        prompt,
-    ]
+    command = ["claude", "--permission-mode", "acceptEdits"]
+    # Its own grant file, apart from the Primary Agent's: no key, and it may write the settings
+    # (ADR-DES-0017).
+    grant = grant_file(community_grant_name(agent), os.environ if env is None else env)
+    if grant.is_file():
+        command += ["--setting-sources", "project,local", "--settings", str(grant)]
+    return command + ["--append-system-prompt", prompt]
 
 
 def community_environment(
@@ -493,9 +503,9 @@ def community_environment(
 def community(options: argparse.Namespace) -> int:
     root = Path.cwd().resolve()
     tool = options.tool or "claude"
-    command = community_command(root, tool)
     env = community_environment(dict(os.environ), task=options.task)
-    if tool == "claude" and sandboxed(root, None, env):
+    command = community_command(root, tool, env=env)
+    if tool == "claude" and sandboxed(root, community_grant_name(), env):
         env = sandbox_environment(root, env)
     os.execvpe(command[0], command, env)
     return 0  # not reached
