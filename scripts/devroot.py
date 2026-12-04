@@ -595,6 +595,15 @@ LAYOUT = (
 )
 
 
+# Checks that need the app's key, which the Community Jefferson never reads; in its sessions they're
+# reported as not checked, rather than failed (ADR-DES-0018).
+KEY_CHECKS = ("key", "tokens", "git access")
+NOT_CHECKED = (
+    "not checked: needs the Primary Agent's key, which the Community Jefferson never reads; "
+    "run make diagnose in your own terminal"
+)
+
+
 class CheckFailed(RuntimeError):
     pass
 
@@ -623,7 +632,8 @@ def clone_paths(root: Path, data: dict, agent: str) -> dict[Path, str]:
 def diagnose(
     root: Path, environ: dict[str, str], token, run=subprocess.run
 ) -> list[tuple]:
-    """Run every check (LA-REQ-0018); returns (check, passed, detail) for each, in order.
+    """Run every check (LA-REQ-0018); returns (check, passed, detail) for each, in order, where
+    passed is None for a check not run in a Community Jefferson's session (ADR-DES-0018).
 
     token(agent, url) gets an installation token for one repository, or raises. Nothing here
     pushes, and no detail holds a variable's value or a token."""
@@ -774,6 +784,9 @@ def diagnose(
             tool,
         ),
     ):
+        if name in KEY_CHECKS and environ.get("POLICY_COUNCIL_ROLE") == "community":
+            results.append((name, None, NOT_CHECKED))
+            continue
         try:
             results.append((name, True, check()))
         except (CheckFailed, RuntimeError, OSError, KeyError) as error:
@@ -814,10 +827,15 @@ def diagnose_command() -> int:
         return identity.installation_token(agent, repository=url)
 
     results = diagnose(root, env, token)
+    labels = {True: "PASS", False: "FAIL", None: "SKIP"}
     for name, passed, detail in results:
-        print(f"{'PASS' if passed else 'FAIL'}  {name}: {detail}")
-    failures = sum(not passed for _, passed, _ in results)
-    print(f"\nDevRoot Diagnostic: {'passed' if not failures else f'{failures} failed'}")
+        print(f"{labels[passed]}  {name}: {detail}")
+    failures = sum(passed is False for _, passed, _ in results)
+    skipped = sum(passed is None for _, passed, _ in results)
+    summary = f"{failures} failed" if failures else "passed"
+    if skipped:
+        summary += f", {skipped} not checked"
+    print(f"\nDevRoot Diagnostic: {summary}")
     return 1 if failures else 0
 
 

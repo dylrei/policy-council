@@ -217,6 +217,20 @@ def test_adr_req_0011_added_repositories_are_checked_and_clone_in_a_sandbox(
         )
     }
     assert results["clones"][0] is False and "repos/tools" in results["clones"][1]
+
+    # In a Community Jefferson's session, the checks that need the key aren't run.
+    def no_token(agent, url):
+        raise AssertionError("the Community Jefferson never gets a token")
+
+    community = {
+        name: (passed, detail)
+        for name, passed, detail in devroot.diagnose(
+            root, {"POLICY_COUNCIL_ROLE": "community"}, no_token, subprocess.run
+        )
+    }
+    for name in ("key", "tokens", "git access"):
+        assert community[name] == (None, devroot.NOT_CHECKED)
+    assert community["layout"][0] is True
     # The Community Jefferson has its own grant file, apart from the Primary Agent's
     # (ADR-DES-0017); a new repository gets no sample hooks.
     env = {"XDG_CONFIG_HOME": str(root / "config")}

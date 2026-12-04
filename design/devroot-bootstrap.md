@@ -242,6 +242,18 @@ Considered and rejected: sharing the Primary Agent's grant file, which would giv
 Jefferson the key and deny it the settings; widening the DevRoot's shared settings, which every
 agent there loads.
 
+### ADR-DES-0018. The Community Jefferson's diagnostic doesn't check what needs the key
+
+When the Community Jefferson runs `make diagnose` (`POLICY_COUNCIL_ROLE=community`), the key,
+tokens and git access checks, which need the app's private key, are reported as `SKIP`, not
+checked, with the reason, and don't count as failures; the summary says how many weren't checked.
+The Community Jefferson never reads the key (ADR-DES-0017), so in its session those checks would
+fail whatever the DevRoot's state. The `add-repo` skill asks the person to run `make diagnose` in
+their own terminal to check them for a new repository. Basis: ADR-REQ-0011.
+
+Considered and rejected: letting the Community Jefferson read the key for the diagnostic, which
+would undo the separation; leaving them as failures, which reads as something broken.
+
 ## Open questions
 
 - Should the agent be denied edits to its own settings files (`.claude/`, `.vibe/`)?
