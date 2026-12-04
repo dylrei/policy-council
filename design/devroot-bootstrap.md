@@ -97,12 +97,13 @@ sandbox too, and which stops the scripts making tokens.
 
 ### ADR-DES-0007. The sandbox needs few exceptions, and they go in the grant file
 
-When the sandbox is on, `make agent` points `uv`'s cache, git's global configuration and `gh`'s
-configuration into the DevRoot, and gives `gh` the system's certificate authorities, so none needs
-an exception. What's left is the folder holding the app's key, which holds nothing else, and
-`claude` itself, for the diagnostic. Those exceptions go in the grant file when there is one: its
-settings, passed with `--settings`, make Claude Code ignore the DevRoot's exceptions under a path
-they deny. `uv` is installed outside the home folder, so it needs none. Basis: ADR-REQ-0002.
+When the sandbox is on, `make agent` points `uv`'s and `pre-commit`'s caches, git's global
+configuration and `gh`'s configuration into the DevRoot, and gives `gh` the system's certificate
+authorities, so none needs an exception. What's left is the folder holding the app's key, which
+holds nothing else, and `claude` itself, for the diagnostic. Those exceptions go in the grant file
+when there is one: its settings, passed with `--settings`, make Claude Code ignore the DevRoot's
+exceptions under a path they deny. `uv` is installed outside the home folder, so it needs none.
+Basis: ADR-REQ-0002.
 
 Considered and rejected: an exception for `~/.config/gh`, which holds the person's own `gh` sign-in;
 exceptions for `uv` in the home folder and its cache, and for the person's git configuration, which

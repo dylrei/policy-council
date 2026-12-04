@@ -363,7 +363,7 @@ def sandboxed(root: Path, agent: str, env: dict[str, str]) -> bool:
     ):
         try:
             enabled = json.loads(path.read_text(encoding="utf-8")).get("sandbox", {})
-        except (OSError, ValueError, AttributeError):
+        except OSError, ValueError, AttributeError:
             continue
         if isinstance(enabled, dict) and "enabled" in enabled:
             return bool(enabled["enabled"])
@@ -372,12 +372,13 @@ def sandboxed(root: Path, agent: str, env: dict[str, str]) -> bool:
 
 def sandbox_environment(root: Path, env: dict[str, str]) -> dict[str, str]:
     """Keep what the agent's tools need inside the DevRoot, so the sandbox needs few exceptions
-    (ADR-DES-0007): uv's cache, an empty global git configuration, and `gh`'s configuration, with
-    the system's certificate authorities. A value already set is kept."""
+    (ADR-DES-0007): uv's and pre-commit's caches, an empty global git configuration, and `gh`'s
+    configuration, with the system's certificate authorities. A value already set is kept."""
     cache = root / ".cache"
     (cache / "gh").mkdir(parents=True, exist_ok=True)
     values = {
         "UV_CACHE_DIR": str(cache / "uv"),
+        "PRE_COMMIT_HOME": str(cache / "pre-commit"),
         "GIT_CONFIG_GLOBAL": os.devnull,
         "GH_CONFIG_DIR": str(cache / "gh"),
     }

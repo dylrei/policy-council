@@ -105,7 +105,7 @@ def test_commits_are_attributed_with_the_repositorys_version(tmp_path):
     # The hook runs on commit messages, and every agent is told the rule.
     hooks = (ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8")
     assert "default_install_hook_types: [ pre-commit, commit-msg ]" in hooks
-    assert "entry: python scripts/agent_attribution.py check-message" in hooks
+    assert "entry: uv run python scripts/agent_attribution.py check-message" in hooks
     core = (ROOT / ".policy-council" / "CORE.md").read_text(encoding="utf-8")
     instructions = core.split("\n## Standing instructions\n")[1].split("\n## ")[0]
     assert "`Agent-Attribution: <Agent>/<version>; <Model>/<version>`" in instructions

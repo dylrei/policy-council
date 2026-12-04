@@ -132,6 +132,7 @@ def test_a_sandboxed_agent_keeps_its_tools_inside_the_devroot(make_devroot):
     sandbox_env = devroot.sandbox_environment(root, {"UV_CACHE_DIR": "/mine"})
     assert sandbox_env["UV_CACHE_DIR"] == "/mine"
     assert sandbox_env["GIT_CONFIG_GLOBAL"] == os.devnull
+    assert sandbox_env["PRE_COMMIT_HOME"] == str(root / ".cache" / "pre-commit")
     assert sandbox_env["GH_CONFIG_DIR"] == str(root / ".cache" / "gh")
     assert (root / ".cache" / "gh").is_dir()
 

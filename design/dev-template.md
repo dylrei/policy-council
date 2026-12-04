@@ -508,6 +508,21 @@ where it's kept current; in a commit message it says nothing about what the chan
 DEV-DES-0036 asks the message to state the purpose or outcome. The rule is in the
 `dev-methodology` Skill, with the other commit-message rules.
 
+### DEV-DES-0043. Ruff is a development package, run by a local hook
+
+Ruff is one of the project's development packages, pinned in `pyproject.toml` and `uv.lock`, and
+every pre-commit hook is a local system hook run with `uv run`: Ruff's, rather than from Ruff's own
+hook repository, and the Markdown and attribution hooks, rather than in environments `pre-commit`
+builds. Fetching Ruff's repository needs git and the network, which an agent's sandbox in a DevRoot
+blocks: `pre-commit` clears git's environment for the fetch, so git reads the person's own
+configuration, which the sandbox hides. Building an environment for a hook downloads packages with
+pip, which can't verify certificates there. As system hooks, the hooks download nothing, and one
+version of Ruff, from the lock file, serves the hooks, CI and anyone running `uv run ruff`. `uv`,
+not `pre-commit autoupdate`, updates it.
+
+Considered and rejected: keeping Ruff's hook repository, with the person installing the hooks'
+environments outside the sandbox at setup, which has to be repeated whenever the hooks change.
+
 ## Open questions
 
 - Does Vibe's bash denylist take precedence over its allowlist when both match a command?
