@@ -194,7 +194,8 @@ while one is unimplemented, unless that test is deliberately marked `skip`. Beca
 applies to every xfail test, `xfail` is reserved for unimplemented requirement tests; other known
 failures use `skip`. Alternatives considered: a `tests/conftest.py` hook that treats
 `NotImplementedError` as xfail only in requirement tests, rejected as more machinery that depends on
-pytest's report internals. Basis: DEV-REQ-0007, DEV-USE-0005, DEV-USE-0008.
+pytest's report internals. Basis: DEV-REQ-0007, DEV-USE-0005, DEV-USE-0008. (Narrowed to `main` by
+DEV-DES-0044.)
 
 ### DEV-DES-0017. Gates run their cheapest checks first
 
@@ -522,6 +523,21 @@ not `pre-commit autoupdate`, updates it.
 
 Considered and rejected: keeping Ruff's hook repository, with the person installing the hooks'
 environments outside the sandbox at setup, which has to be repeated whenever the hooks change.
+
+### DEV-DES-0044. Unimplemented requirements block only merges into `main`
+
+`make test-gha` runs pytest with `--runxfail` unless `GITHUB_BASE_REF` names a branch other than
+`main`. GitHub Actions sets that variable only for pull requests, to the branch being merged into,
+so a push to `main` and a pull request into `main` still fail on an unimplemented requirement test,
+while a pull request into a development branch, such as one stacked on another, reports it as an
+expected failure. The workflow needs no change for this. GitHub doesn't rerun a pull request's
+checks when its base branch changes, so a check that passed on a development branch would stand
+after the pull request is retargeted to `main`; that's treated as a rare case for the owner to
+handle when it arises, not one the workflow guards against. Basis: DEV-REQ-0028.
+
+Considered and rejected: a separate workflow or job for `main`, which every project's required
+checks would need to name; leaving the gate strict everywhere, which blocks merging stacked pull
+requests that record requirements before building them.
 
 ## Open questions
 

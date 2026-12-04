@@ -35,10 +35,17 @@ Its task is done when the DevRoot Diagnostic passes (LA-DES-0021).
 
 ## Starting an agent (humans only)
 - `make setup` starts the Community Jefferson that sets up this DevRoot.
+- `make jefferson` starts the Community Jefferson at any time, for what it manages (ADR-DES-0013).
 - `make agent` starts the Primary Agent, once the DevRoot is configured.
 
-Agents never run either. Agents may run `make diagnose`, which checks that the DevRoot works and
+Agents never run them. Agents may run `make diagnose`, which checks that the DevRoot works and
 reports each check as passing or failing (LA-DES-0021).
+
+## What the Community Jefferson manages
+The Community Jefferson provisions this DevRoot and its repositories: it alone edits
+`policy-council.yaml`, e.g. to add a repository. The Primary Agent never edits that file, even when
+it's Jefferson (ADR-DES-0014). When the person asks the Primary Agent for something the Community
+Jefferson manages, it asks them to open a new terminal and run `make jefferson` in the DevRoot.
 
 ## Consulting an agent
 `make advise AGENT=<name>` starts an agent in Advise mode, or the Primary Agent if no agent is

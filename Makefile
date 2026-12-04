@@ -14,13 +14,18 @@ test:
 test-debug:
 	uv run pytest --cov=src --cov-report=html --pdb
 
+# Unimplemented requirement tests fail the CI gate, except on a pull request into a branch other than
+# main: GitHub Actions sets GITHUB_BASE_REF only for pull requests (DEV-DES-0044).
+RUNXFAIL := $(if $(filter-out main,$(GITHUB_BASE_REF)),,--runxfail)
+
 ## test-gha: CI gate (GitHub Actions): locked sync, requirement checks, pre-commit hooks, then
-## tests with unimplemented requirement tests failing (--runxfail). Cheapest checks run first.
+## tests with unimplemented requirement tests failing (--runxfail), except on a pull request into
+## a branch other than main. Cheapest checks run first.
 test-gha:
 	uv sync --locked
 	$(MAKE) design-check
 	uv run pre-commit run --all-files
-	uv run pytest --runxfail --cov=src --cov-report=xml
+	uv run pytest $(RUNXFAIL) --cov=src --cov-report=xml
 
 ## check: verification gate for agents and humans: requirement checks, pre-commit hooks once
 ## configured, then tests. Cheapest checks run first.

@@ -90,6 +90,23 @@ Ask the person, rather than looking:
   exists, `make agent` starts Claude Code without the person's own `~/.claude/settings.json`, so
   that file's denials don't apply. Anything the person wants kept from it goes in the grant file or
   the DevRoot's settings. See `.policy-council/adapters/claude-code.md`.
+- **The Community Jefferson's grant file,**
+  `~/.config/policy-council/jefferson-community/claude-settings.json`, which `make jefferson` and
+  `make setup` pass, apart from the Primary Agent's (ADR-DES-0017). With a sandbox it's required:
+  without it, the Community Jefferson has only the DevRoot's settings, which don't let its shell
+  work. Its rights overlap the Primary Agent's as little as possible: it may change the DevRoot's
+  settings and its transcripts, and never scripts or repositories. The person makes it with:
+  - `sandbox.allowUnsandboxedCommands: false`, and `sandbox.filesystem.allowRead` for the DevRoot,
+    by absolute path, and Claude Code's own files (`claude`, `~/.local/bin/claude`,
+    `~/.local/share/claude/`), but never the folder holding the app's key;
+  - `sandbox.filesystem.denyWrite` for `<DevRoot>/repos`, and `permissions.deny` for
+    `Edit(//<DevRoot>/repos/**)`, since the sandbox binds only shell commands (an `Edit` rule
+    covers every tool that edits files; `Write` and `NotebookEdit` rules never match); no
+    `denyWrite` for `policy-council.yaml`, which it edits;
+  - `sandbox.excludedCommands` and a `permissions.allow` `Bash(...)` rule for its one clone
+    command, `/usr/bin/python3 -I repos/community/jefferson/skills/add-repo/clone_repo.py *`,
+    which runs outside the sandbox, as the sandbox stops `git clone` (in Jefferson's design).
+    It's safe only because the agent can't write the script.
 - **Does your own `~/.claude/settings.json` deny `git push`?** A deny there overrides every
   project's allow rules, so it stops the Primary Agent from pushing to `agent/*` branches unless
   there's a grant file.
@@ -97,11 +114,15 @@ Ask the person, rather than looking:
   possible (ADR-DES-0007). VERIFY the setting names against Claude Code's current documentation, and
   say that Mistral Vibe has no documented equivalent yet. What has worked:
   - In the DevRoot's `.claude/settings.json`: `sandbox.enabled: true`,
-    `sandbox.failIfUnavailable: true`, `sandbox.filesystem.denyRead: ["~/"]` with
-    `allowRead: ["."]`, and `sandbox.network.allowedDomains` for GitHub and PyPI.
+    `sandbox.failIfUnavailable: true`, `sandbox.filesystem.denyRead: ["~/"]` with `allowRead`
+    naming the DevRoot by its absolute path (`"."` doesn't name it), and
+    `sandbox.network.allowedDomains` for GitHub and PyPI.
   - In the grant file, when there is one: `sandbox.allowUnsandboxedCommands: false`, and every
     exception to `denyRead`, as `sandbox.filesystem.allowRead`. Settings passed with `--settings`
-    make Claude Code ignore the DevRoot's `allowRead` entries under a path they deny.
+    make Claude Code ignore the DevRoot's `allowRead` entries under a path they deny. Also
+    `sandbox.filesystem.denyWrite: ["<DevRoot>/policy-council.yaml"]`: the Primary Agent never
+    edits the DevRoot's settings, and only it loads the grant file, so the Community Jefferson
+    still can (ADR-DES-0014).
   - The exceptions: the folder holding the app's private key, which should hold nothing else (not
     the grant file), and `claude` itself, `~/.local/bin/claude` and `~/.local/share/claude/`, for
     `make diagnose`'s `tool` check. `uv` should be installed outside the home folder, e.g. with

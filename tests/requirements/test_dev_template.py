@@ -230,10 +230,36 @@ def makefile_recipe(target: str) -> list[str]:
     return recipe
 
 
-@pytest.mark.requirement("DEV-REQ-0007")
-def test_dev_req_0007_ci_gate_fails_on_unimplemented_requirement_tests(tmp_path: Path):
+def runxfail_for(base_ref: str | None, tmp_path: Path) -> str:
+    """The pytest option `make test-gha` uses for a pull request into `base_ref`, or a push."""
+    env = {k: v for k, v in os.environ.items() if k != "GITHUB_BASE_REF"}
+    if base_ref is not None:
+        env["GITHUB_BASE_REF"] = base_ref
+    # A makefile that includes the project's, since macOS's make has no `--eval`.
+    probe = tmp_path / "probe.mk"
+    probe.write_text(
+        f"include {ROOT / 'Makefile'}\nprint-runxfail:\n\t@echo '$(RUNXFAIL)'\n",
+        encoding="utf-8",
+    )
+    command = ["make", "--no-print-directory", "-f", str(probe), "print-runxfail"]
+    result = subprocess.run(
+        command, cwd=ROOT, env=env, capture_output=True, text=True, check=True
+    )
+    return result.stdout.strip()
+
+
+@pytest.mark.requirement("DEV-REQ-0028")
+def test_dev_req_0028_ci_gate_fails_on_unimplemented_requirement_tests_into_main(
+    tmp_path: Path,
+):
     recipe = makefile_recipe("test-gha")
-    assert any("pytest" in line and "--runxfail" in line for line in recipe)
+    assert any("pytest" in line and "$(RUNXFAIL)" in line for line in recipe)
+    # Strict on a push (no base) and on a pull request into main; lenient elsewhere.
+    assert runxfail_for(None, tmp_path) == "--runxfail"
+    assert runxfail_for("", tmp_path) == "--runxfail"
+    assert runxfail_for("main", tmp_path) == "--runxfail"
+    assert runxfail_for("agent/devroot", tmp_path) == ""
+    assert runxfail_for("release", tmp_path) == ""
 
     ini = tmp_path / "pytest.ini"
     ini.write_text("[pytest]\n", encoding="utf-8")

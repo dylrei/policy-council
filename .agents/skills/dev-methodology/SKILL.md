@@ -159,8 +159,9 @@ fails if a requirements file has active requirements and that test file doesn't 
   ```
 - **What each gate does with it.** `make test` and `make check` report it as an expected failure
   and pass. `make test-gha` (the CI gate) runs with `--runxfail`, so it fails until the test is
-  implemented or deliberately marked `skip`. When the test is implemented and passes, `strict=True`
-  fails it until the `xfail` marker is removed.
+  implemented or deliberately marked `skip`, except on a pull request into a branch other than
+  `main`, where it reports an expected failure. When the test is implemented and passes,
+  `strict=True` fails it until the `xfail` marker is removed.
 - **Use `xfail` only for unimplemented requirement tests.** `--runxfail` applies to every xfail
   test, so mark any other known failure `skip`, with a reason.
 - **Retiring.** When a requirement is retired, move its test to the replacing requirement or remove

@@ -40,7 +40,7 @@ Every active requirement MUST be traced by at least one test, whether that test 
 skipped or is marked xfail, and the standard check MUST fail when one isn't.
 
 ### DEV-REQ-0007
-**Status:** Active
+**Status:** Retired. Superseded by DEV-REQ-0028.
 
 The CI gate MUST fail while any requirement test is unimplemented, unless that test is explicitly
 marked skip. Local checks MUST still pass.
@@ -180,3 +180,14 @@ excluded that the project has committed and that version doesn't have. It MUST N
 excluded files, MUST NOT delete template files, and MUST NOT commit or push in a dry run.
 
 *Supersedes:* DEV-REQ-0019.
+
+### DEV-REQ-0028
+**Status:** Active
+
+The CI gate MUST fail while any requirement test is unimplemented, unless that test is explicitly
+marked skip, on a push to `main` and on a pull request into `main`. On a pull request into any other
+branch, it MUST NOT fail for that reason alone. Local checks MUST still pass.
+
+*Rationale:* work in progress on a development branch can record requirements before they're
+built, without blocking merges between development branches; `main` still takes only built ones.
+*Supersedes:* DEV-REQ-0007.

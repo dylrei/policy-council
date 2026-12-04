@@ -17,7 +17,7 @@ details are listed in `FUTURE.md`.
 
 Stated in `requirements/policy-council.md`. The decisions below rely on PC-REQ-0001,
 PC-REQ-0002, PC-REQ-0003, PC-REQ-0004, PC-REQ-0005, PC-REQ-0006, PC-REQ-0007, PC-REQ-0008,
-PC-REQ-0009, PC-REQ-0010, PC-REQ-0011 and PC-REQ-0012.
+PC-REQ-0009, PC-REQ-0010, PC-REQ-0011, PC-REQ-0012 and PC-REQ-0013.
 
 ## Use cases
 
@@ -550,6 +550,32 @@ section, which changes only under "For Methodology" (`FUTURE.md`).
 Considered and rejected: a folder per project such as `design/learning-agents/`, which looks like a
 second place for the design file; and a top-level `design-artifacts/`, which separates artifacts
 from the design files they inform.
+
+### PC-DES-0044. The Primary Agent also merges its own pull requests into `agent/*` branches
+
+Beyond PC-DES-0042, the Primary Agent merges its own approved pull requests into `agent/*` branches,
+as when pull requests are stacked, so that work merged between development branches doesn't wait
+on the owner. The conditions are the same as for `main`: it opened the pull request, GitHub would
+merge it without a bypass, and a code owner's approval covers its latest commit. GitHub enforces
+code owners' approval on `main` but not, as a rule, on development branches, so `scripts/agent-gh`
+checks it: the approval must come from a user named on the last `*` line of `main`'s CODEOWNERS
+file, which the agent can't change without approval, rather than the development branch's, which it
+can. A team's approval doesn't count there. It merges into no other branch. Basis: PC-REQ-0013.
+
+Considered and rejected: any approval, not only a code owner's, on development branches; reading
+CODEOWNERS from the branch being merged into.
+
+### PC-DES-0045. A stacked pull request merges through GitHub's asynchronous merge
+
+GitHub refuses `gh pr merge` for a pull request it counts as part of a stack, asking for its
+asynchronous REST merge instead. When it does, `scripts/agent-gh pr merge` sends that request
+itself, after the same checks as before (PC-DES-0042, PC-DES-0044): a merge commit with GitHub's
+default title, the same message and attribution line, the head commit that was approved, a direct
+merge, and no bypass. It waits up to two minutes for the merge to finish and reports the result. `gh
+api` still refuses merge requests, so merging stays in `agent-gh`. Basis: PC-REQ-0013.
+
+Considered and rejected: allowing the asynchronous endpoint through `gh api`, which would skip the
+checks; leaving such merges to the owner.
 
 ## Open questions
 

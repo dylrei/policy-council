@@ -88,3 +88,23 @@ The `devroot-permissions` skill MUST document the trade-offs of granting and of 
 "Administration: Read-only".
 
 *Rationale:* the person decides, and needs the costs and benefits of each choice to do so.
+
+### ADR-REQ-0010
+**Status:** Active
+
+A DevRoot MUST let the person start the Community Jefferson at any time, not only while it's being
+set up. The Primary Agent MUST NOT edit `policy-council.yaml`; when asked for something the
+Community Jefferson manages, it MUST ask the person to start the Community Jefferson.
+
+*Rationale:* every DevRoot has the Community Jefferson, which provisions it; its settings decide
+which repositories and apps the Primary Agent may use, so the Primary Agent shouldn't change them.
+
+### ADR-REQ-0011
+**Status:** Active
+
+The DevRoot Diagnostic MUST check every repository recorded for the Primary Agent, including those
+added beside its public and private repositories, and the settings MUST refuse a repository whose
+name can't be its folder in `repos/`. A new clone MUST work in the agent's sandbox without relaxing
+its protection of existing repositories' hooks.
+
+*Rationale:* repositories are added after setup, and each needs the same checks as the first two.

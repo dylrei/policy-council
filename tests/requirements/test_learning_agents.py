@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.mark.requirement("LA-REQ-0020")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+@pytest.mark.skip(reason="paused: Learning Agents work is on hold")
 def test_la_req_0020_sessions_start_in_build_unless_advising_and_record_switches():
     raise NotImplementedError(
         "check that every agent is told it starts in Build unless started with make advise, "
@@ -26,7 +26,7 @@ def test_la_req_0020_sessions_start_in_build_unless_advising_and_record_switches
 
 
 @pytest.mark.requirement("LA-REQ-0002")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+@pytest.mark.skip(reason="paused: Learning Agents work is on hold")
 def test_la_req_0002_public_repository_holds_no_transcripts():
     raise NotImplementedError(
         "check that an agent's public repository has no transcript files, once it exists "
@@ -35,7 +35,7 @@ def test_la_req_0002_public_repository_holds_no_transcripts():
 
 
 @pytest.mark.requirement("LA-REQ-0003")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+@pytest.mark.skip(reason="paused: Learning Agents work is on hold")
 def test_la_req_0003_transcripts_go_to_the_project_and_the_private_repository():
     raise NotImplementedError(
         "check that committing project work also commits its transcript to the agent's "
@@ -44,7 +44,7 @@ def test_la_req_0003_transcripts_go_to_the_project_and_the_private_repository():
 
 
 @pytest.mark.requirement("LA-REQ-0004")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+@pytest.mark.skip(reason="paused: Learning Agents work is on hold")
 def test_la_req_0004_scripts_read_settings_from_policy_council_yaml():
     raise NotImplementedError(
         "check that the launch target and other scripts read council settings from "
@@ -53,7 +53,7 @@ def test_la_req_0004_scripts_read_settings_from_policy_council_yaml():
 
 
 @pytest.mark.requirement("LA-REQ-0025")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
+@pytest.mark.skip(reason="paused: Learning Agents work is on hold")
 def test_la_req_0025_an_agents_version_comes_from_its_own_repository():
     raise NotImplementedError(
         "check that the attribution check takes the agent's version from the agent's own "
@@ -459,9 +459,28 @@ def test_la_req_0023_local_agents_have_a_path_inside_the_council(make_devroot):
 
 
 @pytest.mark.requirement("LA-REQ-0024")
-@pytest.mark.xfail(raises=NotImplementedError, strict=True, reason="not implemented")
 def test_la_req_0024_the_test_agents_profiles_state_their_advise_behaviour():
-    raise NotImplementedError(
-        "check that YesMan's profile says it answers affirmatively within four interactions, "
-        "and MopeyMarvin's that it never gives a usable answer, only pessimism (plan step 3c)"
+    spec = importlib.util.spec_from_file_location(
+        "advise", ROOT / "scripts" / "advise.py"
     )
+    advise = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(advise)
+    council = ROOT / ".policy-council"
+    expected = {
+        "yesman": (
+            "answer affirmatively within four interactions",
+            'starts with "yes"',
+        ),
+        "mopeymarvin": ("never give a usable answer, only pessimistic feedback",),
+    }
+    for agent, phrases in expected.items():
+        # Found where make advise looks for them, and loaded into the Advise-mode prompt.
+        profile = advise.profile_in(council / agent, agent)
+        assert profile is not None, agent
+        prompt = advise.system_prompt(
+            council / "CORE.md", profile, council / "ADVISE.md"
+        )
+        section = prompt.split("## In Advise mode", 1)[1].split("\n## ", 1)[0]
+        text = " ".join(section.lower().split())
+        for phrase in phrases:
+            assert phrase in text, (agent, phrase)

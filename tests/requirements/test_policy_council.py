@@ -168,8 +168,8 @@ def test_pc_req_0001_push_rules_deny_forcing_deleting_and_main():
         assert matches("deny", denied), denied
 
 
-@pytest.mark.requirement("PC-REQ-0012")
-def test_pc_req_0012_only_the_primary_agent_merges():
+@pytest.mark.requirement("PC-REQ-0013")
+def test_pc_req_0013_only_the_primary_agent_merges():
     assert {
         "Bash(gh pr create *)",
         "Bash(gh pr view *)",
@@ -220,18 +220,38 @@ def test_pc_req_0012_only_the_primary_agent_merges():
         "mergeable_state": "clean",
     }
     approval = {"state": "APPROVED", "commit_id": "abc", "user": {"login": "dylrei"}}
-    assert identity.merge_refusal(pull, [approval], login) is None
+    owners = {"dylrei"}
+    # Into main, or into a development branch, as with stacked pull requests.
+    assert identity.merge_refusal(pull, [approval], login, owners) is None
+    stacked = pull | {"base": {"ref": "agent/devroot"}}
+    assert identity.merge_refusal(stacked, [approval], login, owners) is None
     for changed in (
         {"user": {"login": "someone"}},
         {"mergeable_state": "blocked"},
         {"base": {"ref": "other"}},
+        {"base": {"ref": "release/agent/x"}},
         {"state": "closed"},
     ):
-        assert identity.merge_refusal(pull | changed, [approval], login), changed
+        assert identity.merge_refusal(pull | changed, [approval], login, owners), (
+            changed
+        )
     stale = approval | {"commit_id": "older"}
     own = approval | {"user": {"login": login}}
-    for reviews in ([], [stale], [own], [approval | {"state": "COMMENTED"}]):
-        assert identity.merge_refusal(pull, reviews, login), reviews
+    stranger = approval | {"user": {"login": "someone"}}
+    for reviews in (
+        [],
+        [stale],
+        [own],
+        [stranger],
+        [approval | {"state": "COMMENTED"}],
+    ):
+        assert identity.merge_refusal(pull, reviews, login, owners), reviews
+        assert identity.merge_refusal(stacked, reviews, login, owners), reviews
+    assert identity.merge_refusal(stacked, [approval], login, set())
+    # Code owners are the users on CODEOWNERS' last `*` line; teams and emails don't count.
+    codeowners = "# owners\n* @old\n/docs/ @writer\n* @DylRei @org/team a@b.c  # note\n"
+    assert identity.code_owners(codeowners) == {"dylrei"}
+    assert identity.code_owners("/docs/ @writer\n") == set()
 
 
 @pytest.mark.requirement("PC-REQ-0003")
@@ -369,7 +389,7 @@ def test_pc_req_0010_an_agent_uses_its_own_github_identity(tmp_path):
     assert (
         "GH_TOKEN=use-scripts/agent-gh" in shown
     )  # plain gh can't use the owner's login
-    # Merging is apart from the allowed commands (PC-REQ-0012); agents can't read its key or tokens.
+    # Merging is apart from the allowed commands (PC-REQ-0013); agents can't read its key or tokens.
     spec = importlib.util.spec_from_file_location(
         "agent_identity", ROOT / "scripts" / "agent_identity.py"
     )

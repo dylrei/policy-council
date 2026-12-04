@@ -13,8 +13,8 @@ Doesn't cover how a Community Jefferson's own skills are packaged (Jefferson's o
 ## Requirements
 
 Stated in `requirements/devroot-bootstrap.md`. The decisions below rely on ADR-REQ-0001,
-ADR-REQ-0002, ADR-REQ-0003, ADR-REQ-0004, ADR-REQ-0005, ADR-REQ-0006, ADR-REQ-0007, ADR-REQ-0008 and
-ADR-REQ-0009.
+ADR-REQ-0002, ADR-REQ-0003, ADR-REQ-0004, ADR-REQ-0005, ADR-REQ-0006, ADR-REQ-0007, ADR-REQ-0008,
+ADR-REQ-0009, ADR-REQ-0010 and ADR-REQ-0011.
 
 ## Use cases
 
@@ -166,10 +166,98 @@ design file's open question about marking them. Basis: ADR-REQ-0007.
 Considered and rejected: recommending only what a free account can do, which would leave paid
 accounts less protected than they could be.
 
+### ADR-DES-0013. `make jefferson` starts the Community Jefferson at any time
+
+Beside `make setup`, a DevRoot's `make jefferson` starts the Community Jefferson whenever the person
+needs it, for what it manages, such as adding a repository with its `add-repo` skill. It starts the
+same way: read-only, with the framework's core and its public profile, and with
+`POLICY_COUNCIL_ROLE=community` set so its commands can tell it from a Primary Agent, and from an
+agent in Advise mode (LA-DES-0027), which gets `advise`. Advise mode is for agents that do work,
+whose advice comes from that work; the Community Jefferson provisions and configures, so it doesn't
+advise. `POLICY_COUNCIL_TASK` tells the two targets apart: `setup` for `make setup`, which, when
+the diagnostic already passes, has nothing left to do, so Jefferson says the DevRoot is set up and
+that its other capabilities are under `make jefferson`; `manage` for `make jefferson`. Its sandbox,
+when the DevRoot's settings turn one on, gets the same environment as the Primary Agent's
+(ADR-DES-0007). The DevRoot's `AGENTS.md` lists what it manages and tells the Primary Agent to ask
+the person to run `make jefferson` in a new terminal when asked for one of those things. Basis:
+ADR-REQ-0010.
+
+Considered and rejected: the Primary Agent doing it when it's Jefferson, which ties provisioning to
+a DevRoot where Jefferson happens to be the Primary Agent.
+
+### ADR-DES-0014. The Primary Agent never edits `policy-council.yaml`
+
+On principle, whichever agent it is, the Primary Agent doesn't edit the DevRoot's settings. `make
+agent` starts Claude Code with `--disallowedTools` rules denying its file tools the file, by
+absolute path. Its shell is bounded by the sandbox: the `devroot-permissions` skill adds the file to
+the grant file's `sandbox.filesystem.denyWrite`, which only the Primary Agent loads, since the
+DevRoot's shared settings also apply to the Community Jefferson. Mistral Vibe doesn't load an agent
+yet; its rules follow when it does. Basis: ADR-REQ-0010.
+
+Considered and rejected: denying the file in the DevRoot's shared settings, which would deny the
+Community Jefferson too; making the file read-only on disk, which an agent can undo; detecting
+changes afterwards, which doesn't prevent them; keeping the file outside the DevRoot, which the
+Community Jefferson couldn't edit either.
+
+### ADR-DES-0015. A new clone uses an empty git template
+
+When the sandbox is on, `make agent` and `make jefferson` set `GIT_TEMPLATE_DIR` to the DevRoot's
+`.cache/git-template`, an empty folder. Git copies its template, sample hooks included, into each
+new repository, and the sandbox denies writes to `.git/hooks`, so `git clone` failed. With an empty
+template there's nothing to copy, and the protection of existing hooks stays as it is. Basis:
+ADR-REQ-0011.
+
+Considered and rejected: an exception in the sandbox for `.git/hooks` under `repos/`, which would
+also let the agent change existing repositories' hooks; `git clone --template=` each time, which
+every clone would have to remember.
+
+### ADR-DES-0016. Added repositories live in `repos/<name>`, and the diagnostic checks them
+
+A repository recorded for the Primary Agent beside `public` and `private` is cloned into
+`repos/<name>`, where `<name>` is its key in `policy-council.yaml`. The diagnostic's clones and git
+access checks cover each one, as its tokens check already did, and the settings refuse a name that
+isn't a plain folder name or is `framework`, `primary` or `community`. Configuring a DevRoot again
+isn't supported: once its diagnostic passes, setup is done. Basis: ADR-REQ-0011.
+
+Considered and rejected: a `path` key for each repository, which the name already gives.
+
+### ADR-DES-0017. The Community Jefferson has its own grant file
+
+The Community Jefferson's Claude Code sessions load their own grant file,
+`~/.config/policy-council/jefferson-community/claude-settings.json`, named for its key in the
+settings, which `make jefferson` and `make setup` pass with `--settings` when it exists, as `make
+agent` passes the Primary Agent's. The two need opposite things: the Primary Agent reads the app's
+key and is denied `policy-council.yaml` (ADR-DES-0014); the Community Jefferson has no GitHub
+identity, so it never reads the key, and it edits `policy-council.yaml`. Without a grant file it has
+only the DevRoot's shared settings, which in a sandbox deny it even the DevRoot, so with a sandbox
+the file is required. Neither agent can read its grant file; Claude Code reads it at the start. The
+DevRoot's own `allowRead` names it by absolute path, since `"."` doesn't. On principle, its rights
+overlap the Primary Agent's as little as possible: it changes the DevRoot's settings and its
+transcripts, never scripts or repositories, so its grant file denies it writes to `repos/`, through
+the sandbox and its file tools. Its one exception is a fixed clone command in Jefferson's clone,
+which the grant file runs outside the sandbox, since the sandbox stops `git clone` (Jefferson's own
+design records it); that's safe only because it can't write the script. Basis: ADR-REQ-0010.
+
+Considered and rejected: sharing the Primary Agent's grant file, which would give the Community
+Jefferson the key and deny it the settings; widening the DevRoot's shared settings, which every
+agent there loads.
+
+### ADR-DES-0018. The Community Jefferson's diagnostic doesn't check what needs the key
+
+When the Community Jefferson runs `make diagnose` (`POLICY_COUNCIL_ROLE=community`), the key,
+tokens and git access checks, which need the app's private key, are reported as `SKIP`, not
+checked, with the reason, and don't count as failures; the summary says how many weren't checked.
+The Community Jefferson never reads the key (ADR-DES-0017), so in its session those checks would
+fail whatever the DevRoot's state. The `add-repo` skill asks the person to run `make diagnose` in
+their own terminal to check them for a new repository. Basis: ADR-REQ-0011.
+
+Considered and rejected: letting the Community Jefferson read the key for the diagnostic, which
+would undo the separation; leaving them as failures, which reads as something broken.
+
 ## Open questions
 
-- Should the agent be denied edits to its own settings files (`.claude/`, `.vibe/`,
-  `policy-council.yaml`)? The sandbox already stops its shell commands writing
-  `.claude/settings*.json`, but not its file tools.
+- Should the agent be denied edits to its own settings files (`.claude/`, `.vibe/`)?
+  `policy-council.yaml` is settled by ADR-DES-0014. The sandbox already stops its shell commands
+  writing `.claude/settings*.json`, but not its file tools.
 - Could the agent's tokens be made outside its sandbox, so the sandbox no longer needs to reach the
   app's key (ADR-DES-0006)?
