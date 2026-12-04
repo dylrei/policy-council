@@ -438,6 +438,19 @@ keeps the form of PC-DES-0037. This extends PC-DES-0037. Basis: LA-REQ-0025.
 Considered and rejected: the owner of the agent's public repository, which needs no new setting but
 is wrong when someone operates an agent whose repositories another account owns.
 
+### LA-DES-0032. Where an agent's version comes from depends on where it's defined
+
+An OWNED or COMMUNITY agent, defined in its own public repository, takes its version from that
+repository's tags, whichever repository it's working in: the DevRoot's launch targets set
+`POLICY_COUNCIL_AGENT_REPO` to its clone, `repos/primary/public` for the Primary Agent and
+`repos/community/<agent>` for a Community agent, and `scripts/agent_attribution.py`, which
+`agent-gh` uses for merge commits too, reads the tags there. An agent defined in the repository it
+works in, such as a LOCAL agent, has no such clone, so its version comes from the tags of the
+repository it runs in. This is how LA-DES-0008 is carried out. Basis: LA-REQ-0025.
+
+Considered and rejected: always the repository it runs in, which gave a Primary Agent the
+framework's version in the framework and `unversioned` in its private repository.
+
 ## Open questions
 
 - How an agent's private repository is laid out, and where a project's clones go within a DevRoot
