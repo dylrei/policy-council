@@ -94,10 +94,19 @@ Ask the person, rather than looking:
   `~/.config/policy-council/jefferson-community/claude-settings.json`, which `make jefferson` and
   `make setup` pass, apart from the Primary Agent's (ADR-DES-0017). With a sandbox it's required:
   without it, the Community Jefferson has only the DevRoot's settings, which don't let its shell
-  work. The person makes it, with `sandbox.allowUnsandboxedCommands: false` and
-  `sandbox.filesystem.allowRead` for the DevRoot and Claude Code's own files (`claude`,
-  `~/.local/bin/claude`, `~/.local/share/claude/`), but never the folder holding the app's key,
-  and no `denyWrite` for `policy-council.yaml`, which it edits.
+  work. Its rights overlap the Primary Agent's as little as possible: it may change the DevRoot's
+  settings and its transcripts, and never scripts or repositories. The person makes it with:
+  - `sandbox.allowUnsandboxedCommands: false`, and `sandbox.filesystem.allowRead` for the DevRoot,
+    by absolute path, and Claude Code's own files (`claude`, `~/.local/bin/claude`,
+    `~/.local/share/claude/`), but never the folder holding the app's key;
+  - `sandbox.filesystem.denyWrite` for `<DevRoot>/repos`, and `permissions.deny` for
+    `Edit(//<DevRoot>/repos/**)`, `Write(//<DevRoot>/repos/**)` and
+    `NotebookEdit(//<DevRoot>/repos/**)`, since the sandbox binds only shell commands; no
+    `denyWrite` for `policy-council.yaml`, which it edits;
+  - `sandbox.excludedCommands` and a `permissions.allow` `Bash(...)` rule for its one clone
+    command, `/usr/bin/python3 -I repos/community/jefferson/skills/add-repo/clone_repo.py *`,
+    which runs outside the sandbox, as the sandbox stops `git clone` (in Jefferson's design).
+    It's safe only because the agent can't write the script.
 - **Does your own `~/.claude/settings.json` deny `git push`?** A deny there overrides every
   project's allow rules, so it stops the Primary Agent from pushing to `agent/*` branches unless
   there's a grant file.

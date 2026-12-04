@@ -231,7 +231,12 @@ key and is denied `policy-council.yaml` (ADR-DES-0014); the Community Jefferson 
 identity, so it never reads the key, and it edits `policy-council.yaml`. Without a grant file it has
 only the DevRoot's shared settings, which in a sandbox deny it even the DevRoot, so with a sandbox
 the file is required. Neither agent can read its grant file; Claude Code reads it at the start. The
-DevRoot's own `allowRead` names it by absolute path, since `"."` doesn't. Basis: ADR-REQ-0010.
+DevRoot's own `allowRead` names it by absolute path, since `"."` doesn't. On principle, its rights
+overlap the Primary Agent's as little as possible: it changes the DevRoot's settings and its
+transcripts, never scripts or repositories, so its grant file denies it writes to `repos/`, through
+the sandbox and its file tools. Its one exception is a fixed clone command in Jefferson's clone,
+which the grant file runs outside the sandbox, since the sandbox stops `git clone` (Jefferson's own
+design records it); that's safe only because it can't write the script. Basis: ADR-REQ-0010.
 
 Considered and rejected: sharing the Primary Agent's grant file, which would give the Community
 Jefferson the key and deny it the settings; widening the DevRoot's shared settings, which every
