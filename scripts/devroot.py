@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import json
 import os
 import re
 import shutil
@@ -44,6 +45,9 @@ PRIMARY_VARIABLES = {
     "POLICY_AGENT_PRIMARY_PUBLIC_URL": "public",
     "POLICY_AGENT_PRIMARY_PRIVATE_URL": "private",
 }
+# The system's certificate authorities, for `gh` inside Claude Code's sandbox on macOS, which
+# can't reach the keychain's.
+SYSTEM_CERTIFICATES = Path("/etc/ssl/cert.pem")
 
 
 def load_module(name: str):
@@ -346,6 +350,46 @@ def launch_environment(
     return git_config_env(identity_git_config(root / "repos" / "framework"), env)
 
 
+def grant_file(agent: str, env: dict[str, str]) -> Path:
+    """The person's grant file for the agent's Claude Code sessions, whether or not it exists."""
+    base = env.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    return Path(base) / "policy-council" / agent / "claude-settings.json"
+
+
+def sandboxed(root: Path, agent: str, env: dict[str, str]) -> bool:
+    """Whether the agent's Claude Code sessions run in the sandbox: as the grant file says, else the
+    DevRoot's local settings, else its shared settings (Claude Code's own order)."""
+    for path in (
+        grant_file(agent, env),
+        root / ".claude" / "settings.local.json",
+        root / ".claude" / "settings.json",
+    ):
+        try:
+            enabled = json.loads(path.read_text(encoding="utf-8")).get("sandbox", {})
+        except OSError, ValueError, AttributeError:
+            continue
+        if isinstance(enabled, dict) and "enabled" in enabled:
+            return bool(enabled["enabled"])
+    return False
+
+
+def sandbox_environment(root: Path, env: dict[str, str]) -> dict[str, str]:
+    """Keep what the agent's tools need inside the DevRoot, so the sandbox needs few exceptions
+    (ADR-DES-0007): uv's and pre-commit's caches, an empty global git configuration, and `gh`'s
+    configuration, with the system's certificate authorities. A value already set is kept."""
+    cache = root / ".cache"
+    (cache / "gh").mkdir(parents=True, exist_ok=True)
+    values = {
+        "UV_CACHE_DIR": str(cache / "uv"),
+        "PRE_COMMIT_HOME": str(cache / "pre-commit"),
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GH_CONFIG_DIR": str(cache / "gh"),
+    }
+    if SYSTEM_CERTIFICATES.is_file():
+        values["SSL_CERT_FILE"] = str(SYSTEM_CERTIFICATES)
+    return {**values, **env}
+
+
 def launch_command(root: Path, agent: str, tool: str, env: dict[str, str]) -> list[str]:
     framework = root / "repos" / "framework"
     if tool == "vibe":
@@ -356,8 +400,7 @@ def launch_command(root: Path, agent: str, tool: str, env: dict[str, str]) -> li
         for path in (framework / ".policy-council" / "CORE.md", profile(root, agent))
     )
     command = ["claude", "--permission-mode", "acceptEdits"]
-    base = env.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
-    grant = Path(base) / "policy-council" / agent / "claude-settings.json"
+    grant = grant_file(agent, env)
     if grant.is_file():
         command += ["--setting-sources", "project,local", "--settings", str(grant)]
     return command + ["--append-system-prompt", prompt]
@@ -419,6 +462,8 @@ def launch(options: argparse.Namespace) -> int:
     tool = options.tool or env.get("TOOL") or "claude"
     if tool not in TOOLS:
         raise RuntimeError(f"TOOL must be one of {', '.join(TOOLS)}, not {tool}")
+    if tool == "claude" and sandboxed(root, agent, env):
+        env = sandbox_environment(root, env)
     identity = root / "repos" / "framework" / "scripts" / "agent_identity.py"
     subprocess.run([sys.executable, str(identity), "check"], env=env, check=True)
     command = launch_command(root, agent, tool, env)

@@ -18,7 +18,8 @@ Where the settings come from:
 Commands:
 - `check`: check that the agent's identifiers and key are in place (run by the launch targets).
 - `credential get`: a git credential helper for github.com.
-- `gh <arguments>`: run the GitHub CLI as the agent, for the subcommands in `GH_ALLOWED` only.
+- `gh <arguments>`: run the GitHub CLI as the agent, for the subcommands in `GH_ALLOWED` only, and
+  `gh api`, except for requests that merge a pull request (ADR-DES-0005).
 - `gh pr merge <number> --model "<Model>/<version>"`: merge a pull request, for the Primary Agent
   only, and only one it opened whose latest commit a code owner has approved and that GitHub would
   merge without a bypass (PC-DES-0042). The merge commit ends with the agent's attribution line,
@@ -34,10 +35,12 @@ import base64
 import importlib.util
 import json
 import os
+import re
 import ssl
 import subprocess
 import sys
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -52,6 +55,13 @@ PERMISSIONS = {"contents": "write", "pull_requests": "write"}
 GH_ALLOWED = {
     ("pr", verb) for verb in ("checks", "create", "diff", "edit", "list", "view")
 }
+# `gh api` requests that merge, which go only through `pr merge` (ADR-DES-0005): REST's merge
+# endpoint, and GraphQL's mutations that merge or turn on auto-merge. The app's own permissions
+# and the repository's rules still bound everything else `gh api` can do.
+API_MERGE = re.compile(
+    r"pulls/\d+/merge|mergePullRequest|enablePullRequestAutoMerge|mergeBranch",
+    re.IGNORECASE,
+)
 
 
 def agent_name() -> str:
@@ -311,11 +321,24 @@ def merge(args: list[str]) -> int:
     return subprocess.run(command, env=env, check=False).returncode
 
 
+def api_refusal(args: list[str]) -> None:
+    """Refuse a `gh api` request that would merge, or whose GraphQL query can't be read here."""
+    if any(API_MERGE.search(urllib.parse.unquote(arg)) for arg in args):
+        raise RuntimeError("gh api doesn't merge; use agent-gh pr merge")
+    from_file = [arg for arg in args if arg.startswith("--input") or "=@" in arg]
+    if "graphql" in args and from_file:
+        raise RuntimeError("give a GraphQL query inline, not from a file")
+
+
 def run_gh(args: list[str]) -> int:
     if tuple(args[:2]) == ("pr", "merge"):
         return merge(args[2:])
-    if tuple(args[:2]) not in GH_ALLOWED:
-        allowed = ", ".join(sorted(" ".join(command) for command in GH_ALLOWED))
+    if args[:1] == ["api"]:
+        api_refusal(args[1:])
+    elif tuple(args[:2]) not in GH_ALLOWED:
+        allowed = ", ".join(
+            sorted(" ".join(command) for command in GH_ALLOWED | {("api",)})
+        )
         raise RuntimeError(f"agents may run only: {allowed}")
     agent = agent_name()
     repository = config(agent)["GITHUB_REPOSITORY"]

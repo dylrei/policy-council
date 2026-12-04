@@ -124,3 +124,26 @@ Questions raised while planning version 0.2.0 in `design/learning-agents.md`.
   works for now. Research whether later versions let us configure that display.
 - **Migrating history:** moving existing transcripts to where they belong under 0.2.0's rules, with
   the one-off choices that involves. Comes after those rules are agreed.
+
+## DevRoot bootstrap ("For Bootstrap")
+
+Questions raised while designing `design/devroot-bootstrap.md`.
+
+- **Attribution version:** LA-DES-0008 gives each agent its own version, from tags in its own
+  repository, but `scripts/agent_attribution.py` still takes the version from the tags of the
+  repository being committed to. In a DevRoot, `make agent-version` doesn't exist, and the
+  framework's target gives the framework's version (0.1.0), not Jefferson's (0.1.1, from
+  `dylrei/jefferson`). The commit-msg hook would therefore reject a correct `Jefferson/0.1.1`
+  line in this repository, and accept the framework's version in its place. Find the agent's
+  version from its public repository (e.g. `repos/primary/public` in a DevRoot), for both the
+  version command and the hook (noted 2026-12-03).
+- **The framework's checks inside a DevRoot's sandbox:** run from a DevRoot's framework clone,
+  three tests in `tests/test_agent_identity.py` find the DevRoot's `policy-council.yaml` above the
+  clone and fail; the export tests in `tests/requirements/test_dev_template.py` fail because
+  `mktemp` can't write the system's temporary folder; and `pre-commit` fails because it clears
+  git's environment, so git reads the person's `~/.gitconfig`, which the sandbox hides. `make
+  check` can't pass there until these are handled (noted 2026-12-04).
+- **`git switch -c` in the sandbox:** it can't write `.git/config` to record the new branch's
+  upstream, and can fail partway, with the working tree switched but `HEAD` not. Creating it
+  without an upstream (`git switch -c <branch> --no-track <start>`) probably avoids that; test it,
+  then say so in the Claude Code adapter (noted 2026-12-04).

@@ -1,6 +1,8 @@
 """Tests for `scripts/devroot.py`: configuring a bootstrapped DevRoot and starting its agents
 (LA-DES-0014 to LA-DES-0022)."""
 
+import os
+
 import pytest
 import yaml
 
@@ -109,6 +111,30 @@ def test_launch_starts_the_primary_agent_with_its_identity(make_devroot, monkeyp
     assert command[:3] == ["claude", "--permission-mode", "acceptEdits"]
     assert command[-1] == "# Core\n\n# Alice\n"
     assert devroot.launch_command(root, "alice", "vibe", env)[0] == "vibe"
+
+
+def test_a_sandboxed_agent_keeps_its_tools_inside_the_devroot(make_devroot):
+    root, _ = make_devroot()
+    devroot = make_devroot.devroot
+    env = {"XDG_CONFIG_HOME": str(root / "config")}
+    assert not devroot.sandboxed(root, "alice", env)
+    # The DevRoot's settings turn it on, unless the grant file, which wins, turns it off.
+    (root / ".claude").mkdir(exist_ok=True)
+    (root / ".claude" / "settings.json").write_text('{"sandbox": {"enabled": true}}')
+    assert devroot.sandboxed(root, "alice", env)
+    grant = devroot.grant_file("alice", env)
+    grant.parent.mkdir(parents=True)
+    grant.write_text('{"sandbox": {"enabled": false}}')
+    assert not devroot.sandboxed(root, "alice", env)
+    grant.write_text('{"permissions": {}}')
+    assert devroot.sandboxed(root, "alice", env)
+
+    sandbox_env = devroot.sandbox_environment(root, {"UV_CACHE_DIR": "/mine"})
+    assert sandbox_env["UV_CACHE_DIR"] == "/mine"
+    assert sandbox_env["GIT_CONFIG_GLOBAL"] == os.devnull
+    assert sandbox_env["PRE_COMMIT_HOME"] == str(root / ".cache" / "pre-commit")
+    assert sandbox_env["GH_CONFIG_DIR"] == str(root / ".cache" / "gh")
+    assert (root / ".cache" / "gh").is_dir()
 
 
 def test_the_profile_moves_to_the_public_repository_once_it_has_one(make_devroot):

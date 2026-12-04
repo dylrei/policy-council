@@ -33,9 +33,10 @@ check: design-check
 doctor:
 	uv run --no-project --python 3.14 python scripts/doctor.py
 
-## agent-config-check: verify Claude Code and Vibe permissions are equivalent
+## agent-config-check: verify Claude Code and Vibe permissions are equivalent (another folder's,
+## such as a DevRoot's, with DIR=<folder>)
 agent-config-check:
-	uv run --no-project --python 3.14 python scripts/agent_config_check.py
+	uv run --no-project --python 3.14 python scripts/agent_config_check.py $(DIR)
 
 ## design-check: check design-file prefixes, requirement and decision identifiers and references,
 ## and that every active requirement is traced by a test

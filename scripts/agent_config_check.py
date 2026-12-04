@@ -2,7 +2,8 @@
 
 Compares `.claude/settings.json` with `.vibe/config.toml` after normalizing both to plain command
 prefixes (shell rules) and path patterns (file-read rules). Exits 1 if they differ.
-Run from the project root: `make agent-config-check`.
+Run from the project root: `make agent-config-check`. To check another folder's settings, such as a
+DevRoot's, name it: `make agent-config-check DIR=<folder>`, or pass it as the script's argument.
 """
 
 import json
@@ -11,8 +12,6 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CLAUDE = ROOT / ".claude" / "settings.json"
-VIBE = ROOT / ".vibe" / "config.toml"
 
 
 def claude_rules(rules: list[str], tool: str) -> set[str]:
@@ -41,9 +40,16 @@ def compare(label: str, claude: set[str], vibe: set[str]) -> bool:
     return not (only_claude or only_vibe)
 
 
-def main() -> int:
-    claude = json.loads(CLAUDE.read_text())["permissions"]
-    vibe = tomllib.loads(VIBE.read_text())["tools"]
+def main(argv: list[str]) -> int:
+    folder = Path(argv[0]) if argv else ROOT
+    claude_path = folder / ".claude" / "settings.json"
+    vibe_path = folder / ".vibe" / "config.toml"
+    for path in (claude_path, vibe_path):
+        if not path.is_file():
+            print(f"FAIL  {path} doesn't exist")
+            return 1
+    claude = json.loads(claude_path.read_text())["permissions"]
+    vibe = tomllib.loads(vibe_path.read_text())["tools"]
     results = [
         compare(
             "shell deny",
@@ -65,4 +71,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))
