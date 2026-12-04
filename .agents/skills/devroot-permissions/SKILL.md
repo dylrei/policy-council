@@ -106,10 +106,10 @@ Ask the person, rather than looking:
     the grant file), and `claude` itself, `~/.local/bin/claude` and `~/.local/share/claude/`, for
     `make diagnose`'s `tool` check. `uv` should be installed outside the home folder, e.g. with
     Homebrew, so it needs none.
-  - No exceptions for `uv`'s cache, git's global configuration or `gh`'s configuration: when the
-    sandbox is on, `make agent` points them into the DevRoot, and gives `gh` the system's
-    certificate authorities (`UV_CACHE_DIR`, `GIT_CONFIG_GLOBAL`, `GH_CONFIG_DIR`,
-    `SSL_CERT_FILE`).
+  - No exceptions for `uv`'s and `pre-commit`'s caches, git's global configuration or `gh`'s
+    configuration: when the sandbox is on, `make agent` points them into the DevRoot, and gives
+    `gh` the system's certificate authorities (`UV_CACHE_DIR`, `PRE_COMMIT_HOME`,
+    `GIT_CONFIG_GLOBAL`, `GH_CONFIG_DIR`, `SSL_CERT_FILE`).
   - No `Read(...)` deny for the key or its folder: Claude Code turns `Read` denies into sandbox
     denies too, which stops the scripts making tokens.
   - Don't combine `permissions.blockReadsOutsideWorkingDirectories` with `allowRead` exceptions:
