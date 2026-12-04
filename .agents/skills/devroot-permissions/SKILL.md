@@ -38,6 +38,11 @@ Offer it in a sentence or two, and accept "no" or "later". Don't offer it again 
   things.
 - **Tool settings are guardrails; GitHub's rules are the boundary.** A tool's settings match the
   text of a command and can be worked around. GitHub enforces its rules whatever the agent runs.
+- **The person's commands run in their own terminal.** Commands the person runs as themselves, such
+  as `gh api`, go in their own terminal, not after `!` in the agent's session: `make agent` sets
+  `GH_TOKEN` to a placeholder, so `gh` fails there (ADR-DES-0010). Give each command in a code
+  block, and mention `/copy`, which copies it without the console's line wrapping. Put a long one in
+  a short script in the agent's temporary folder instead.
 
 ## Steps
 
@@ -48,13 +53,18 @@ Ask, in one message:
 1. **How much may the agent do without asking?**
    - **Cautious:** read and edit files in the DevRoot. Everything else asks first.
    - **Standard:** also read-only commands, `git status`, `diff`, `log`, `add`, `commit`, `switch`,
-     `fetch` and `pull`, pushing to `agent/*` branches, the project's `make` and test targets, and
-     opening and viewing pull requests with `scripts/agent-gh`.
+     `fetch` and `pull`, pushing to `agent/*` branches, the project's `make` and test targets,
+     opening and viewing pull requests with `scripts/agent-gh`, and `scripts/agent-gh api`, except
+     its requests that merge (ADR-DES-0005).
    - **Broad:** also fetching web pages, and adding packages with `uv`.
 
    Then ask whether to add or remove anything.
 2. **Should the agent be kept from reading outside the DevRoot?** If so, it runs in a sandbox. The
-   framework's scripts still need some paths outside it (step 3).
+   framework's scripts still need some paths outside it (step 3). Say, when the person chooses
+   Standard or Broad with a sandbox, that the agent's scripts make GitHub tokens inside the sandbox,
+   so its shell commands can read the app's private key: the person trusts the agent not to. The
+   alternative is to keep the key out of reach, which costs `scripts/agent-gh` and `git push`
+   (ADR-DES-0006).
 3. **Do you intend to grant the agent's GitHub App "Administration: Read-only"?** Point the person
    to `ADMINISTRATION-READ.md`, beside this file, for the trade-offs, and let them decide.
 
@@ -66,8 +76,8 @@ if they exist. Then write `.claude/settings.json` and `.vibe/config.toml` with:
 - the allow rules for the chosen level, with the person's additions and removals;
 - deny rules for everything that's always denied (above), so they hold even when the person's own
   settings don't load;
-- the same rules in both files. If the framework's `make agent-config-check` can compare them, run
-  it.
+- the same rules in both files. Check them with the framework's parity check, run on the DevRoot's
+  files: `make -C repos/framework agent-config-check DIR=../..` (ADR-DES-0008).
 
 Leave `.claude/settings.local.json` alone unless the person asks: it's theirs. Show the person what
 you wrote.
@@ -83,11 +93,30 @@ Ask the person, rather than looking:
 - **Does your own `~/.claude/settings.json` deny `git push`?** A deny there overrides every
   project's allow rules, so it stops the Primary Agent from pushing to `agent/*` branches unless
   there's a grant file.
-- **For a sandbox,** give the settings that confine reads to the DevRoot, with exceptions for what
-  the framework's scripts need: `uv`'s cache, the person's global git configuration, and the
-  directory that holds the app's private key, for the scripts that read it. VERIFY the sandbox's
-  setting names against Claude Code's current documentation, and say that Mistral Vibe has no
-  documented equivalent yet.
+- **For a sandbox,** give the settings that confine reads to the DevRoot, with as few exceptions as
+  possible (ADR-DES-0007). VERIFY the setting names against Claude Code's current documentation, and
+  say that Mistral Vibe has no documented equivalent yet. What has worked:
+  - In the DevRoot's `.claude/settings.json`: `sandbox.enabled: true`,
+    `sandbox.failIfUnavailable: true`, `sandbox.filesystem.denyRead: ["~/"]` with
+    `allowRead: ["."]`, and `sandbox.network.allowedDomains` for GitHub and PyPI.
+  - In the grant file, when there is one: `sandbox.allowUnsandboxedCommands: false`, and every
+    exception to `denyRead`, as `sandbox.filesystem.allowRead`. Settings passed with `--settings`
+    make Claude Code ignore the DevRoot's `allowRead` entries under a path they deny.
+  - The exceptions: the folder holding the app's private key, which should hold nothing else (not
+    the grant file), and `claude` itself, `~/.local/bin/claude` and `~/.local/share/claude/`, for
+    `make diagnose`'s `tool` check. `uv` should be installed outside the home folder, e.g. with
+    Homebrew, so it needs none.
+  - No exceptions for `uv`'s cache, git's global configuration or `gh`'s configuration: when the
+    sandbox is on, `make agent` points them into the DevRoot, and gives `gh` the system's
+    certificate authorities (`UV_CACHE_DIR`, `GIT_CONFIG_GLOBAL`, `GH_CONFIG_DIR`,
+    `SSL_CERT_FILE`).
+  - No `Read(...)` deny for the key or its folder: Claude Code turns `Read` denies into sandbox
+    denies too, which stops the scripts making tokens.
+  - Don't combine `permissions.blockReadsOutsideWorkingDirectories` with `allowRead` exceptions:
+    it blocks the DevRoot itself for shell commands.
+  - Changes to `sandbox.filesystem` apply at once, in the running session; the rest at the next.
+  - To cut permission prompts, the person may set `sandbox.autoAllowBashIfSandboxed: true` in the
+    grant file: shell commands the sandbox contains run without asking, and deny rules still apply.
 
 Give each change as exact text for the person to paste, and wait until they say it's done.
 
@@ -97,9 +126,14 @@ Give each change as exact text for the person to paste, and wait until they say 
   → GitHub Apps → the agent's app → Permissions & events → Repository permissions →
   Administration: "Read-only" → Save; then accept the updated permissions on the app's installation.
   Remind them never to grant "Read and write", which would let the agent loosen its own guardrails.
-- **Either way, verify the grant matches the intent.** A new installation token lists the
-  permissions it was given. If the app has Administration access the person didn't intend, or write
-  access of any kind beyond contents and pull requests, say so, and offer to help remove it.
+- **Either way, verify the grant matches the intent.** The agent can't see it: its tokens are
+  limited to contents and pull requests when they're made, and `gh api` with the person's login
+  can't read a private app or its installations. Ask the person to open
+  `https://github.com/settings/installations/<installation id>`, which shows the permissions they
+  accepted and the repositories the app covers (ADR-DES-0009). Expected: Contents and Pull requests
+  read and write, Metadata read, nothing else, and both of the Primary Agent's repositories. If the
+  app has Administration access the person didn't intend, or write access of any kind beyond
+  contents and pull requests, say so, and offer to help remove it.
 
 ### 5. GitHub settings
 
@@ -108,10 +142,14 @@ Check the Primary Agent's public and private repositories against the recommenda
 
 - **With Administration read,** read the rulesets, the repository settings and the Actions
   permissions yourself.
-- **Without it,** give the person the read-only `gh api` commands from `GITHUB-SETTINGS.md`, with
-  the repository's name in place of `dylrei/policy-council`, and read what they paste back. The
-  bypass list is visible only to admins: ask the person to check it in the web interface.
-- **`CODEOWNERS`** you can check in each clone.
+- **Without it,** give the person one read-only command that covers both repositories, for their
+  own terminal: for each, `gh api repos/<owner>/<repository>` (merge settings), `.../actions/
+  permissions/workflow`, and each ruleset in full from `.../rulesets/<id>`, which includes the
+  bypass list for an admin. Read what they paste back.
+- **`CODEOWNERS`** you can check in each clone, on `main`: the private repository needs one too.
+- **The `agent/**` ruleset** must be "Active", and must block force pushes without restricting
+  deletions, or GitHub can't delete merged branches. The public repository's rulesets can be read
+  without signing in, to confirm a change.
 
 Report each difference in plain words: the setting, what it is, what's recommended, and what it lets
 the agent do. Where a repository is more permissive than the person intends, offer to help build the
@@ -124,8 +162,20 @@ reported as not applicable, with the reason, rather than as failures.
 
 If the Primary Agent's public repository has no tests configured, offer to add the framework's
 `test` workflow, `.github/workflows/test.yml`, so that GitHub Actions shows what is and isn't
-working. It runs `make test-gha`, so the repository needs that target and something for it to run.
-Once it runs, offer to make the `test` check required, as `GITHUB-SETTINGS.md` recommends.
+working (ADR-DES-0011). It runs `make test-gha`, so the repository needs that target and something
+for it to run:
+
+- **The agent opens a pull request** with a `Makefile` whose `test-gha` runs the framework's checks,
+  `scripts/design_check.py` and `scripts/md_line_length.py`, copied unchanged, and, once the
+  repository has active requirements, pytest with `uv` (`pyproject.toml`, `uv.lock`) and tests
+  traced to them.
+- **The person adds the workflow file.** GitHub refuses workflow files from an app without the
+  "Workflows" permission. Recommend not granting it: with it, the agent could change the workflow
+  behind the `test` check, a guardrail on its own work. Give the file's contents in the pull
+  request's description. Merge the agent's pull request first, so the workflow has a target to run.
+
+Once it runs, offer to make the `test` check required, as `GITHUB-SETTINGS.md` recommends. Pull
+requests opened before it existed need updating from `main`, and may need fixing to pass it.
 
 ### 7. Record it
 

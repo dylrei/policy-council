@@ -396,6 +396,28 @@ def test_dev_req_0011_agent_permissions_are_equivalent(tmp_path: Path):
     assert drifted.returncode == 1
     assert "uvx" in drifted.stdout
 
+    # Named as an argument, another folder's settings (e.g. a DevRoot's) are checked instead.
+    other = tmp_path / "other"
+    for name in (".claude/settings.json", ".vibe/config.toml"):
+        (other / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(tmp_path / name, other / name)
+    named = subprocess.run(
+        [sys.executable, str(script), str(other)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert named.returncode == 1
+    assert "uvx" in named.stdout
+    missing = subprocess.run(
+        [sys.executable, str(script), str(tmp_path / "missing")],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert missing.returncode == 1
+    assert "doesn't exist" in missing.stdout
+
 
 def human_only_targets() -> list[str]:
     """Targets whose Makefile description is marked `(HUMAN ONLY)`."""

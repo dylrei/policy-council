@@ -110,11 +110,25 @@ def test_gh_runs_as_the_agent_and_never_merges(monkeypatch, capsys):
     assert identity.main(["gh", "pr", "create", "--title", "x"]) == 0
     expected = (["gh", "pr", "create", "--title", "x"], "t0ken", "example/council")
     assert runs == [expected]
-    refused = (["api", "x"], ["auth", "token"], ["-R", "x"], [])
+    refused = (["auth", "token"], ["-R", "x"], [])
     for args in refused:
         assert identity.main(["gh", *args]) == 1, args
     assert len(runs) == 1
     assert "agents may run only" in capsys.readouterr().err
+    # `gh api` runs as the agent too, except requests that merge (ADR-DES-0005).
+    assert identity.main(["gh", "api", "repos/{owner}/{repo}/pulls/3/comments"]) == 0
+    assert len(runs) == 2
+    merging = (
+        ["api", "-X", "PUT", "repos/example/council/pulls/3/merge"],
+        ["api", "repos/example/council/pulls/3/%6Derge", "-X", "PUT"],
+        ["api", "graphql", "-f", "query=mutation { mergePullRequest(input: {}) { x } }"],
+        ["api", "graphql", "-f", "query=mutation { enablePullRequestAutoMerge(input: {}) { x } }"],
+        ["api", "graphql", "-F", "query=@mutation.graphql"],
+        ["api", "graphql", "--input", "query.json"],
+    )
+    for args in merging:
+        assert identity.main(["gh", *args]) == 1, args
+    assert len(runs) == 2
     # Merging: only the Primary Agent, and only with a pull request number.
     monkeypatch.setattr(identity, "primary_agent", lambda: "jefferson")
     for args in (
@@ -123,7 +137,7 @@ def test_gh_runs_as_the_agent_and_never_merges(monkeypatch, capsys):
         ["pr", "merge"],
     ):
         assert identity.main(["gh", *args]) == 1, args
-    assert len(runs) == 1
+    assert len(runs) == 2
     errors = capsys.readouterr().err
     assert "only the Primary Agent merges" in errors
     assert "usage: agent-gh pr merge <number> --model" in errors

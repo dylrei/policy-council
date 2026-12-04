@@ -137,3 +137,13 @@ Questions raised while designing `design/devroot-bootstrap.md`.
   line in this repository, and accept the framework's version in its place. Find the agent's
   version from its public repository (e.g. `repos/primary/public` in a DevRoot), for both the
   version command and the hook (noted 2026-12-03).
+- **The framework's checks inside a DevRoot's sandbox:** run from a DevRoot's framework clone,
+  three tests in `tests/test_agent_identity.py` find the DevRoot's `policy-council.yaml` above the
+  clone and fail; the export tests in `tests/requirements/test_dev_template.py` fail because
+  `mktemp` can't write the system's temporary folder; and `pre-commit` fails because it clears
+  git's environment, so git reads the person's `~/.gitconfig`, which the sandbox hides. `make
+  check` can't pass there until these are handled (noted 2026-12-04).
+- **`git switch -c` in the sandbox:** it can't write `.git/config` to record the new branch's
+  upstream, and can fail partway, with the working tree switched but `HEAD` not. Creating it
+  without an upstream (`git switch -c <branch> --no-track <start>`) probably avoids that; test it,
+  then say so in the Claude Code adapter (noted 2026-12-04).
