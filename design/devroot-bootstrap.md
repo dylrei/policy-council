@@ -155,10 +155,19 @@ the skill provides the test setup. Basis: ADR-REQ-0007.
 Considered and rejected: a minimal test setup in the framework, which each agent's repository would
 still need to copy and adapt; granting the app "Workflows".
 
+### ADR-DES-0012. GitHub recommendations assume paid features, with a next best for free accounts
+
+`.policy-council/GITHUB-SETTINGS.md`'s best recommendations assume the operator has GitHub's paid
+features. Where a free account lacks one, such as rulesets on a private repository, the guide marks
+it and offers a next best set of settings for free accounts to follow, and the skill recommends
+whichever set suits the operator's account. Recommendations that need CI say so. This answers the
+design file's open question about marking them. Basis: ADR-REQ-0007.
+
+Considered and rejected: recommending only what a free account can do, which would leave paid
+accounts less protected than they could be.
+
 ## Open questions
 
-- Should `.policy-council/GITHUB-SETTINGS.md` mark which recommendations apply only to repositories
-  with CI, or only on GitHub plans that offer rulesets for private repositories?
 - Should the agent be denied edits to its own settings files (`.claude/`, `.vibe/`,
   `policy-council.yaml`)? The sandbox already stops its shell commands writing
   `.claude/settings*.json`, but not its file tools.
