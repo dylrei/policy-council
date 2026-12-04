@@ -530,11 +530,10 @@ environments outside the sandbox at setup, which has to be repeated whenever the
 `main`. GitHub Actions sets that variable only for pull requests, to the branch being merged into,
 so a push to `main` and a pull request into `main` still fail on an unimplemented requirement test,
 while a pull request into a development branch, such as one stacked on another, reports it as an
-expected failure. The workflow needs no change for this, but GitHub doesn't rerun a pull request's
+expected failure. The workflow needs no change for this. GitHub doesn't rerun a pull request's
 checks when its base branch changes, so a check that passed on a development branch would stand
-after the pull request is retargeted to `main`. The workflow should therefore also run on a pull
-request's `edited` event, which the person adds, since an agent's app can't change workflows
-(ADR-DES-0011). Basis: DEV-REQ-0028.
+after the pull request is retargeted to `main`; that's treated as a rare case for the owner to
+handle when it arises, not one the workflow guards against. Basis: DEV-REQ-0028.
 
 Considered and rejected: a separate workflow or job for `main`, which every project's required
 checks would need to name; leaving the gate strict everywhere, which blocks merging stacked pull
